@@ -3,8 +3,52 @@ import { eventConfig as defaultConfig } from '../config/event';
 import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
 import type { EventConfig, EventType, ThemeId } from '../types/event';
 import { parseConfigFromUrlHash } from '../utils/configExport';
+import {
+  fetchLiveInvitation,
+  getActiveEventSlug,
+  normalizeEventSlug,
+} from '../utils/supabaseClient';
 
-const STORAGE_KEY = 'invitation_studio_config_v3';
+const DRAFT_KEY_PREFIX = 'invitation_studio_draft_v4:';
+
+export type CloudSyncStatus =
+  | 'loading'
+  | 'live'
+  | 'not-found'
+  | 'unconfigured'
+  | 'local-only'
+  | 'error';
+
+export interface CloudRemoteState {
+  status: CloudSyncStatus;
+  updatedAt?: string;
+  error?: string;
+  hasLocalDraft: boolean;
+}
+
+function getDraftKey(slug: string): string {
+  return `${DRAFT_KEY_PREFIX}${normalizeEventSlug(slug)}`;
+}
+
+function readLocalDraft(slug: string): EventConfig | null {
+  try {
+    const raw = window.localStorage.getItem(getDraftKey(slug));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<EventConfig>;
+    const basePreset = parsed.eventType ? EVENT_PRESETS[parsed.eventType] : defaultConfig;
+    return mergeDeepConfig(basePreset, parsed);
+  } catch {
+    return null;
+  }
+}
+
+function clearLocalDraft(slug: string): void {
+  try {
+    window.localStorage.removeItem(getDraftKey(slug));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | null): EventConfig {
   if (!override) return base;
@@ -47,8 +91,18 @@ export function checkIsStudioRoute(): boolean {
   );
 }
 
-function loadInitialConfig(): EventConfig {
-  // 1. URL hash config takes top priority (for shared client preview links: #config=...)
+function hasExplicitUrlOverride(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  const presetParam = params.get('preset');
+  const hasPreset =
+    presetParam === 'kandyan-wedding' ||
+    presetParam === 'birthday' ||
+    presetParam === 'wedding';
+  return Boolean(parseConfigFromUrlHash()) || hasPreset;
+}
+
+function loadInitialConfig(initialSlug: string): EventConfig {
+  // 1. URL hash config takes top priority (for instant preview links: #config=...)
   const fromUrl = parseConfigFromUrlHash();
   if (fromUrl) {
     const basePreset = fromUrl.eventType ? EVENT_PRESETS[fromUrl.eventType] : defaultConfig;
@@ -66,33 +120,110 @@ function loadInitialConfig(): EventConfig {
     return structuredClone(EVENT_PRESETS[presetParam]);
   }
 
-  // 3. LocalStorage saved customization (when editing in Studio on same browser)
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<EventConfig>;
-      const basePreset = parsed.eventType ? EVENT_PRESETS[parsed.eventType] : defaultConfig;
-      return mergeDeepConfig(basePreset, parsed);
-    }
-  } catch {
-    // Ignore invalid storage
+  // 3. Only load unsaved localStorage draft inside Studio mode so normal guest views (`/`)
+  //    always show the exact same live Supabase data as Incognito & mobile devices.
+  if (checkIsStudioRoute()) {
+    const draft = readLocalDraft(initialSlug);
+    if (draft) return draft;
   }
 
   return structuredClone(defaultConfig);
 }
 
 export function useEventConfig() {
-  const [config, setConfig] = useState<EventConfig>(loadInitialConfig);
+  const [slug, setSlug] = useState<string>(getActiveEventSlug);
   const [isStudioMode, setIsStudioMode] = useState<boolean>(checkIsStudioRoute);
+  const [config, setConfig] = useState<EventConfig>(() => loadInitialConfig(getActiveEventSlug()));
   const [guestName, setGuestName] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('guest')?.trim() || '';
   });
+  const [remoteState, setRemoteState] = useState<CloudRemoteState>(() => ({
+    status: 'loading',
+    hasLocalDraft: checkIsStudioRoute() && Boolean(readLocalDraft(getActiveEventSlug())),
+  }));
 
-  // Listen for hash changes so navigating to/from #/studio toggles Studio seamlessly
+  const hydrateFromCloud = useCallback(
+    async (targetSlug: string, ignoreDraft = false) => {
+      const normalized = normalizeEventSlug(targetSlug);
+      const studioActive = checkIsStudioRoute();
+      const hasDraft = !ignoreDraft && studioActive && Boolean(readLocalDraft(normalized));
+
+      setRemoteState((prev) => ({
+        ...prev,
+        status: 'loading',
+        error: undefined,
+        hasLocalDraft: hasDraft,
+      }));
+
+      const res = await fetchLiveInvitation(normalized);
+
+      if (res.localOnly) {
+        setRemoteState({ status: 'local-only', hasLocalDraft: hasDraft });
+        return;
+      }
+
+      if (!res.configured) {
+        setRemoteState({
+          status: 'unconfigured',
+          error: res.error,
+          hasLocalDraft: hasDraft,
+        });
+        return;
+      }
+
+      if (res.error) {
+        setRemoteState({
+          status: 'error',
+          error: res.error,
+          hasLocalDraft: hasDraft,
+        });
+        return;
+      }
+
+      if (res.found && res.config) {
+        const basePreset = res.config.eventType
+          ? EVENT_PRESETS[res.config.eventType]
+          : defaultConfig;
+        const hydrated = mergeDeepConfig(basePreset, res.config);
+
+        if (!hasExplicitUrlOverride() && !hasDraft) {
+          setConfig(hydrated);
+        }
+
+        setRemoteState({
+          status: 'live',
+          updatedAt: res.updatedAt,
+          hasLocalDraft: hasDraft,
+        });
+        return;
+      }
+
+      if (!hasExplicitUrlOverride() && !hasDraft && ignoreDraft) {
+        setConfig(structuredClone(defaultConfig));
+      }
+
+      setRemoteState({
+        status: 'not-found',
+        hasLocalDraft: hasDraft,
+      });
+    },
+    []
+  );
+
+  // Initial load from Supabase on mount
+  useEffect(() => {
+    void hydrateFromCloud(slug);
+  }, [slug, hydrateFromCloud]);
+
+  // Listen for hash/popstate changes (toggling #/studio or changing ?event=...)
   useEffect(() => {
     const onLocationChange = () => {
       setIsStudioMode(checkIsStudioRoute());
+      const urlSlug = getActiveEventSlug();
+      if (urlSlug !== slug) {
+        setSlug(urlSlug);
+      }
     };
     window.addEventListener('hashchange', onLocationChange);
     window.addEventListener('popstate', onLocationChange);
@@ -100,7 +231,7 @@ export function useEventConfig() {
       window.removeEventListener('hashchange', onLocationChange);
       window.removeEventListener('popstate', onLocationChange);
     };
-  }, []);
+  }, [slug]);
 
   // Sync CSS theme variables and document metadata whenever config changes
   useEffect(() => {
@@ -118,32 +249,36 @@ export function useEventConfig() {
     }
   }, [config.themeId, config.meta.pageTitle, config.meta.description, config.hero.primaryName]);
 
-  const persistConfig = useCallback((next: EventConfig) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Handle quota exceeded gracefully
-    }
-  }, []);
+  const persistDraft = useCallback(
+    (next: EventConfig) => {
+      try {
+        window.localStorage.setItem(getDraftKey(slug), JSON.stringify(next));
+        setRemoteState((prev) => ({ ...prev, hasLocalDraft: true }));
+      } catch {
+        // Handle quota exceeded gracefully
+      }
+    },
+    [slug]
+  );
 
   const updateConfig = useCallback(
     (updater: (prev: EventConfig) => EventConfig) => {
       setConfig((prev) => {
         const next = updater(prev);
-        persistConfig(next);
+        persistDraft(next);
         return next;
       });
     },
-    [persistConfig]
+    [persistDraft]
   );
 
   const switchPreset = useCallback(
     (type: EventType) => {
       const next = structuredClone(EVENT_PRESETS[type]);
       setConfig(next);
-      persistConfig(next);
+      persistDraft(next);
     },
-    [persistConfig]
+    [persistDraft]
   );
 
   const setTheme = useCallback(
@@ -156,15 +291,67 @@ export function useEventConfig() {
   const resetToDefault = useCallback(() => {
     const fresh = structuredClone(EVENT_PRESETS[config.eventType]);
     setConfig(fresh);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
+    clearLocalDraft(slug);
+    setRemoteState((prev) => ({ ...prev, hasLocalDraft: false }));
+  }, [config.eventType, slug]);
+
+  const syncSlugToUrl = useCallback((nextSlug: string) => {
+    const normalized = normalizeEventSlug(nextSlug);
+    const params = new URLSearchParams(window.location.search);
+    params.delete('slug');
+    if (normalized === 'main') {
+      params.delete('event');
+    } else {
+      params.set('event', normalized);
     }
-  }, [config.eventType]);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const nextUrl = `${window.location.pathname}${query}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, []);
+
+  const switchEventSlug = useCallback(
+    async (nextSlugRaw: string) => {
+      const normalized = normalizeEventSlug(nextSlugRaw);
+      syncSlugToUrl(normalized);
+      setSlug(normalized);
+      const existingDraft = readLocalDraft(normalized);
+      if (existingDraft) {
+        setConfig(existingDraft);
+      }
+      await hydrateFromCloud(normalized, !existingDraft);
+    },
+    [hydrateFromCloud, syncSlugToUrl]
+  );
+
+  const markCloudSaved = useCallback(
+    (savedConfig: EventConfig, savedSlug: string, updatedAt?: string) => {
+      const normalized = normalizeEventSlug(savedSlug);
+      clearLocalDraft(slug);
+      clearLocalDraft(normalized);
+      setConfig(savedConfig);
+      if (normalized !== slug) {
+        syncSlugToUrl(normalized);
+        setSlug(normalized);
+      }
+      setRemoteState({
+        status: 'live',
+        updatedAt,
+        hasLocalDraft: false,
+      });
+    },
+    [slug, syncSlugToUrl]
+  );
+
+  const discardDraftAndReloadLive = useCallback(async () => {
+    clearLocalDraft(slug);
+    await hydrateFromCloud(slug, true);
+  }, [hydrateFromCloud, slug]);
 
   const exitStudioPreview = useCallback(() => {
-    if (window.location.hash.toLowerCase().startsWith('#/studio') || window.location.hash.toLowerCase() === '#studio') {
+    if (
+      window.location.hash.toLowerCase().startsWith('#/studio') ||
+      window.location.hash.toLowerCase() === '#studio'
+    ) {
       window.history.pushState(null, '', window.location.pathname + window.location.search);
     }
     setIsStudioMode(false);
@@ -172,6 +359,11 @@ export function useEventConfig() {
 
   return {
     config,
+    slug,
+    remoteState,
+    switchEventSlug,
+    markCloudSaved,
+    discardDraftAndReloadLive,
     isStudioMode,
     exitStudioPreview,
     guestName,

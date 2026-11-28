@@ -22,6 +22,11 @@ import { ambientAudio } from './utils/ambientAudio';
 export default function App() {
   const {
     config,
+    slug,
+    remoteState,
+    switchEventSlug,
+    markCloudSaved,
+    discardDraftAndReloadLive,
     isStudioMode,
     exitStudioPreview,
     guestName,
@@ -65,6 +70,13 @@ export default function App() {
       setCustomizerOpen(false);
     }
   }, [isStudioMode]);
+
+  useEffect(() => {
+    if (!config.envelope.enabled) {
+      setEnvelopeOpened(true);
+      setPetalsActive(true);
+    }
+  }, [config.envelope.enabled]);
 
   useEffect(() => {
     if (!config.music.enabled && musicPlaying) {
@@ -128,8 +140,18 @@ export default function App() {
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
             <span className="font-medium tracking-wide truncate">
-              Studio Mode <span className="text-white/50 hidden sm:inline">(#/studio — hidden from guests)</span>
+              Studio Mode <span className="text-white/50 hidden sm:inline">({slug})</span>
             </span>
+            {remoteState.hasLocalDraft && (
+              <span className="hidden sm:inline-flex items-center rounded-full bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-medium text-amber-200">
+                Unsaved Draft
+              </span>
+            )}
+            {!remoteState.hasLocalDraft && remoteState.status === 'live' && (
+              <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-medium text-emerald-200">
+                Live Cloud
+              </span>
+            )}
 
             <div className="hidden md:inline-flex items-center rounded-full bg-white/10 p-0.5 ml-2">
               <button
@@ -243,6 +265,11 @@ export default function App() {
             isOpen={customizerOpen}
             onClose={() => setCustomizerOpen(false)}
             config={config}
+            eventSlug={slug}
+            remoteState={remoteState}
+            onSwitchSlug={switchEventSlug}
+            onCloudSaved={markCloudSaved}
+            onDiscardDraft={discardDraftAndReloadLive}
             guestName={guestName}
             onGuestNameChange={setGuestName}
             onUpdateConfig={updateConfig}

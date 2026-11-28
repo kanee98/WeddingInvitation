@@ -10,9 +10,10 @@ Built for designers and agencies delivering custom **Sri Lankan Udarata Royal We
 
 | Purpose | URL Format | Who Sees It |
 | :--- | :--- | :--- |
-| **Pure Guest Invitation** | `https://yourdomain.com/` | Guests — zero builder buttons, zero website clutter |
+| **Pure Guest Invitation** | `https://yourdomain.com/` | Guests — loads live Supabase config with zero builder buttons |
+| **Multi-Client Event Slug** | `https://yourdomain.com/?event=couple-slug` | Separate client invitations hosted on one Vercel + Supabase project |
 | **Personalized Family/Guest Link** | `https://yourdomain.com/?guest=Priya%20%26%20Aarav` | Specific guest — addresses the 3D envelope & hero directly to them |
-| **Hidden Designer Studio** | `https://yourdomain.com/#/studio` *(or `/?studio=true`)* | **Only You** — unlocks Kandyan Royal / Western / Birthday presets, full editors, WhatsApp RSVP setup & export |
+| **Hidden Designer Studio** | `https://yourdomain.com/#/studio` *(or `/?studio=true`)* | **Only You** — unlocks Kandyan Royal / Western / Birthday presets, full editors, WhatsApp RSVP setup & instant Supabase sync |
 
 ---
 
@@ -41,6 +42,19 @@ Every RSVP confirmation (Guest/Family Name, Attendance, Seats Reserved, Menu Cho
    - **Theme Tab:** Choose **Kandyan Royal**, **Western**, or **Birthday**, pick a luxury palette, and toggle sections.
    - **Names / Timeline / Venue / Photos Tabs:** Edit wording, Nakath times, story chapters, order of events, venue map, dress code swatches, FAQs, and upload or link client photography.
    - **RSVP Tab:** Set the client's WhatsApp number(s), reply deadline, max party size, and menu options.
-4. **Publish Live to All Devices (**`Share` **Tab):**
-   - **One-Click Publish Live (Recommended):** Enter your GitHub Personal Access Token once (with `repo` / Contents write access) and click **Publish Live to Vercel Now**—this commits `src/config/event.ts` and any uploaded photos/audio straight to GitHub, and Vercel automatically deploys to every phone in ~30 seconds.
+4. **Publish Live to All Devices (`Share` Tab — Supabase Instant Cloud):**
+   - **Instant Save Live (Recommended):** Enter your `STUDIO_PASSCODE` and click **Save Live to All Devices**. Updates sync to Supabase immediately (<1 second) so Incognito tabs and every phone see the changes right away—including uploaded images and MP3 audio stored in Supabase Storage.
+   - **Multi-Client Events:** Enter any custom Event URL Slug (e.g. `nimal-kaveesha`) before saving to host unlimited client invitations under `/?event=nimal-kaveesha`.
    - **Manual Alternative:** Click **Download `event.ts`**, replace `src/config/event.ts`, and push to GitHub.
+
+---
+
+## One-Time Supabase + Vercel Cloud Setup
+
+1. **Create a free Supabase project** at [supabase.com](https://supabase.com).
+2. Open **SQL Editor → New Query**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and click **Run** (creates the `public.invitations` table and `invitation-media` storage bucket).
+3. In **Vercel Project → Settings → Environment Variables**, add these 3 secrets:
+   - `SUPABASE_URL` — Project Settings → API → Project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` — Project Settings → API → `service_role` secret key
+   - `STUDIO_PASSCODE` — any private password you choose to protect live Studio saves
+4. Push to GitHub / Redeploy on Vercel. Now open `https://your-vercel-url/#/studio`, customize, and click **Save Live to All Devices**.
