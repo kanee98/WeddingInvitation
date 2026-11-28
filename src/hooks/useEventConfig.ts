@@ -4,7 +4,7 @@ import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
 import type { EventConfig, EventType, ThemeId } from '../types/event';
 import { parseConfigFromUrlHash } from '../utils/configExport';
 
-const STORAGE_KEY = 'invitation_studio_config_v1';
+const STORAGE_KEY = 'invitation_studio_config_v2';
 
 function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | null): EventConfig {
   if (!override) return base;
@@ -27,8 +27,28 @@ function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | nu
   };
 }
 
+/**
+ * Checks whether the current URL is the secret Designer/Host Studio URL.
+ * Supported secret URLs:
+ *   - https://yoursite.com/#/studio
+ *   - https://yoursite.com/?studio=true  (or ?studio=1)
+ * Regular guests visiting `/` NEVER see any studio UI or buttons.
+ */
+export function checkIsStudioRoute(): boolean {
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const studioParam = params.get('studio')?.toLowerCase();
+  return (
+    hash === '#/studio' ||
+    hash.startsWith('#/studio?') ||
+    hash === '#studio' ||
+    studioParam === 'true' ||
+    studioParam === '1'
+  );
+}
+
 function loadInitialConfig(): EventConfig {
-  // 1. URL hash config takes top priority (for shared preview links)
+  // 1. URL hash config takes top priority (for shared client preview links: #config=...)
   const fromUrl = parseConfigFromUrlHash();
   if (fromUrl) {
     const basePreset = fromUrl.eventType ? EVENT_PRESETS[fromUrl.eventType] : defaultConfig;
@@ -42,7 +62,7 @@ function loadInitialConfig(): EventConfig {
     return structuredClone(EVENT_PRESETS[presetParam]);
   }
 
-  // 3. LocalStorage saved customization
+  // 3. LocalStorage saved customization (when editing in Studio on same browser)
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -59,10 +79,24 @@ function loadInitialConfig(): EventConfig {
 
 export function useEventConfig() {
   const [config, setConfig] = useState<EventConfig>(loadInitialConfig);
+  const [isStudioMode, setIsStudioMode] = useState<boolean>(checkIsStudioRoute);
   const [guestName, setGuestName] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('guest')?.trim() || '';
   });
+
+  // Listen for hash changes so navigating to/from #/studio toggles Studio seamlessly
+  useEffect(() => {
+    const onLocationChange = () => {
+      setIsStudioMode(checkIsStudioRoute());
+    };
+    window.addEventListener('hashchange', onLocationChange);
+    window.addEventListener('popstate', onLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', onLocationChange);
+      window.removeEventListener('popstate', onLocationChange);
+    };
+  }, []);
 
   // Sync CSS theme variables and document metadata whenever config changes
   useEffect(() => {
@@ -80,12 +114,11 @@ export function useEventConfig() {
     }
   }, [config.themeId, config.meta.pageTitle, config.meta.description, config.hero.primaryName]);
 
-  // Persist changes to localStorage
   const persistConfig = useCallback((next: EventConfig) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // Handle quota exceeded gracefully (e.g. very large uploaded images)
+      // Handle quota exceeded gracefully
     }
   }, []);
 
@@ -105,9 +138,6 @@ export function useEventConfig() {
       const next = structuredClone(EVENT_PRESETS[type]);
       setConfig(next);
       persistConfig(next);
-      if (window.location.hash.startsWith('#config=')) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
     },
     [persistConfig]
   );
@@ -127,13 +157,19 @@ export function useEventConfig() {
     } catch {
       // Ignore
     }
-    if (window.location.hash.startsWith('#config=')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
   }, [config.eventType]);
+
+  const exitStudioPreview = useCallback(() => {
+    if (window.location.hash.toLowerCase().startsWith('#/studio') || window.location.hash.toLowerCase() === '#studio') {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+    setIsStudioMode(false);
+  }, []);
 
   return {
     config,
+    isStudioMode,
+    exitStudioPreview,
     guestName,
     setGuestName,
     updateConfig,
@@ -143,4 +179,3 @@ export function useEventConfig() {
     theme: THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'],
   };
 }
-

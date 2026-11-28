@@ -342,6 +342,9 @@ export const WEDDING_PRESET: EventConfig = {
     subtitle: 'Please respond by May 1, 2027 so we may finalize seating and menus.',
     deadline: 'May 1, 2027',
     maxGuestsPerParty: 4,
+    askPhone: true,
+    googleSheetWebAppUrl: '',
+    googleSheetViewUrl: '',
     webhookUrl: '',
     mealOptions: [
       'Herb-Crusted Tuscan Sea Bass',
@@ -594,6 +597,9 @@ export const BIRTHDAY_PRESET: EventConfig = {
     subtitle: 'Let us know you’re coming by October 1, 2027 so we can save your coupe.',
     deadline: 'October 1, 2027',
     maxGuestsPerParty: 2,
+    askPhone: true,
+    googleSheetWebAppUrl: '',
+    googleSheetViewUrl: '',
     webhookUrl: '',
     mealOptions: [
       'Miso-Glazed Black Cod',

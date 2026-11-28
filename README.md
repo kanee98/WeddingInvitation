@@ -1,84 +1,55 @@
-# Invitation Studio — Wedding & Birthday Invitation Template
+# Bespoke Digital Stationery Suite — Wedding & Birthday Invitation Platform
 
-A production-ready, editorial-grade invitation website template built with **Vite + React + TypeScript + Tailwind CSS + Framer Motion**. Designed so a single clean codebase powers **Weddings**, **Milestone Birthdays**, **Anniversaries**, and **Evening Galas**.
+A luxury, production-ready online invitation platform built with **Vite + React + TypeScript + Tailwind CSS + Framer Motion**. Crafted to feel like **fine cotton-rag digital stationery** (3D wax-seal envelope opening, cathedral-arch photo mats, double-hairline letterpress cards, scroll-drawn golden timelines, and whisper-quiet floating navigation) rather than a conventional website.
 
-## Highlights
-
-- **Dual Built-in Presets**: Switch effortlessly between **Wedding** (*Elena & Julian*) and **Birthday** (*Maya's 30th Soirée*) modes—via config or one click in the header.
-- **5 Luxury Color Palettes**: *Ivory & Champagne Gold*, *Tuscan Sage & Linen*, *Dusty Rose & Editorial Silk*, *Midnight Soirée & Gold*, and *Espresso & Amber Glow*.
-- **Two Ways to Customize**:
-  1. **Live In-Browser Customizer Studio** — Click **Customize** (or open `?edit=true`) to edit names, dates, venue, photos (URL or file upload), visible sections, and export a ready-to-drop `event.ts` file or shareable preview URL.
-  2. **Single-File Config** — Edit `src/config/event.ts` directly for version-controlled updates.
-- **Interactive Features**:
-  - Tactile wax-seal **Envelope-Opening Intro Animation** (skippable & replayable).
-  - **Personalized Guest Links** via query string: `?guest=Sarah%20%26%20Daniel` greets the guest on the envelope, hero badge, and pre-fills the RSVP form.
-  - **Live Countdown Timer** + **Add-to-Calendar** (Google Calendar & `.ics` download for Apple/Outlook).
-  - **Event Timeline / Schedule**, **Venue Showcase & Embedded Map** (with Google Maps & Apple Maps directions + parking/hotel notes).
-  - **Editorial Photo Gallery** with keyboard-navigable fullscreen **Lightbox**.
-  - **Dress Code with Color Swatches**, **Gift Registry / Wishlist**, and **FAQ Accordion**.
-  - **Validated RSVP Form** with guest count, meal choices, dietary notes, song request, **Formspree / Webhook** support, local browser storage, and **CSV Export**.
-  - **Optional Ambient Music Player** supporting any custom `.mp3` URL plus a built-in gentle Web Audio chamber-harp synthesizer fallback.
+Built for designers and agencies delivering custom **Wedding** and **Milestone Birthday** invitations to real clients—with a **100% Hidden Customization Studio URL** and **Real-Time Google Sheets RSVP Sync**.
 
 ---
 
-## Quick Start
+## Guest URLs vs. Hidden Designer Studio URL
 
-```bash
-npm install
-npm run dev
-```
-
-Open the local URL shown in your terminal.
-
----
-
-## Customizing Your Event
-
-### Option A: Visual Studio (Fastest)
-1. Click **Customize** in the top navigation bar (or visit `http://localhost:5173/?edit=true`).
-2. Switch between **Wedding** or **Birthday**, pick a color theme, update names, dates, venue, and upload or paste photos.
-3. Go to the **Export** tab → click **Download `event.ts`**.
-4. Replace `src/config/event.ts` with the downloaded file and place any local photos in `public/images/`.
-
-### Option B: Edit `src/config/event.ts` Directly
-Open `src/config/event.ts`. To use the Birthday template as your default:
-
-```ts
-import { BIRTHDAY_PRESET } from './presets';
-import type { EventConfig } from '../types/event';
-
-export const eventConfig: EventConfig = {
-  ...BIRTHDAY_PRESET,
-  hero: {
-    ...BIRTHDAY_PRESET.hero,
-    primaryName: 'Alex Rivera',
-    eyebrow: 'Celebrating Forty Years',
-    dateISO: '2027-11-20T19:00:00',
-    displayDate: 'Saturday, November 20, 2027',
-  },
-};
-```
-
-### Connecting Live RSVPs (Formspree / Make / Zapier / Custom API)
-Set `rsvp.webhookUrl` in `src/config/event.ts` (or in the Customizer → **Venue** tab):
-1. Create a free form at [Formspree](https://formspree.io) (or any JSON webhook).
-2. Paste your endpoint URL (e.g. `https://formspree.io/f/xyzabcde`) into `rsvp.webhookUrl`.
-3. Every RSVP submission will POST structured JSON (`fullName`, `email`, `attending`, `guestCount`, `mealPreference`, `dietaryNotes`, `songRequest`, `message`).
-
-### Personalized Guest Invite Links
-Append `?guest=Guest+Name` to your deployed URL to personalize the envelope and hero greeting:
-- `https://yourdomain.com/?guest=Sarah%20%26%20Daniel`
-- Combine with preset preview: `https://yourdomain.com/?preset=birthday&guest=Jordan`
-- Skip envelope intro: `https://yourdomain.com/?skipIntro=true`
+| Purpose | URL Format | Who Sees It |
+| :--- | :--- | :--- |
+| **Pure Guest Invitation** | `https://yourdomain.com/` | Guests — zero builder buttons, zero website clutter |
+| **Personalized Family/Guest Link** | `https://yourdomain.com/?guest=Priya%20%26%20Aarav` | Specific guest — addresses the 3D envelope & hero directly to them |
+| **Hidden Designer Studio** | `https://yourdomain.com/#/studio` *(or `/?studio=true`)* | **Only You** — unlocks Wedding/Birthday presets, full editors, Google Sheets setup & export |
 
 ---
 
-## Building & Deploying
+## Connecting RSVPs to a Client-Shareable Google Sheet (60 Seconds)
 
-```bash
-npm run build
-```
+Every RSVP confirmation (Name, Attendance, Party Size, Phone/WhatsApp, Email, Menu Choice, Dietary Notes, Song Request, Personal Wish) writes directly into a Google Sheet owned by you—complete with an automatic **Summary Dashboard** tab so you can share the sheet link directly with your client!
 
-This generates a static bundle in `dist/` with relative asset paths (`base: './'`) ready to deploy anywhere:
-- **Vercel / Netlify / Cloudflare Pages**: Connect your repo; build command `npm run build`, output directory `dist`.
-- **GitHub Pages**: Publish the `dist/` folder directly.
+1. Create a blank [Google Sheet](https://sheets.new) for your client (e.g., *"Elena & Julian — Wedding RSVPs"*).
+2. In the Google Sheet, click **Extensions → Apps Script**.
+3. Copy the script from **[scripts/google-sheets-rsvp.gs](./scripts/google-sheets-rsvp.gs)** (or click **Copy Google Apps Script** inside `#/studio` → **Sheets** tab), replace any default code, and click **Save**.
+4. Click **Deploy → New deployment**:
+   - **Select type:** `Web app`
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone`
+5. Click **Deploy**, authorize once, and copy the **Web app URL** (`https://script.google.com/macros/s/.../exec`).
+6. Open your Hidden Studio (`/#/studio` → **Sheets** tab):
+   - Paste the **Web app URL** into **1. Google Apps Script Web App URL**.
+   - Click **Share** in your Google Sheet (*Anyone with the link → Viewer*), copy the Google Sheet link, and paste it into **2. Client Google Sheet Link** so you can open or copy it for your client anytime.
+   - Click **Send Test RSVP Row to Google Sheet** — verify the sample row & Summary Dashboard appear instantly!
+
+---
+
+## Workflow for Client Projects
+
+1. **Run Locally:**
+   ```bash
+   npm install
+   npm run dev
+   ```
+2. **Open Hidden Studio:** Visit `http://localhost:5173/#/studio`.
+3. **Customize Everything:**
+   - **Theme Tab:** Choose **Wedding Suite** or **Birthday Soirée**, pick one of 5 luxury palettes (*Ivory & Champagne Gold*, *Tuscan Sage & Linen*, *Dusty Rose & Editorial Silk*, *Midnight Soirée & Gold*, *Espresso & Amber Glow*), and toggle sections.
+   - **Names / Timeline / Venue / Photos Tabs:** Edit wording, dates, story chapters, order of events, venue map, dress code color swatches, FAQs, and upload or link client photography.
+   - **Sheets Tab:** Attach the client's Google Sheet Web App URL & shareable Sheet link.
+4. **Publish for Your Client (**`Share` **Tab):**
+   - Click **Download `event.ts`** and replace `src/config/event.ts`.
+   - Run `npm run build` and deploy `dist/` to **Vercel**, **Netlify**, **Cloudflare Pages**, or a custom client domain (`elenaandjulian.com`).
+   - Send your client:
+     1. Their clean live invitation URL (`https://elenaandjulian.com/`)
+     2. Their live **Google Sheet View Link** so they can watch RSVPs & headcount roll in live!

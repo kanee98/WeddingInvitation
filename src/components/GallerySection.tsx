@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import type { EventConfig } from '../types/event';
+import { BotanicalDivider } from './Ornament';
 
 interface GallerySectionProps {
   config: EventConfig;
@@ -43,7 +44,7 @@ export function GallerySection({ config }: GallerySectionProps) {
   return (
     <section
       id="gallery"
-      className="py-24 sm:py-32 px-6 bg-[var(--color-surface-alt)]/55 border-y border-[var(--color-border)]"
+      className="py-24 sm:py-36 px-6 bg-[var(--color-surface-alt)]/55 border-y border-[var(--color-border)] paper-grain"
     >
       <div className="mx-auto max-w-6xl">
         {/* Header */}
@@ -51,24 +52,24 @@ export function GallerySection({ config }: GallerySectionProps) {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7 }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           className="text-center max-w-2xl mx-auto"
         >
-          <p className="text-xs tracking-[0.3em] uppercase text-[var(--color-accent)]">
+          <p className="text-[11px] tracking-[0.34em] uppercase text-[var(--color-accent)]">
             {config.gallery.eyebrow}
           </p>
-          <h2 className="mt-3 font-serif-display text-4xl sm:text-5xl font-light text-[var(--color-ink)]">
+          <h2 className="mt-3 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)]">
             {config.gallery.title}
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-[var(--color-muted)]">
+          <BotanicalDivider className="my-5" />
+          <p className="font-serif-display italic text-lg sm:text-xl text-[var(--color-muted)]">
             {config.gallery.subtitle}
           </p>
         </motion.div>
 
-        {/* Editorial Grid */}
-        <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5">
+        {/* Fine-Art Matted Grid */}
+        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
           {photos.map((photo, index) => {
-            // Balanced editorial span pattern
             const spanClass =
               photos.length === 3
                 ? index === 0
@@ -81,32 +82,36 @@ export function GallerySection({ config }: GallerySectionProps) {
                   : 'lg:col-span-5';
 
             const heightClass =
-              photos.length === 3 && index === 2 ? 'h-72 sm:h-96' : 'h-72 sm:h-80 lg:h-96';
+              photos.length === 3 && index === 2 ? 'h-72 sm:h-[26rem]' : 'h-72 sm:h-80 lg:h-96';
 
             return (
               <motion.button
                 key={photo.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: 0.6, delay: index * 0.06 }}
-                className={`group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${spanClass} ${heightClass}`}
+                transition={{ duration: 0.75, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                className={`group relative p-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${spanClass}`}
               >
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-5">
-                  <div className="self-end flex h-9 w-9 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white">
-                    <Expand className="h-4 w-4" />
+                <div className={`relative overflow-hidden rounded-xl w-full ${heightClass}`}>
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 flex flex-col justify-between p-5">
+                    <div className="self-end flex h-9 w-9 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white">
+                      <Expand className="h-4 w-4" />
+                    </div>
+                    {photo.caption && (
+                      <p className="font-serif-display italic text-lg text-white/95 leading-snug">
+                        {photo.caption}
+                      </p>
+                    )}
                   </div>
-                  {photo.caption && (
-                    <p className="text-sm font-light text-white/95 leading-snug">{photo.caption}</p>
-                  )}
                 </div>
               </motion.button>
             );
@@ -128,7 +133,6 @@ export function GallerySection({ config }: GallerySectionProps) {
             aria-modal="true"
             aria-label="Photo lightbox"
           >
-            {/* Close */}
             <button
               type="button"
               onClick={close}
@@ -138,7 +142,6 @@ export function GallerySection({ config }: GallerySectionProps) {
               <X className="h-5 w-5" />
             </button>
 
-            {/* Prev / Next */}
             {photos.length > 1 && (
               <>
                 <button
@@ -166,13 +169,12 @@ export function GallerySection({ config }: GallerySectionProps) {
               </>
             )}
 
-            {/* Image frame */}
             <motion.div
               key={photos[activeIndex].id}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.25 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               className="relative max-w-5xl max-h-[85vh] flex flex-col items-center"
             >
@@ -181,9 +183,9 @@ export function GallerySection({ config }: GallerySectionProps) {
                 alt={photos[activeIndex].alt}
                 className="max-h-[76vh] max-w-full rounded-xl object-contain shadow-2xl"
               />
-              <div className="mt-4 flex items-center justify-between w-full gap-4 text-white/85 text-sm">
-                <p className="font-light">{photos[activeIndex].caption}</p>
-                <span className="text-xs tracking-[0.2em] text-white/60 shrink-0">
+              <div className="mt-4 flex items-center justify-between w-full gap-4 text-white/85">
+                <p className="font-serif-display italic text-lg">{photos[activeIndex].caption}</p>
+                <span className="text-xs tracking-[0.22em] text-white/60 shrink-0">
                   {activeIndex + 1} / {photos.length}
                 </span>
               </div>
@@ -194,4 +196,3 @@ export function GallerySection({ config }: GallerySectionProps) {
     </section>
   );
 }
-

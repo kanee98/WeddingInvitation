@@ -88,6 +88,7 @@ export interface RsvpSubmission {
   submittedAt: string;
   fullName: string;
   email: string;
+  phone: string;
   attending: 'yes' | 'no';
   guestCount: number;
   mealPreference: string;
@@ -192,7 +193,18 @@ export interface EventConfig {
     subtitle: string;
     deadline: string;
     maxGuestsPerParty: number;
-    /** Optional Formspree / Make / Zapier / custom POST JSON endpoint. Leave blank for local browser demo mode. */
+    askPhone: boolean;
+    /**
+     * Google Apps Script Web App URL ("https://script.google.com/macros/s/.../exec")
+     * Receives every RSVP confirmation directly into your Google Sheet in real time.
+     */
+    googleSheetWebAppUrl: string;
+    /**
+     * Optional shareable Google Sheet link ("https://docs.google.com/spreadsheets/d/...")
+     * Saved for you in the Hidden Studio so you can open or share the live sheet with your client.
+     */
+    googleSheetViewUrl: string;
+    /** Optional fallback Formspree / Make / Zapier JSON webhook URL */
     webhookUrl: string;
     mealOptions: string[];
     askSongRequest: boolean;
@@ -213,4 +225,3 @@ export interface EventConfig {
     contactPhone: string;
   };
 }
-

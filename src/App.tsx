@@ -1,22 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CustomizerDrawer } from './components/CustomizerDrawer';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Eye, FileSpreadsheet, Heart, Sliders, Sparkles } from 'lucide-react';
 import { DetailsSection } from './components/DetailsSection';
+
+const CustomizerDrawer = lazy(() =>
+  import('./components/CustomizerDrawer').then((m) => ({ default: m.CustomizerDrawer }))
+);
 import { EnvelopeIntro } from './components/EnvelopeIntro';
+import { FloatingNav } from './components/FloatingNav';
 import { Footer } from './components/Footer';
 import { GallerySection } from './components/GallerySection';
 import { HeroSection } from './components/HeroSection';
-import { MusicPlayer } from './components/MusicPlayer';
-import { Navbar } from './components/Navbar';
 import { RsvpSection } from './components/RsvpSection';
 import { ScheduleSection } from './components/ScheduleSection';
 import { StorySection } from './components/StorySection';
 import { VenueSection } from './components/VenueSection';
-import { useEventConfig } from './hooks/useEventConfig';
+import { checkIsStudioRoute, useEventConfig } from './hooks/useEventConfig';
 import { ambientAudio } from './utils/ambientAudio';
 
 export default function App() {
   const {
     config,
+    isStudioMode,
+    exitStudioPreview,
     guestName,
     setGuestName,
     updateConfig,
@@ -27,20 +32,25 @@ export default function App() {
 
   const [envelopeOpened, setEnvelopeOpened] = useState<boolean>(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('edit') === 'true' || params.get('skipIntro') === 'true') {
+    if (checkIsStudioRoute() || params.get('skipIntro') === 'true') {
       return true;
     }
     return !config.envelope.enabled;
   });
 
-  const [customizerOpen, setCustomizerOpen] = useState<boolean>(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('edit') === 'true';
-  });
-
+  const [customizerOpen, setCustomizerOpen] = useState<boolean>(checkIsStudioRoute);
   const [musicPlaying, setMusicPlaying] = useState(false);
 
-  // Stop audio on unmount or if music disabled
+  // When user navigates to #/studio, automatically skip envelope & open the Studio drawer
+  useEffect(() => {
+    if (isStudioMode) {
+      setEnvelopeOpened(true);
+      setCustomizerOpen(true);
+    } else {
+      setCustomizerOpen(false);
+    }
+  }, [isStudioMode]);
+
   useEffect(() => {
     if (!config.music.enabled && musicPlaying) {
       ambientAudio.stop();
@@ -76,8 +86,85 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-ink)] transition-colors duration-500">
-      {/* Interactive Wax-Seal Envelope Opener */}
+    <div
+      className={`min-h-screen bg-[var(--color-bg)] text-[var(--color-ink)] transition-colors duration-500 ${
+        isStudioMode ? 'pt-11' : ''
+      }`}
+    >
+      {/* =====================================================================
+          PRIVATE DESIGNER STUDIO BAR — ONLY RENDERED AT HIDDEN URL (#/studio)
+          Regular guests NEVER see this bar or any customize controls.
+          ===================================================================== */}
+      {isStudioMode && (
+        <div className="fixed top-0 inset-x-0 z-40 h-11 bg-[#161310] text-[#f5efe6] border-b border-white/15 px-4 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+            <span className="font-medium tracking-wide truncate">
+              Studio Mode <span className="text-white/50 hidden sm:inline">(#/studio — hidden from guests)</span>
+            </span>
+
+            <div className="hidden md:inline-flex items-center rounded-full bg-white/10 p-0.5 ml-2">
+              <button
+                type="button"
+                onClick={() => switchPreset('wedding')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                  config.eventType === 'wedding'
+                    ? 'bg-[#c9a46c] text-[#161310] font-semibold'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                <Heart className="h-3 w-3" /> Wedding
+              </button>
+              <button
+                type="button"
+                onClick={() => switchPreset('birthday')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                  config.eventType === 'birthday'
+                    ? 'bg-[#c9a46c] text-[#161310] font-semibold'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                <Sparkles className="h-3 w-3" /> Birthday
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {config.rsvp.googleSheetViewUrl.trim() && (
+              <a
+                href={config.rsvp.googleSheetViewUrl.trim()}
+                target="_blank"
+                rel="noreferrer"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] hover:bg-white/15 transition-colors"
+              >
+                <FileSpreadsheet className="h-3 w-3 text-emerald-400" />
+                Client Sheet
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={exitStudioPreview}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] hover:bg-white/15 transition-colors cursor-pointer"
+              title="View pure guest experience without Studio controls"
+            >
+              <Eye className="h-3 w-3" />
+              <span className="hidden sm:inline">Guest View</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCustomizerOpen((o) => !o)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#c9a46c] px-3.5 py-1 text-[11px] font-semibold text-[#161310] hover:brightness-110 transition-all cursor-pointer"
+            >
+              <Sliders className="h-3 w-3" />
+              {customizerOpen ? 'Hide Panel' : 'Open Studio'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 3D Tactile Wax-Seal Envelope Opener */}
       {config.envelope.enabled && (
         <EnvelopeIntro
           config={config}
@@ -87,14 +174,14 @@ export default function App() {
         />
       )}
 
-      {/* Sticky Navigation */}
-      <Navbar
+      {/* Whisper-Quiet Floating Stationery Navigation & Audio Pill */}
+      <FloatingNav
         config={config}
-        onOpenCustomizer={() => setCustomizerOpen(true)}
-        onSwitchPreset={switchPreset}
+        isMusicPlaying={musicPlaying}
+        onToggleMusic={handleToggleMusic}
       />
 
-      {/* Main Editorial Invitation Flow */}
+      {/* Seamless Online Invitation Suite */}
       <main>
         <HeroSection config={config} guestName={guestName} />
         <StorySection config={config} />
@@ -105,36 +192,31 @@ export default function App() {
         <RsvpSection config={config} guestName={guestName} />
       </main>
 
-      {/* Footer */}
+      {/* Bespoke Monogram Crest Footer */}
       <Footer
         config={config}
         onReplayEnvelope={() => {
           window.scrollTo({ top: 0, behavior: 'smooth' });
           setEnvelopeOpened(false);
         }}
-        onOpenCustomizer={() => setCustomizerOpen(true)}
       />
 
-      {/* Floating Ambient Music Player */}
-      <MusicPlayer
-        config={config}
-        isPlaying={musicPlaying}
-        onToggle={handleToggleMusic}
-      />
-
-      {/* Live Visual Customizer Studio */}
-      <CustomizerDrawer
-        isOpen={customizerOpen}
-        onClose={() => setCustomizerOpen(false)}
-        config={config}
-        guestName={guestName}
-        onGuestNameChange={setGuestName}
-        onUpdateConfig={updateConfig}
-        onSwitchPreset={switchPreset}
-        onSetTheme={setTheme}
-        onReset={resetToDefault}
-      />
+      {/* Hidden Studio Drawer — Lazy-loaded ONLY when Studio URL is active */}
+      {isStudioMode && (
+        <Suspense fallback={null}>
+          <CustomizerDrawer
+            isOpen={customizerOpen}
+            onClose={() => setCustomizerOpen(false)}
+            config={config}
+            guestName={guestName}
+            onGuestNameChange={setGuestName}
+            onUpdateConfig={updateConfig}
+            onSwitchPreset={switchPreset}
+            onSetTheme={setTheme}
+            onReset={resetToDefault}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
-

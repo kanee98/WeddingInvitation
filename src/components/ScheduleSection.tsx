@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   Cake,
   Camera,
@@ -10,6 +11,7 @@ import {
   Wine,
 } from 'lucide-react';
 import type { EventConfig, ScheduleIcon } from '../types/event';
+import { BotanicalDivider } from './Ornament';
 
 interface ScheduleSectionProps {
   config: EventConfig;
@@ -37,60 +39,73 @@ function getScheduleIcon(icon: ScheduleIcon) {
 }
 
 export function ScheduleSection({ config }: ScheduleSectionProps) {
-  if (!config.schedule.enabled) return null;
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 75%', 'end 65%'],
+  });
+  const lineHeight = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
+
+  if (!config.schedule.enabled || config.schedule.items.length === 0) return null;
 
   return (
     <section
       id="schedule"
-      className="py-24 sm:py-32 px-6 bg-[var(--color-surface-alt)]/55 border-y border-[var(--color-border)]"
+      className="py-24 sm:py-36 px-4 sm:px-6 bg-[var(--color-surface-alt)]/55 border-y border-[var(--color-border)] paper-grain"
     >
-      <div className="mx-auto max-w-4xl">
-        {/* Header */}
+      <div className="mx-auto max-w-4xl stationery-card rounded-3xl px-6 py-16 sm:px-14 sm:py-22">
+        {/* Letterpress Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.7 }}
-          className="text-center max-w-2xl mx-auto"
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center max-w-xl mx-auto"
         >
-          <p className="text-xs tracking-[0.3em] uppercase text-[var(--color-accent)]">
+          <p className="text-[11px] tracking-[0.34em] uppercase text-[var(--color-accent)]">
             {config.schedule.eyebrow}
           </p>
-          <h2 className="mt-3 font-serif-display text-4xl sm:text-5xl font-light text-[var(--color-ink)]">
+          <h2 className="mt-3 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)]">
             {config.schedule.title}
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-[var(--color-muted)]">
+          <BotanicalDivider className="my-5" />
+          <p className="font-serif-display italic text-lg sm:text-xl text-[var(--color-muted)]">
             {config.schedule.subtitle}
           </p>
-          <p className="mt-3 text-xs tracking-[0.22em] uppercase text-[var(--color-ink)]/70">
+          <p className="mt-3 text-[11px] tracking-[0.26em] uppercase text-[var(--color-ink)]/75">
             {config.hero.displayDate} · {config.hero.displayTime}
           </p>
         </motion.div>
 
-        {/* Vertical Timeline */}
-        <div className="relative mt-16">
-          {/* Spine line */}
-          <div className="absolute left-6 sm:left-1/2 top-2 bottom-2 w-px -translate-x-1/2 bg-[var(--color-border)]" />
+        {/* Scroll-Drawn Golden Spine Timeline */}
+        <div ref={timelineRef} className="relative mt-16 sm:mt-20">
+          {/* Base hairline */}
+          <div className="absolute left-6 sm:left-1/2 top-3 bottom-3 w-px -translate-x-1/2 bg-[var(--color-border)]" />
+          {/* Animated gold fill line */}
+          <motion.div
+            style={{ height: lineHeight }}
+            className="absolute left-6 sm:left-1/2 top-3 w-px -translate-x-1/2 bg-[var(--color-accent)] origin-top"
+          />
 
-          <div className="space-y-10">
+          <div className="space-y-12 sm:space-y-14">
             {config.schedule.items.map((item, idx) => {
               const Icon = getScheduleIcon(item.icon);
               const isLeft = idx % 2 === 0;
               return (
                 <motion.div
                   key={item.id}
-                  initial={{ opacity: 0, y: 22 }}
+                  initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-60px' }}
-                  transition={{ duration: 0.6, delay: idx * 0.05 }}
+                  transition={{ duration: 0.75, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
                   className="relative grid grid-cols-1 sm:grid-cols-2 items-center"
                 >
-                  {/* Medallion Node */}
-                  <div className="absolute left-6 sm:left-1/2 -translate-x-1/2 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-accent)]/40 bg-[var(--color-surface)] text-[var(--color-accent)] shadow-sm">
-                    <Icon className="h-5 w-5" />
+                  {/* Embossed Icon Medallion */}
+                  <div className="absolute left-6 sm:left-1/2 -translate-x-1/2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-accent)]/45 bg-[var(--color-surface)] text-[var(--color-accent)] shadow-sm">
+                    <Icon className="h-4 w-4" />
                   </div>
 
-                  {/* Card */}
+                  {/* Event Entry */}
                   <div
                     className={`pl-16 sm:pl-0 ${
                       isLeft
@@ -98,25 +113,23 @@ export function ScheduleSection({ config }: ScheduleSectionProps) {
                         : 'sm:col-start-2 sm:pl-12 sm:text-left'
                     }`}
                   >
-                    <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm transition-shadow hover:shadow-md">
-                      <span className="inline-block text-xs font-semibold tracking-[0.22em] uppercase text-[var(--color-accent)]">
-                        {item.time}
-                      </span>
-                      <h3 className="mt-1.5 font-serif-display text-2xl font-medium text-[var(--color-ink)]">
-                        {item.title}
-                      </h3>
-                      <p
-                        className={`mt-1.5 inline-flex items-center gap-1.5 text-xs text-[var(--color-muted)] ${
-                          isLeft ? 'sm:flex-row-reverse' : ''
-                        }`}
-                      >
-                        <MapPin className="h-3.5 w-3.5 text-[var(--color-accent)] shrink-0" />
-                        <span>{item.location}</span>
-                      </p>
-                      <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
-                        {item.description}
-                      </p>
-                    </div>
+                    <span className="inline-block text-[11px] font-semibold tracking-[0.26em] uppercase text-[var(--color-accent)]">
+                      {item.time}
+                    </span>
+                    <h3 className="mt-1 font-serif-display text-2xl sm:text-3xl font-light text-[var(--color-ink)]">
+                      {item.title}
+                    </h3>
+                    <p
+                      className={`mt-1 inline-flex items-center gap-1.5 text-xs tracking-wide text-[var(--color-muted)] ${
+                        isLeft ? 'sm:flex-row-reverse' : ''
+                      }`}
+                    >
+                      <MapPin className="h-3 w-3 text-[var(--color-accent)] shrink-0" />
+                      <span>{item.location}</span>
+                    </p>
+                    <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-[var(--color-muted)]">
+                      {item.description}
+                    </p>
                   </div>
                 </motion.div>
               );
@@ -127,4 +140,3 @@ export function ScheduleSection({ config }: ScheduleSectionProps) {
     </section>
   );
 }
-
