@@ -5,16 +5,14 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
-  FileSpreadsheet,
   Heart,
   Image as ImageIcon,
   Link2,
   MapPin,
+  MessageCircle,
   Palette,
   Plus,
   RotateCcw,
-  Send,
   Share2,
   Sliders,
   Sparkles,
@@ -36,9 +34,10 @@ import {
   exportConfigAsTs,
 } from '../utils/configExport';
 import {
-  GOOGLE_APPS_SCRIPT_CODE,
-  submitRsvpToDestinations,
-} from '../utils/googleSheets';
+  buildWhatsappRsvpUrl,
+  isDemoWhatsappNumber,
+  openWhatsappUrl,
+} from '../utils/whatsappRsvp';
 import { loadSavedRsvps } from './RsvpSection';
 
 interface CustomizerDrawerProps {
@@ -53,7 +52,7 @@ interface CustomizerDrawerProps {
   onReset: () => void;
 }
 
-type TabId = 'style' | 'hero' | 'story' | 'venue' | 'photos' | 'sheets' | 'publish';
+type TabId = 'style' | 'hero' | 'story' | 'venue' | 'photos' | 'whatsapp' | 'publish';
 
 const SCHEDULE_ICONS: ScheduleIcon[] = [
   'ceremony',
@@ -87,8 +86,6 @@ export function CustomizerDrawer({
   const [importError, setImportError] = useState('');
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
-  const [showScriptCode, setShowScriptCode] = useState(false);
-  const [testPingState, setTestPingState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [inviteRecipientInput, setInviteRecipientInput] = useState('');
 
   const markCopied = (key: string) => {
@@ -130,37 +127,6 @@ export function CustomizerDrawer({
     };
     reader.readAsText(file);
     e.target.value = '';
-  };
-
-  const handleSendTestRsvp = async () => {
-    if (!config.rsvp.googleSheetWebAppUrl.trim() && !config.rsvp.webhookUrl.trim()) {
-      setTestPingState('error');
-      return;
-    }
-    setTestPingState('sending');
-    try {
-      await submitRsvpToDestinations(
-        config,
-        {
-          id: `test-${Date.now()}`,
-          submittedAt: new Date().toISOString(),
-          fullName: '[TEST] Studio Verification Guest',
-          email: 'studio-test@example.com',
-          phone: '+1 (555) 010-9999',
-          attending: 'yes',
-          guestCount: 2,
-          mealPreference: config.rsvp.mealOptions[0] || 'Standard Menu',
-          dietaryNotes: 'No allergies (Test Entry)',
-          songRequest: 'September — Earth, Wind & Fire',
-          message: 'Live connection verified from Invitation Studio!',
-        },
-        true
-      );
-      setTestPingState('sent');
-      window.setTimeout(() => setTestPingState('idle'), 4000);
-    } catch {
-      setTestPingState('error');
-    }
   };
 
   const handleExportLocalCsv = () => {
@@ -216,7 +182,7 @@ export function CustomizerDrawer({
     { id: 'story', label: 'Timeline', icon: BookOpen },
     { id: 'venue', label: 'Venue', icon: MapPin },
     { id: 'photos', label: 'Photos', icon: ImageIcon },
-    { id: 'sheets', label: 'Sheets', icon: FileSpreadsheet },
+    { id: 'whatsapp', label: 'RSVP', icon: MessageCircle },
     { id: 'publish', label: 'Share', icon: Share2 },
   ];
 
@@ -258,7 +224,7 @@ export function CustomizerDrawer({
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--color-muted)]">
-                    Customize for Wedding or Birthday & connect Google Sheets
+                    Customize for Wedding or Birthday & configure WhatsApp RSVP
                   </p>
                 </div>
               </div>
@@ -1632,162 +1598,117 @@ export function CustomizerDrawer({
                 </div>
               )}
 
-              {/* ==================== TAB 6: GOOGLE SHEETS LIVE RSVP ==================== */}
-              {activeTab === 'sheets' && (
+              {/* ==================== TAB 6: DIRECT WHATSAPP RSVP ==================== */}
+              {activeTab === 'whatsapp' && (
                 <div className="space-y-4">
-                  {/* Live Google Sheets Connection Card */}
-                  <div className="rounded-2xl border border-[var(--color-accent)]/40 bg-[var(--color-accent-soft)]/25 p-4 space-y-3">
+                  <div className="rounded-2xl border border-[#1f6f43]/40 bg-[#1f6f43]/8 p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-ink)]">
-                          Google Sheets Live RSVP Sync
+                          Direct-to-WhatsApp RSVP
                         </h3>
                         <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-muted)]">
-                          Every guest confirmation lands directly in your Google Sheet (with an auto-calculated Summary Dashboard tab) ready to share with your client.
+                          Guests fill in their name, attendance, headcount, and menu choice, then tap once to send the formatted RSVP straight to your client’s WhatsApp.
                         </p>
                       </div>
-                      <FileSpreadsheet className="h-5 w-5 text-[var(--color-accent)] shrink-0" />
+                      <MessageCircle className="h-5 w-5 text-[#1f6f43] shrink-0" />
                     </div>
 
-                    {/* Step-by-step quick setup */}
-                    <ol className="text-[11px] text-[var(--color-muted)] space-y-1 list-decimal list-inside bg-[var(--color-surface)]/80 rounded-xl p-3 border border-[var(--color-border)]">
-                      <li>Create a blank Google Sheet for your client.</li>
-                      <li>
-                        Click <strong>Extensions → Apps Script</strong>, paste our receiver script, and click <strong>Save</strong>.
-                      </li>
-                      <li>
-                        Click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Access: <em>Anyone</em>) and copy the <code>/exec</code> URL below.
-                      </li>
-                      <li>
-                        Share the Google Sheet itself (<em>Anyone with link can View</em>) with your client!
-                      </li>
-                    </ol>
-
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_CODE);
-                          markCopied('gs-script');
-                        }}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-ink)] px-3 py-2.5 text-xs font-medium text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
-                      >
-                        {copiedKey === 'gs-script' ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
-                            Apps Script Copied!
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" />
-                            Copy Google Apps Script
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowScriptCode((s) => !s)}
-                        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-xs font-medium hover:border-[var(--color-accent)] cursor-pointer"
-                      >
-                        {showScriptCode ? 'Hide Code' : 'View Code'}
-                      </button>
-                    </div>
-
-                    {showScriptCode && (
-                      <pre className="max-h-44 overflow-auto rounded-xl bg-[#181512] p-3 text-[10px] text-[#f5efe6] leading-relaxed">
-                        {GOOGLE_APPS_SCRIPT_CODE}
-                      </pre>
+                    {isDemoWhatsappNumber(config.rsvp.whatsappNumber) && (
+                      <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                        <strong>Note:</strong> While using a sample demo number, WhatsApp opens its contact selector so you can test sending to anyone. Enter your real WhatsApp number below (e.g. <code>077 123 4567</code> or <code>+94 77 123 4567</code>) for direct client delivery.
+                      </div>
                     )}
 
-                    {/* 1. Web App Endpoint URL */}
-                    <div>
-                      <label className={labelCls}>
-                        1. Google Apps Script Web App URL (Receives RSVPs)
-                      </label>
-                      <input
-                        type="url"
-                        value={config.rsvp.googleSheetWebAppUrl}
-                        onChange={(e) =>
-                          onUpdateConfig((prev) => ({
-                            ...prev,
-                            rsvp: { ...prev.rsvp, googleSheetWebAppUrl: e.target.value },
-                          }))
-                        }
-                        placeholder="https://script.google.com/macros/s/.../exec"
-                        className={inputCls}
-                      />
-                    </div>
-
-                    {/* 2. Client Shareable Google Sheet URL */}
-                    <div>
-                      <label className={labelCls}>
-                        2. Client Google Sheet Link (Shareable View Link for Client)
-                      </label>
-                      <div className="flex gap-2">
+                    <div className="grid grid-cols-12 gap-2.5">
+                      <div className="col-span-6">
+                        <label className={labelCls}>Primary WhatsApp Number *</label>
                         <input
-                          type="url"
-                          value={config.rsvp.googleSheetViewUrl}
+                          type="tel"
+                          value={config.rsvp.whatsappNumber}
                           onChange={(e) =>
                             onUpdateConfig((prev) => ({
                               ...prev,
-                              rsvp: { ...prev.rsvp, googleSheetViewUrl: e.target.value },
+                              rsvp: { ...prev.rsvp, whatsappNumber: e.target.value },
                             }))
                           }
-                          placeholder="https://docs.google.com/spreadsheets/d/..."
+                          placeholder="+94 77 123 4567"
                           className={inputCls}
                         />
-                        {config.rsvp.googleSheetViewUrl.trim() && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await navigator.clipboard.writeText(
-                                  config.rsvp.googleSheetViewUrl.trim()
-                                );
-                                markCopied('sheet-link');
-                              }}
-                              title="Copy Google Sheet link for client"
-                              className="shrink-0 inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 hover:border-[var(--color-accent)] cursor-pointer"
-                            >
-                              {copiedKey === 'sheet-link' ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                            <a
-                              href={config.rsvp.googleSheetViewUrl.trim()}
-                              target="_blank"
-                              rel="noreferrer"
-                              title="Open Client Google Sheet"
-                              className="shrink-0 inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 hover:border-[var(--color-accent)]"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                            </a>
-                          </>
-                        )}
+                      </div>
+                      <div className="col-span-6">
+                        <label className={labelCls}>Side / Host Label</label>
+                        <input
+                          type="text"
+                          value={config.rsvp.whatsappHostLabel || ''}
+                          onChange={(e) =>
+                            onUpdateConfig((prev) => ({
+                              ...prev,
+                              rsvp: { ...prev.rsvp, whatsappHostLabel: e.target.value },
+                            }))
+                          }
+                          placeholder="e.g. Bride’s Family"
+                          className={inputCls}
+                        />
                       </div>
                     </div>
 
-                    {/* Test Connection Button */}
+                    <div className="grid grid-cols-12 gap-2.5">
+                      <div className="col-span-6">
+                        <label className={labelCls}>2nd WhatsApp (Optional)</label>
+                        <input
+                          type="tel"
+                          value={config.rsvp.secondaryWhatsappNumber || ''}
+                          onChange={(e) =>
+                            onUpdateConfig((prev) => ({
+                              ...prev,
+                              rsvp: { ...prev.rsvp, secondaryWhatsappNumber: e.target.value },
+                            }))
+                          }
+                          placeholder="Leave blank for 1 number"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="col-span-6">
+                        <label className={labelCls}>2nd Side Label</label>
+                        <input
+                          type="text"
+                          value={config.rsvp.secondaryWhatsappLabel || ''}
+                          onChange={(e) =>
+                            onUpdateConfig((prev) => ({
+                              ...prev,
+                              rsvp: { ...prev.rsvp, secondaryWhatsappLabel: e.target.value },
+                            }))
+                          }
+                          placeholder="e.g. Groom’s Family"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={handleSendTestRsvp}
-                      disabled={testPingState === 'sending'}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--color-accent)] bg-[var(--color-surface)] py-2.5 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                      onClick={() => {
+                        const sampleUrl = buildWhatsappRsvpUrl(config.rsvp.whatsappNumber, config, {
+                          id: 'sample',
+                          submittedAt: new Date().toISOString(),
+                          fullName: 'Mr. & Mrs. Perera & Family',
+                          email: '',
+                          phone: '',
+                          attending: 'yes',
+                          guestCount: 2,
+                          mealPreference: config.rsvp.mealOptions[0] || 'Royal Banquet',
+                          dietaryNotes: '',
+                          songRequest: '',
+                          message: 'Wishing you a blessed marriage!',
+                        });
+                        openWhatsappUrl(sampleUrl);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1f6f43] py-2.5 text-xs font-semibold text-white hover:brightness-110 transition-all cursor-pointer"
                     >
-                      <Send className="h-3.5 w-3.5" />
-                      {testPingState === 'sending'
-                        ? 'Sending Sample Row to Google Sheet...'
-                        : testPingState === 'sent'
-                          ? 'Test Row Sent! Check Your Google Sheet'
-                          : 'Send Test RSVP Row to Google Sheet'}
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Test WhatsApp RSVP Message
                     </button>
-                    {testPingState === 'error' && (
-                      <p className="text-[11px] text-red-500">
-                        Paste your Google Apps Script Web App URL above first, then click Test.
-                      </p>
-                    )}
                   </div>
 
                   {/* RSVP Form Field Customization */}

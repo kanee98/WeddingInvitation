@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { CalendarPlus, Check, Music, Phone, Send, Users, Utensils } from 'lucide-react';
+import { CalendarPlus, Check, MessageCircle, Music, Phone, Users, Utensils } from 'lucide-react';
 import type { EventConfig, RsvpSubmission } from '../types/event';
 import { downloadIcsFile } from '../utils/calendar';
-import { submitRsvpToDestinations } from '../utils/googleSheets';
+import { buildWhatsappRsvpUrl, openWhatsappUrl } from '../utils/whatsappRsvp';
 import { BotanicalDivider } from './Ornament';
 
 interface RsvpSectionProps {
@@ -32,10 +32,13 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
   const [dietaryNotes, setDietaryNotes] = useState('');
   const [songRequest, setSongRequest] = useState('');
   const [message, setMessage] = useState('');
+  const [selectedSide, setSelectedSide] = useState<'primary' | 'secondary'>('primary');
 
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedRecord, setSubmittedRecord] = useState<RsvpSubmission | null>(null);
+  const [whatsappHref, setWhatsappHref] = useState('');
+
+  const hasSecondaryWhatsapp = Boolean(config.rsvp.secondaryWhatsappNumber?.trim());
 
   useEffect(() => {
     if (guestName && !fullName) {
@@ -51,7 +54,7 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
 
   if (!config.rsvp.enabled) return null;
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -59,12 +62,6 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
       setError('Kindly enter your full name as it should appear on your place card.');
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
-      setError('Kindly enter a valid email address for your confirmation.');
-      return;
-    }
-
-    setSubmitting(true);
 
     const record: RsvpSubmission = {
       id: `rsvp-${Date.now()}`,
@@ -80,24 +77,24 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
       message: message.trim(),
     };
 
-    try {
-      await submitRsvpToDestinations(config, record, false);
+    const targetNumber =
+      selectedSide === 'secondary' && hasSecondaryWhatsapp
+        ? config.rsvp.secondaryWhatsappNumber!
+        : config.rsvp.whatsappNumber;
 
-      // Save locally as backup as well
-      const previous = loadSavedRsvps();
-      try {
-        window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify([record, ...previous]));
-      } catch {
-        // Ignore quota limits
-      }
-      setSubmittedRecord(record);
+    const waUrl = buildWhatsappRsvpUrl(targetNumber, config, record);
+    setWhatsappHref(waUrl);
+
+    // Save locally as backup for CSV export in Studio
+    const previous = loadSavedRsvps();
+    try {
+      window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify([record, ...previous]));
     } catch {
-      setError(
-        'We could not transmit your response right this moment. Please verify your connection and try once more.'
-      );
-    } finally {
-      setSubmitting(false);
+      // Ignore quota limits
     }
+
+    setSubmittedRecord(record);
+    openWhatsappUrl(waUrl);
   };
 
   const inputStyle =
@@ -150,7 +147,7 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
                   : `With Warmest Gratitude, ${submittedRecord.fullName}`}
               </h3>
               <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[var(--color-muted)]">
-                {config.rsvp.confirmationMessage}
+                WhatsApp has opened with your formatted RSVP message—simply tap <strong>Send</strong> in WhatsApp to complete your confirmation!
               </p>
 
               {/* Keepsake Summary */}
@@ -191,6 +188,17 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                {whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1f6f43] px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-white hover:brightness-110 transition-all shadow-md"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Send on WhatsApp
+                  </a>
+                )}
                 {submittedRecord.attending === 'yes' && (
                   <button
                     type="button"
@@ -263,7 +271,7 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Mr. & Mrs. Jordan Avery"
+                    placeholder="Mr. & Mrs. Bandara & Family"
                     className={inputStyle}
                   />
                 </div>
@@ -274,15 +282,14 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
                       htmlFor="rsvp-email"
                       className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]"
                     >
-                      Email Address *
+                      Email Address (Optional)
                     </label>
                     <input
                       id="rsvp-email"
                       type="email"
-                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="jordan@example.com"
+                      placeholder="guest@example.com"
                       className={inputStyle}
                     />
                   </div>
@@ -294,14 +301,14 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
                         className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]"
                       >
                         <Phone className="h-3 w-3 text-[var(--color-accent)]" />
-                        Phone / WhatsApp
+                        Phone / WhatsApp (Optional)
                       </label>
                       <input
                         id="rsvp-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+1 (555) 234-5678"
+                        placeholder="+94 77 123 4567"
                         className={inputStyle}
                       />
                     </div>
@@ -422,21 +429,56 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
                 />
               </div>
 
+              {/* Optional Dual Family WhatsApp Selector */}
+              {hasSecondaryWhatsapp && (
+                <div>
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)] mb-2.5 text-center">
+                    Send WhatsApp Confirmation To
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSide('primary')}
+                      className={`rounded-xl border px-4 py-2.5 text-xs font-medium transition-all cursor-pointer ${
+                        selectedSide === 'primary'
+                          ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/50 text-[var(--color-ink)]'
+                          : 'border-[var(--color-border)] bg-[var(--color-bg)]/50 text-[var(--color-muted)]'
+                      }`}
+                    >
+                      {config.rsvp.whatsappHostLabel || 'Bride’s Family'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSide('secondary')}
+                      className={`rounded-xl border px-4 py-2.5 text-xs font-medium transition-all cursor-pointer ${
+                        selectedSide === 'secondary'
+                          ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/50 text-[var(--color-ink)]'
+                          : 'border-[var(--color-border)] bg-[var(--color-bg)]/50 text-[var(--color-muted)]'
+                      }`}
+                    >
+                      {config.rsvp.secondaryWhatsappLabel || 'Groom’s Family'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {error && (
                 <p className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs text-red-600 dark:text-red-400 text-center">
                   {error}
                 </p>
               )}
 
-              <div className="pt-4 text-center">
+              <div className="pt-4 text-center space-y-2.5">
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[var(--color-ink)] px-10 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-bg)] transition-all hover:bg-[var(--color-accent)] hover:text-white disabled:opacity-60 cursor-pointer shadow-lg"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[var(--color-ink)] px-10 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-bg)] transition-all hover:bg-[#1f6f43] hover:text-white cursor-pointer shadow-lg"
                 >
-                  <Send className="h-3.5 w-3.5" />
-                  {submitting ? 'Delivering Reply...' : 'Deliver Reply'}
+                  <MessageCircle className="h-4 w-4" />
+                  Send RSVP via WhatsApp
                 </button>
+                <p className="text-[11px] text-[var(--color-muted)]">
+                  Opens WhatsApp with your details neatly formatted — ready to send in one tap.
+                </p>
               </div>
             </form>
           )}

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Eye, FileSpreadsheet, Heart, Sliders, Sparkles } from 'lucide-react';
+import { Eye, Heart, Sliders, Sparkles } from 'lucide-react';
 import { DetailsSection } from './components/DetailsSection';
 
 const CustomizerDrawer = lazy(() =>
@@ -141,18 +141,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {config.rsvp.googleSheetViewUrl.trim() && (
-              <a
-                href={config.rsvp.googleSheetViewUrl.trim()}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] hover:bg-white/15 transition-colors"
-              >
-                <FileSpreadsheet className="h-3 w-3 text-emerald-400" />
-                Client Sheet
-              </a>
-            )}
-
             <button
               type="button"
               onClick={exitStudioPreview}

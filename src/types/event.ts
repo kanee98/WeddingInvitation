@@ -196,17 +196,17 @@ export interface EventConfig {
     maxGuestsPerParty: number;
     askPhone: boolean;
     /**
-     * Google Apps Script Web App URL ("https://script.google.com/macros/s/.../exec")
-     * Receives every RSVP confirmation directly into your Google Sheet in real time.
+     * Primary WhatsApp number (with country code, e.g. "+94 77 248 9100" or "077 248 9100")
+     * where guest RSVP confirmations are sent directly via WhatsApp.
      */
-    googleSheetWebAppUrl: string;
+    whatsappNumber: string;
+    whatsappHostLabel?: string;
     /**
-     * Optional shareable Google Sheet link ("https://docs.google.com/spreadsheets/d/...")
-     * Saved for you in the Hidden Studio so you can open or share the live sheet with your client.
+     * Optional second WhatsApp number (e.g. Groom's side / Planner WhatsApp)
+     * so guests can choose which side to message.
      */
-    googleSheetViewUrl: string;
-    /** Optional fallback Formspree / Make / Zapier JSON webhook URL */
-    webhookUrl: string;
+    secondaryWhatsappNumber?: string;
+    secondaryWhatsappLabel?: string;
     mealOptions: string[];
     askSongRequest: boolean;
     confirmationMessage: string;

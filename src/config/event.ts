@@ -7,7 +7,7 @@ import { KANDYAN_WEDDING_PRESET } from './presets';
  * ============================================================================
  * Currently configured for a Sri Lankan Udarata (Kandyan) Royal Wedding.
  * Visit `/#/studio` in your browser to customize names, Nakath times, venue,
- * photos, Google Sheets RSVP sync, or switch between Kandyan Royal Wedding,
+ * photos, WhatsApp RSVP numbers, or switch between Kandyan Royal Wedding,
  * Western Wedding, and Milestone Birthday presets.
  */
 export const eventConfig: EventConfig = {
