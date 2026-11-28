@@ -1,6 +1,26 @@
 import type { EventConfig, ThemeId, ThemePalette } from '../types/event';
 
 export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
+  'kandyan-royal': {
+    id: 'kandyan-royal',
+    name: 'Udarata Crimson & Sovereign Gold',
+    description: 'Sri Lankan Kandyan royal silk ivory, Nilame antique gold & crimson seal',
+    mode: 'light',
+    swatches: ['#FCF8F0', '#8A1C2D', '#C29237'],
+    vars: {
+      '--color-bg': '#FCF8F0',
+      '--color-surface': '#FFFDF9',
+      '--color-surface-alt': '#F4EBDC',
+      '--color-ink': '#231311',
+      '--color-muted': '#69534B',
+      '--color-accent': '#9B6F23',
+      '--color-accent-soft': '#EFE1C6',
+      '--color-border': 'rgba(122, 22, 38, 0.15)',
+      '--color-envelope': '#F2E5CE',
+      '--color-envelope-flap': '#E6D4B5',
+      '--color-seal': '#7A1626',
+    },
+  },
   'ivory-gold': {
     id: 'ivory-gold',
     name: 'Ivory & Champagne Gold',
@@ -625,7 +645,288 @@ export const BIRTHDAY_PRESET: EventConfig = {
   },
 };
 
+export const KANDYAN_WEDDING_PRESET: EventConfig = {
+  eventType: 'kandyan-wedding',
+  themeId: 'kandyan-royal',
+  meta: {
+    pageTitle: 'Kavindi & Dhananjaya — Udarata Royal Wedding Invitation',
+    description:
+      'Ayubowan! Join Kavindi Ratwatte & Dhananjaya Wijeratne for their Sacred Kandyan Poruwa Ceremony in Kandy, Sri Lanka.',
+  },
+  envelope: {
+    enabled: true,
+    sealMonogram: 'K & D',
+    recipientDefault: 'Honored Family & Guest',
+    headline: 'Ayubowan · Subha Mangalyaya',
+    subline:
+      'With the blessings of the Noble Triple Gem & both families, inviting you to the Royal Kandyan Union of Kavindi & Dhananjaya',
+    buttonLabel: 'Unseal Invitation',
+  },
+  hero: {
+    eyebrow: 'Udarata Rajakiya Mangalyaya · The Sacred Union Of',
+    primaryName: 'Kavindi',
+    connector: '&',
+    secondaryName: 'Dhananjaya',
+    subtitle:
+      'Together with our parents, Mr. & Mrs. Mahinda Ratwatte and Mr. & Mrs. Asoka Wijeratne, we solicit the honor of your gracious presence and blessings at our Sacred Poruwa Ceremony.',
+    dateISO: '2027-08-19T09:18:00',
+    endDateISO: '2027-08-19T16:00:00',
+    displayDate: 'Thursday, August 19, 2027',
+    displayTime: 'Poruwa Subha Nakatha · 9:18 AM',
+    locationShort: 'The Grand Kandyan Pavilion · Kandy, Sri Lanka',
+    backgroundImage: './images/kandyan-hero.jpg',
+    quote:
+      '“May your union blossom pure and timeless like the sacred Nelum lotus, blessed with peace, noble grace, and lifelong harmony.”',
+    quoteAuthor: 'Jayamangala Gatha Blessing',
+  },
+  story: {
+    enabled: true,
+    eyebrow: 'Ape Kathawa · Our Story',
+    title: 'Two Lineages, One Sacred Destiny',
+    lead: 'Rooted in the misty hills of Senkadagala and guided by the blessings of our elders, every step brought our families together for this auspicious day.',
+    chapters: [
+      {
+        id: 'kstory-1',
+        year: 'Esala Season · 2023',
+        title: 'An Evening in Historic Senkadagala',
+        description:
+          'Introduced through cherished family friends in Kandy during the golden glow of Esala, a quiet conversation over Ceylon tea revealed shared values, laughter, and an effortless kinship that felt timeless.',
+        image: './images/kandyan-story.jpg',
+        imageAlt: 'Kandyan bride and Nilame groom holding a sacred lotus flower',
+      },
+      {
+        id: 'kstory-2',
+        year: 'Nakath Patra · 2026',
+        title: 'Written in the Auspicious Stars',
+        description:
+          'With the ceremonial presentation of Bulath Hurulla and the reading of the auspicious Nakath Patra in the presence of both families, our Poruwa hour was blessed beneath the hills of Kandy.',
+        image: './images/kandyan-poruwa.jpg',
+        imageAlt: 'Traditional carved Kandyan Poruwa pavilion with jasmine and brass Pahana lamps',
+      },
+    ],
+  },
+  schedule: {
+    enabled: true,
+    eyebrow: 'Subha Nakath Patra',
+    title: 'Auspicious Times & Royal Ceremonies',
+    subtitle: 'Traditional Udarata customs observed at the sacred astrological hours.',
+    items: [
+      {
+        id: 'ksch-1',
+        time: '8:45 AM',
+        title: 'Magul Bera & Royal Kandyan Welcome',
+        location: 'Pekada Courtyard',
+        description:
+          'Ceremonial welcome by Udarata Ves dancers, Magul Bera drummers, and chilled King Coconut (Thambili).',
+        icon: 'sparkle',
+      },
+      {
+        id: 'ksch-2',
+        time: '9:18 AM · Subha Nakatha',
+        title: 'The Sacred Poruwa Ceremony',
+        location: 'Nelum Mandapaya',
+        description:
+          'Ascending the floral Poruwa at the auspicious hour amidst Ashtaka blessings, tying of Pirith Noola, exchange of rings, and Jayamangala Gatha.',
+        icon: 'ceremony',
+      },
+      {
+        id: 'ksch-3',
+        time: '10:05 AM · Subha Nakatha',
+        title: 'Lighting the Pahana & First Kiribath',
+        location: 'Sovereign Hall',
+        description:
+          'Lighting the traditional brass oil lamp with both families and partaking in ceremonial Kiribath, Kevum, and Kokis.',
+        icon: 'cake',
+      },
+      {
+        id: 'ksch-4',
+        time: '11:15 AM',
+        title: 'Marriage Registration & Elder Blessings',
+        location: 'Hanthana Terrace',
+        description:
+          'Signing of the official marriage register and offering traditional Bulath Hurulla to receive family blessings.',
+        icon: 'camera',
+      },
+      {
+        id: 'ksch-5',
+        time: '12:30 PM',
+        title: 'The Royal Udarata Banquet',
+        location: 'Grand Kandyan Ballroom',
+        description:
+          'A celebratory Sri Lankan royal feast accompanied by live oriental sitar, violin, and bamboo flute.',
+        icon: 'dinner',
+      },
+      {
+        id: 'ksch-6',
+        time: '3:12 PM · Subha Nakatha',
+        title: 'Going Away Ceremony',
+        location: 'Grand Portico',
+        description:
+          'Departing for our new life together at the auspicious afternoon hour amidst white jasmine petals.',
+        icon: 'toast',
+      },
+    ],
+  },
+  venue: {
+    enabled: true,
+    eyebrow: 'The Royal Setting',
+    title: 'Pavilion & Travel Concierge',
+    name: 'The Grand Kandyan Heritage Pavilion',
+    addressLine1: '89 Lady Gordon’s Drive, Heerassagala Hills',
+    addressLine2: 'Kandy 20000, Sri Lanka',
+    description:
+      'Perched high above the sacred city of Senkadagala with sweeping panoramas of the Hanthana mountain range, carved Kandyan teak colonnades, and tranquil lotus courtyards.',
+    image: './images/kandyan-poruwa.jpg',
+    mapQuery: 'The Grand Kandyan Hotel, Kandy, Sri Lanka',
+    parkingNote:
+      'Complimentary valet service is arranged at the Royal Portico entrance from 8:15 AM onwards, with dedicated buggy access for elders.',
+    accommodationNote:
+      'Special heritage suite rates are reserved at The Grand Kandyan and Cinnamon Citadel Kandy for guests traveling from Colombo and abroad.',
+  },
+  gallery: {
+    enabled: true,
+    eyebrow: 'Rajakiya Moments',
+    title: 'Heritage, Silk & Sacred Light',
+    subtitle: 'Glimpses of Udarata craftsmanship, devotion, and celebration.',
+    photos: [
+      {
+        id: 'kgal-1',
+        src: './images/kandyan-hero.jpg',
+        alt: 'Bride in ivory Osariya and groom in crimson Mul Anduma in Kandy courtyard',
+        caption: 'Hand-woven Osariya silk and sovereign Mul Anduma beneath the carved Pekada.',
+        aspect: 'landscape',
+      },
+      {
+        id: 'kgal-2',
+        src: './images/kandyan-story.jpg',
+        alt: 'Sacred Ceylon lotus held by bride and groom',
+        caption: 'Kandyan gold filigree and the sacred Nelum blossom.',
+        aspect: 'portrait',
+      },
+      {
+        id: 'kgal-3',
+        src: './images/kandyan-feast.jpg',
+        alt: 'Traditional Sri Lankan brass Pahana oil lamp and Kiribath table',
+        caption: 'The ceremonial Magul Mesa with Kiribath, Kevili, and glowing brass Pahana.',
+        aspect: 'landscape',
+      },
+      {
+        id: 'kgal-4',
+        src: './images/kandyan-poruwa.jpg',
+        alt: 'Floral Kandyan Poruwa pavilion adorned with jasmine garlands',
+        caption: 'The carved Kandyan Poruwa dressed in fresh Pichcha Mal and lotus.',
+        aspect: 'landscape',
+      },
+    ],
+  },
+  dressCode: {
+    enabled: true,
+    eyebrow: 'Attire Guidance',
+    title: 'Udarata Heritage · Island Formal',
+    attireLabel: 'Traditional or Formal',
+    description:
+      'We warmly welcome Kandyan Osariya, handloom or silk sarees, Mul Anduma / National attire, or classic tailored lounge suits in regal ivory, antique gold, crimson, and jewel tones.',
+    palette: [
+      { name: 'Udarata Crimson', hex: '#7A1626' },
+      { name: 'Nilame Gold', hex: '#C29237' },
+      { name: 'Raw Silk Ivory', hex: '#F3E7D0' },
+      { name: 'Nelum Rose', hex: '#C57B84' },
+      { name: 'Ceylon Teak', hex: '#3B231A' },
+    ],
+    note: 'Kindly be seated by 9:00 AM prior to the auspicious 9:18 AM Poruwa Subha Nakatha.',
+  },
+  registry: {
+    enabled: true,
+    eyebrow: 'Blessings & Wishes',
+    title: 'Your Presence & Blessings Are Our Treasure',
+    note: 'Having our beloved family and friends gather to bless us at the Poruwa is the greatest gift of all. For those wishing to extend a token of love, details are shared below.',
+    links: [
+      {
+        id: 'kreg-1',
+        title: 'New Home & Future Fund',
+        subtitle: 'Contribute your warm wishes toward building our first home together.',
+        url: '#rsvp',
+        badge: 'With Gratitude',
+      },
+      {
+        id: 'kreg-2',
+        title: 'Temple of the Tooth Heritage Trust',
+        subtitle: 'Honor our union by supporting traditional Kandyan arts & artisans.',
+        url: 'https://sridaladamaligawa.lk',
+        badge: 'Merit / Pinkama',
+      },
+      {
+        id: 'kreg-3',
+        title: 'Little Hearts Children’s Charity',
+        subtitle: 'Share merit in celebration of our marriage with Sri Lankan children.',
+        url: '#rsvp',
+        badge: 'Dana',
+      },
+    ],
+  },
+  faq: {
+    enabled: true,
+    eyebrow: 'Guest Concierge',
+    title: 'Ceremony & Travel Notes',
+    items: [
+      {
+        id: 'kfaq-1',
+        question: 'What time should guests arrive for the Poruwa Ceremony?',
+        answer:
+          'Kindly arrive by 8:45 AM to enjoy the Magul Bera welcome and take your seats comfortably before the auspicious Poruwa Nakatha at 9:18 AM.',
+      },
+      {
+        id: 'kfaq-2',
+        question: 'Is transport arranged between Colombo and Kandy?',
+        answer:
+          'Luxury coach transfers will depart Cinnamon Grand Colombo at 5:15 AM on the morning of the wedding and return at 4:30 PM. Please note your preference in the RSVP card below.',
+      },
+      {
+        id: 'kfaq-3',
+        question: 'Are vegetarian and Halal / allergy-friendly dishes served?',
+        answer:
+          'Yes—our Royal Kandyan Banquet features clearly labeled Halal meats, a dedicated pure vegetarian Udarata leaf section, and allergy-safe selections.',
+      },
+    ],
+  },
+  rsvp: {
+    enabled: true,
+    eyebrow: 'Karunawen Danwanna · Kindly Reply',
+    title: 'Confirm Your Gracious Presence',
+    subtitle: 'Please share your attendance by July 20, 2027 so we may prepare a warm welcome.',
+    deadline: 'July 20, 2027',
+    maxGuestsPerParty: 5,
+    askPhone: true,
+    googleSheetWebAppUrl: '',
+    googleSheetViewUrl: '',
+    webhookUrl: '',
+    mealOptions: [
+      'Royal Udarata Heritage Banquet (Non-Vegetarian)',
+      'Ceylon Lagoon Seafood & Jaffna Selection',
+      'Traditional Kandyan Pure Vegetarian Feast',
+      'Mild Continental / Kids Selection',
+    ],
+    askSongRequest: true,
+    confirmationMessage:
+      'Bohoma Sthuthi! Your confirmation has been gratefully received—we look forward to welcoming you with open hearts in Kandy.',
+  },
+  music: {
+    enabled: true,
+    trackTitle: 'Senkadagala Lotus Serenade',
+    artist: 'Oriental Chamber Ensemble',
+    audioUrl: '',
+  },
+  footer: {
+    monogram: 'K & D',
+    closingLine: 'Theruwan Saranai — May the Noble Triple Gem bless you always.',
+    hashtag: '#KavindiWedsDhananjaya',
+    contactEmail: 'family@kavindidhananjaya.lk',
+    contactPhone: '+94 77 248 9100',
+  },
+};
+
 export const EVENT_PRESETS = {
+  'kandyan-wedding': KANDYAN_WEDDING_PRESET,
   wedding: WEDDING_PRESET,
   birthday: BIRTHDAY_PRESET,
 } as const;

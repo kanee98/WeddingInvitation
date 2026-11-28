@@ -4,7 +4,7 @@ import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
 import type { EventConfig, EventType, ThemeId } from '../types/event';
 import { parseConfigFromUrlHash } from '../utils/configExport';
 
-const STORAGE_KEY = 'invitation_studio_config_v2';
+const STORAGE_KEY = 'invitation_studio_config_v3';
 
 function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | null): EventConfig {
   if (!override) return base;
@@ -55,10 +55,14 @@ function loadInitialConfig(): EventConfig {
     return mergeDeepConfig(basePreset, fromUrl);
   }
 
-  // 2. Check query param ?preset=birthday or ?preset=wedding
+  // 2. Check query param ?preset=kandyan-wedding, ?preset=birthday, or ?preset=wedding
   const params = new URLSearchParams(window.location.search);
   const presetParam = params.get('preset');
-  if (presetParam === 'birthday' || presetParam === 'wedding') {
+  if (
+    presetParam === 'kandyan-wedding' ||
+    presetParam === 'birthday' ||
+    presetParam === 'wedding'
+  ) {
     return structuredClone(EVENT_PRESETS[presetParam]);
   }
 

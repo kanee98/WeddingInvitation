@@ -1,18 +1,15 @@
 import type { EventConfig } from '../types/event';
-import { WEDDING_PRESET } from './presets';
+import { KANDYAN_WEDDING_PRESET } from './presets';
 
 /**
  * ============================================================================
  * PRIMARY INVITATION CONFIGURATION
  * ============================================================================
- * Edit this file directly — or open the in-browser "Customize" studio button
- * to edit visually, switch between Wedding & Birthday modes, upload photos,
- * and export an updated `event.ts` file to paste right here.
- *
- * To start with the Birthday preset by default, change `WEDDING_PRESET` below
- * to `BIRTHDAY_PRESET` imported from `./presets`.
+ * Currently configured for a Sri Lankan Udarata (Kandyan) Royal Wedding.
+ * Visit `/#/studio` in your browser to customize names, Nakath times, venue,
+ * photos, Google Sheets RSVP sync, or switch between Kandyan Royal Wedding,
+ * Western Wedding, and Milestone Birthday presets.
  */
 export const eventConfig: EventConfig = {
-  ...WEDDING_PRESET,
+  ...KANDYAN_WEDDING_PRESET,
 };
-

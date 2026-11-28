@@ -106,6 +106,17 @@ export default function App() {
             <div className="hidden md:inline-flex items-center rounded-full bg-white/10 p-0.5 ml-2">
               <button
                 type="button"
+                onClick={() => switchPreset('kandyan-wedding')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                  config.eventType === 'kandyan-wedding'
+                    ? 'bg-[#c9a46c] text-[#161310] font-semibold'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                <Heart className="h-3 w-3" /> Kandyan Royal
+              </button>
+              <button
+                type="button"
                 onClick={() => switchPreset('wedding')}
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
                   config.eventType === 'wedding'
@@ -113,7 +124,7 @@ export default function App() {
                     : 'text-white/75 hover:text-white'
                 }`}
               >
-                <Heart className="h-3 w-3" /> Wedding
+                Western
               </button>
               <button
                 type="button"

@@ -30,7 +30,7 @@ export function FloatingNav({ config, isMusicPlaying, onToggleMusic }: FloatingN
 
   const items = [
     config.story.enabled
-      ? { href: '#story', label: config.eventType === 'wedding' ? 'Story' : 'Chapter' }
+      ? { href: '#story', label: config.eventType === 'birthday' ? 'Chapter' : 'Story' }
       : null,
     config.schedule.enabled ? { href: '#schedule', label: 'Itinerary' } : null,
     config.venue.enabled ? { href: '#venue', label: 'Venue' } : null,

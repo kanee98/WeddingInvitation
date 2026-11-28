@@ -1,6 +1,7 @@
-export type EventType = 'wedding' | 'birthday';
+export type EventType = 'kandyan-wedding' | 'wedding' | 'birthday';
 
 export type ThemeId =
+  | 'kandyan-royal'
   | 'ivory-gold'
   | 'sage-estate'
   | 'rose-velvet'

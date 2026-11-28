@@ -302,30 +302,41 @@ export function CustomizerDrawer({
                 <>
                   <div>
                     <label className={labelCls}>Occasion Preset</label>
-                    <div className="grid grid-cols-2 gap-2.5 mt-1.5">
+                    <div className="grid grid-cols-3 gap-2 mt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onSwitchPreset('kandyan-wedding')}
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-[11px] font-medium transition-all cursor-pointer ${
+                          config.eventType === 'kandyan-wedding'
+                            ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/50 text-[var(--color-ink)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]'
+                        }`}
+                      >
+                        <Heart className="h-3 w-3 text-[var(--color-accent)] shrink-0" />
+                        Kandyan
+                      </button>
                       <button
                         type="button"
                         onClick={() => onSwitchPreset('wedding')}
-                        className={`flex items-center justify-center gap-2 rounded-xl border py-3 px-3 text-xs font-medium transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-[11px] font-medium transition-all cursor-pointer ${
                           config.eventType === 'wedding'
                             ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/50 text-[var(--color-ink)]'
                             : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]'
                         }`}
                       >
-                        <Heart className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                        Wedding Suite
+                        Western
                       </button>
                       <button
                         type="button"
                         onClick={() => onSwitchPreset('birthday')}
-                        className={`flex items-center justify-center gap-2 rounded-xl border py-3 px-3 text-xs font-medium transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-[11px] font-medium transition-all cursor-pointer ${
                           config.eventType === 'birthday'
                             ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/50 text-[var(--color-ink)]'
                             : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]'
                         }`}
                       >
-                        <Sparkles className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                        Birthday Soirée
+                        <Sparkles className="h-3 w-3 text-[var(--color-accent)] shrink-0" />
+                        Birthday
                       </button>
                     </div>
                   </div>
@@ -554,7 +565,7 @@ export function CustomizerDrawer({
                   <div className="grid grid-cols-12 gap-2.5">
                     <div className="col-span-5">
                       <label className={labelCls}>
-                        {config.eventType === 'wedding' ? 'First Name' : 'Celebrant Name'}
+                        {config.eventType !== 'birthday' ? 'First Name' : 'Celebrant Name'}
                       </label>
                       <input
                         type="text"
