@@ -1,8 +1,26 @@
+export function isWebpageAudioUrl(url: string): boolean {
+  const lower = url.trim().toLowerCase();
+  if (!lower || lower.startsWith('data:') || lower.startsWith('./') || lower.startsWith('/')) {
+    return false;
+  }
+  const hasAudioExt = /\.(mp3|m4a|aac|ogg|oga|wav|flac|webm)(\?.*)?$/i.test(lower);
+  if (hasAudioExt) return false;
+  return (
+    lower.includes('audio.com/') ||
+    lower.includes('youtube.com/') ||
+    lower.includes('youtu.be/') ||
+    lower.includes('spotify.com/') ||
+    lower.includes('soundcloud.com/') ||
+    lower.includes('drive.google.com/file')
+  );
+}
+
 /**
  * Gentle ambient audio controller.
- * - If a custom audioUrl is provided, plays it via HTMLAudioElement with soft fade-in.
- * - If no URL is provided, synthesizes a warm, minimalist chamber-harp ambient chord progression
- *   using the Web Audio API so the invitation music toggle always works offline with zero broken links.
+ * - If a direct audioUrl (e.g. `./audio/song.mp3`, `data:audio/...`, or `https://.../song.mp3`)
+ *   is provided, plays it via HTMLAudioElement.
+ * - If no URL is provided (or if a link fails to load), synthesizes a warm, minimalist
+ *   chamber-harp ambient chord progression using the Web Audio API.
  */
 class AmbientAudioEngine {
   private audioEl: HTMLAudioElement | null = null;

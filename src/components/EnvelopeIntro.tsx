@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX } from 'lucide-react';
+import floralCorner from '../assets/botanical-roses-corner.svg';
 import type { EventConfig } from '../types/event';
 import { BotanicalDivider } from './Ornament';
 
@@ -63,6 +64,40 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
             }}
           />
 
+          {/* Ghosted Botanical Watermark Accents (Top-Left & Bottom-Right) */}
+          <img
+            src={floralCorner}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 -left-12 w-56 sm:w-80 opacity-[0.12] -rotate-12 grayscale-[30%]"
+          />
+          <img
+            src={floralCorner}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-14 -right-14 w-60 sm:w-80 opacity-[0.12] rotate-165 grayscale-[30%]"
+          />
+
+          {/* Terracotta & Cream Garden Rose Corner Bouquets (Top-Right & Bottom-Left) */}
+          <motion.img
+            src={floralCorner}
+            alt=""
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: stage !== 'idle' ? 0 : 0.94, scale: 1 }}
+            transition={{ duration: 0.9 }}
+            className="pointer-events-none absolute -top-6 -right-6 sm:-top-4 sm:-right-4 w-44 sm:w-64 md:w-76 rotate-180 select-none"
+          />
+          <motion.img
+            src={floralCorner}
+            alt=""
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: stage !== 'idle' ? 0 : 0.94, scale: 1 }}
+            transition={{ duration: 0.9 }}
+            className="pointer-events-none absolute -bottom-6 -left-6 sm:-bottom-4 sm:-left-4 w-44 sm:w-64 md:w-76 select-none"
+          />
+
           {/* Subtle floating light motes */}
           {DUST_MOTES.map((mote, idx) => (
             <span
@@ -112,7 +147,7 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
                 }}
                 transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
                 onClick={handleTriggerOpen}
-                className="relative w-full aspect-[16/11] rounded-xl shadow-[0_35px_90px_-20px_rgba(18,14,10,0.32)] border border-[var(--color-border)] bg-[var(--color-envelope)] cursor-pointer"
+                className="relative w-full aspect-[16/11] rounded-xl shadow-[0_35px_90px_-20px_rgba(18,14,10,0.32)] border border-[var(--color-border)] envelope-emboss cursor-pointer"
               >
                 {/* Envelope Back Interior Liner */}
                 <div
@@ -138,10 +173,9 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
                   className="pointer-events-none absolute inset-0"
                 >
                   <div
-                    className="absolute inset-0 rounded-t-xl shadow-md"
+                    className="absolute inset-0 rounded-t-xl shadow-md envelope-flap-emboss"
                     style={{
                       clipPath: 'polygon(0 0, 100% 0, 50% 58%)',
-                      backgroundColor: 'var(--color-envelope-flap)',
                     }}
                   />
                 </motion.div>
@@ -196,28 +230,25 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
 
                   {/* Left & Right Envelope Side Folds (in front of card so card slides out of pocket!) */}
                   <div
-                    className="pointer-events-none absolute inset-0 z-20 rounded-xl"
+                    className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
                     style={{
                       clipPath: 'polygon(0 0, 52% 54%, 0 100%)',
-                      backgroundColor: 'var(--color-envelope)',
                       filter: 'brightness(0.97)',
                     }}
                   />
                   <div
-                    className="pointer-events-none absolute inset-0 z-20 rounded-xl"
+                    className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
                     style={{
                       clipPath: 'polygon(100% 0, 48% 54%, 100% 100%)',
-                      backgroundColor: 'var(--color-envelope)',
                       filter: 'brightness(0.95)',
                     }}
                   />
 
                   {/* Bottom Pocket Fold */}
                   <div
-                    className="pointer-events-none absolute inset-0 z-20 rounded-xl"
+                    className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
                     style={{
                       clipPath: 'polygon(0 100%, 50% 48%, 100% 100%)',
-                      backgroundColor: 'var(--color-envelope)',
                       boxShadow: 'inset 0 2px 12px rgba(0,0,0,0.08)',
                     }}
                   />

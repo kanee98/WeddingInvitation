@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" fill="none">
+  <defs>
+    <filter id="botanicalShadow" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="2" dy="6" stdDeviation="6" flood-color="#3E251A" flood-opacity="0.16" />
+    </filter>
+
+    <!-- Sage & Eucalyptus Leaf Gradients -->
+    <linearGradient id="sageLeaf1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B9989" />
+      <stop offset="55%" stop-color="#5E6E5D" />
+      <stop offset="100%" stop-color="#3F4D40" />
+    </linearGradient>
+    <linearGradient id="sageLeaf2" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#A6B0A0" />
+      <stop offset="100%" stop-color="#6A7868" />
+    </linearGradient>
+    <linearGradient id="blushSprig" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6DCD0" />
+      <stop offset="100%" stop-color="#D99B84" />
+    </linearGradient>
+
+    <!-- Terracotta-Crimson Garden Rose -->
+    <radialGradient id="crimsonRoseOuter" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#D97A5C" />
+      <stop offset="55%" stop-color="#A84832" />
+      <stop offset="100%" stop-color="#762319" />
+    </radialGradient>
+    <radialGradient id="crimsonRoseInner" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#EBA082" />
+      <stop offset="55%" stop-color="#B9543B" />
+      <stop offset="100%" stop-color="#842C1F" />
+    </radialGradient>
+
+    <!-- Cream-Champagne Garden Rose -->
+    <radialGradient id="creamRoseOuter" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="52%" stop-color="#FAF0E3" />
+      <stop offset="100%" stop-color="#E2C7AD" />
+    </radialGradient>
+    <radialGradient id="creamRoseInner" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFFDF9" />
+      <stop offset="55%" stop-color="#F5DFC9" />
+      <stop offset="100%" stop-color="#D8AE90" />
+    </radialGradient>
+  </defs>
+
+  <g filter="url(#botanicalShadow)">
+    <!-- Back Foliage Layer: Soft Eucalyptus & Olive Stems -->
+    <g>
+      <!-- Upper upward branch -->
+      <path d="M126 190 Q105 90 120 26" stroke="#6E7C6B" stroke-width="2.2" stroke-linecap="round" />
+      <ellipse cx="104" cy="116" rx="14" ry="28" transform="rotate(-24 104 116)" fill="url(#sageLeaf1)" />
+      <ellipse cx="132" cy="84" rx="13" ry="26" transform="rotate(18 132 84)" fill="url(#sageLeaf2)" />
+      <ellipse cx="114" cy="48" rx="11" ry="22" transform="rotate(-12 114 48)" fill="url(#sageLeaf1)" />
+
+      <!-- Rightward sweeping sage leaves -->
+      <path d="M180 230 Q280 200 356 218" stroke="#6E7C6B" stroke-width="2.2" stroke-linecap="round" />
+      <ellipse cx="268" cy="196" rx="28" ry="13" transform="rotate(-14 268 196)" fill="url(#sageLeaf2)" />
+      <ellipse cx="318" cy="214" rx="26" ry="12" transform="rotate(8 318 214)" fill="url(#sageLeaf1)" />
+      <ellipse cx="290" cy="238" rx="24" ry="12" transform="rotate(24 290 238)" fill="url(#sageLeaf1)" />
+      <ellipse cx="348" cy="240" rx="20" ry="10" transform="rotate(18 348 240)" fill="url(#sageLeaf2)" />
+
+      <!-- Lower trailing olive sprigs -->
+      <path d="M154 272 Q196 348 232 394" stroke="#6E7C6B" stroke-width="2" stroke-linecap="round" />
+      <ellipse cx="176" cy="342" rx="14" ry="30" transform="rotate(-20 176 342)" fill="url(#sageLeaf1)" />
+      <ellipse cx="212" cy="330" rx="13" ry="27" transform="rotate(24 212 330)" fill="url(#sageLeaf2)" />
+      <ellipse cx="222" cy="374" rx="11" ry="24" transform="rotate(14 222 374)" fill="url(#sageLeaf1)" />
+
+      <!-- Left soft parchment foliage -->
+      <ellipse cx="52" cy="214" rx="26" ry="13" transform="rotate(-18 52 214)" fill="url(#sageLeaf2)" opacity="0.88" />
+      <ellipse cx="64" cy="258" rx="24" ry="12" transform="rotate(-40 64 258)" fill="url(#sageLeaf1)" opacity="0.9" />
+      <ellipse cx="94" cy="156" rx="18" ry="26" transform="rotate(-34 94 156)" fill="#EDE2D2" opacity="0.9" />
+    </g>
+
+    <!-- Delicate Blush Berry & Baby's Breath Sprigs -->
+    <g>
+      <path d="M210 250 Q268 278 308 308" stroke="#C58B76" stroke-width="1.6" stroke-linecap="round" />
+      <circle cx="266" cy="272" r="6" fill="url(#blushSprig)" />
+      <circle cx="282" cy="284" r="5.5" fill="url(#blushSprig)" />
+      <circle cx="298" cy="296" r="5" fill="url(#blushSprig)" />
+      <circle cx="272" cy="294" r="4.5" fill="url(#blushSprig)" />
+
+      <path d="M150 162 Q178 106 206 72" stroke="#D5A38E" stroke-width="1.6" stroke-linecap="round" />
+      <circle cx="182" cy="108" r="5.5" fill="#F9EAE0" />
+      <circle cx="196" cy="90" r="5" fill="#F4D3C4" />
+      <circle cx="206" cy="74" r="4.5" fill="#F9EAE0" />
+    </g>
+
+    <!-- HERO FLOWER 1: Lush Terracotta-Crimson Ranunculus / Garden Rose (Left) -->
+    <g transform="translate(114, 232)">
+      <!-- Outer ruffled petals -->
+      <circle cx="-26" cy="-16" r="32" fill="url(#crimsonRoseOuter)" />
+      <circle cx="24" cy="-22" r="30" fill="url(#crimsonRoseOuter)" />
+      <circle cx="-28" cy="20" r="31" fill="url(#crimsonRoseOuter)" />
+      <circle cx="22" cy="24" r="30" fill="url(#crimsonRoseOuter)" />
+      <circle cx="0" cy="-32" r="28" fill="url(#crimsonRoseOuter)" />
+      <circle cx="0" cy="30" r="28" fill="url(#crimsonRoseOuter)" />
+      <!-- Mid concentric rose layers -->
+      <circle cx="0" cy="0" r="40" fill="url(#crimsonRoseInner)" />
+      <path d="M-26 -8 C-22 -28 22 -30 28 -6 C30 18 -24 24 -26 -8 Z" fill="#9E3B28" opacity="0.55" />
+      <path d="M-18 -4 C-14 -20 14 -22 18 -4 C20 12 -16 16 -18 -4 Z" fill="url(#crimsonRoseInner)" />
+      <!-- Inner spiral rose heart -->
+      <path d="M-10 -2 C-8 -12 8 -13 11 -2 C12 7 -8 9 -6 -1 C-4 -7 5 -6 4 0" stroke="#F4C2AE" stroke-width="2.2" stroke-linecap="round" fill="none" />
+      <path d="M-22 6 C-16 20 14 22 22 6" stroke="#6E1E14" stroke-width="1.6" stroke-linecap="round" opacity="0.45" fill="none" />
+      <path d="M-26 -14 C-12 -28 14 -28 26 -14" stroke="#F8D2C0" stroke-width="1.4" stroke-linecap="round" opacity="0.55" fill="none" />
+    </g>
+
+    <!-- HERO FLOWER 2: Fluffy Cream-Blush Peony Rose (Right) -->
+    <g transform="translate(214, 214)">
+      <!-- Outer scalloped cream petals -->
+      <circle cx="-30" cy="-18" r="34" fill="url(#creamRoseOuter)" />
+      <circle cx="28" cy="-22" r="33" fill="url(#creamRoseOuter)" />
+      <circle cx="-26" cy="24" r="32" fill="url(#creamRoseOuter)" />
+      <circle cx="28" cy="22" r="33" fill="url(#creamRoseOuter)" />
+      <circle cx="0" cy="-34" r="31" fill="url(#creamRoseOuter)" />
+      <circle cx="0" cy="34" r="30" fill="url(#creamRoseOuter)" />
+      <!-- Mid blush-cream rose bowl -->
+      <circle cx="0" cy="0" r="42" fill="url(#creamRoseInner)" />
+      <path d="M-28 -6 C-24 -28 24 -30 30 -6 C32 20 -26 26 -28 -6 Z" fill="#E3BC9F" opacity="0.45" />
+      <path d="M-19 -3 C-15 -20 16 -22 20 -3 C22 14 -17 18 -19 -3 Z" fill="url(#creamRoseOuter)" />
+      <!-- Inner warm rose folds -->
+      <path d="M-11 -2 C-9 -12 9 -13 12 -2 C13 8 -9 10 -6 -1 C-4 -7 6 -6 5 1" stroke="#C58B6D" stroke-width="2" stroke-linecap="round" fill="none" />
+      <path d="M-24 -16 C-10 -28 12 -28 24 -16" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.85" fill="none" />
+    </g>
+
+    <!-- Small Ivory Blossom Accent Above -->
+    <g transform="translate(154, 152) scale(0.55)">
+      <circle cx="-18" cy="-10" r="20" fill="url(#creamRoseOuter)" />
+      <circle cx="18" cy="-10" r="20" fill="url(#creamRoseOuter)" />
+      <circle cx="0" cy="16" r="20" fill="url(#creamRoseOuter)" />
+      <circle cx="0" cy="0" r="22" fill="url(#creamRoseInner)" />
+      <circle cx="0" cy="0" r="6" fill="#D49E72" />
+    </g>
+  </g>
+</svg>
+

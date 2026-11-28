@@ -50,6 +50,11 @@ export function buildShareableUrl(config: EventConfig): { url: string; strippedD
     src: cleanImage(ph.src, './images/wedding-reception.jpg'),
   }));
 
+  if (sanitized.music.audioUrl.startsWith('data:')) {
+    strippedDataImages = true;
+    sanitized.music.audioUrl = '';
+  }
+
   const json = JSON.stringify(sanitized);
   const bytes = new TextEncoder().encode(json);
   let binary = '';

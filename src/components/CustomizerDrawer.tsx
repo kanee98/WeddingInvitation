@@ -38,6 +38,7 @@ import {
   isDemoWhatsappNumber,
   openWhatsappUrl,
 } from '../utils/whatsappRsvp';
+import { ambientAudio, isWebpageAudioUrl } from '../utils/ambientAudio';
 import { loadSavedRsvps } from './RsvpSection';
 
 interface CustomizerDrawerProps {
@@ -389,9 +390,56 @@ export function CustomizerDrawer({
 
                   {config.music.enabled && (
                     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-2.5">
-                      <div className="text-xs font-semibold text-[var(--color-ink)]">
-                        Ambient Soundtrack
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--color-ink)]">
+                          Ambient Soundtrack
+                        </span>
+                        <div className="flex items-center gap-2.5">
+                          <label className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-accent)] cursor-pointer hover:underline">
+                            <Upload className="h-3 w-3" />
+                            Upload MP3
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  if (typeof reader.result === 'string') {
+                                    const cleanTitle = file.name.replace(/\.[^.]+$/, '');
+                                    onUpdateConfig((prev) => ({
+                                      ...prev,
+                                      music: {
+                                        ...prev.music,
+                                        trackTitle: cleanTitle || prev.music.trackTitle,
+                                        audioUrl: reader.result as string,
+                                      },
+                                    }));
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (ambientAudio.getPlaying()) {
+                                ambientAudio.stop();
+                              } else {
+                                void ambientAudio.start(config.music.audioUrl);
+                              }
+                            }}
+                            className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[10px] font-medium hover:border-[var(--color-accent)] cursor-pointer"
+                          >
+                            Test Audio
+                          </button>
+                        </div>
                       </div>
+
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className={labelCls}>Track Title</label>
@@ -408,21 +456,31 @@ export function CustomizerDrawer({
                           />
                         </div>
                         <div>
-                          <label className={labelCls}>Custom MP3 URL (Optional)</label>
+                          <label className={labelCls}>Direct .MP3 Path / URL</label>
                           <input
-                            type="url"
-                            value={config.music.audioUrl}
+                            type="text"
+                            value={
+                              config.music.audioUrl.startsWith('data:')
+                                ? '(Uploaded local audio file)'
+                                : config.music.audioUrl
+                            }
                             onChange={(e) =>
                               onUpdateConfig((prev) => ({
                                 ...prev,
                                 music: { ...prev.music, audioUrl: e.target.value },
                               }))
                             }
-                            placeholder="Blank = built-in harp"
+                            placeholder="./audio/song.mp3 or https://.../song.mp3"
                             className={inputCls}
                           />
                         </div>
                       </div>
+
+                      {isWebpageAudioUrl(config.music.audioUrl) && (
+                        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 text-[10px] leading-relaxed text-amber-900">
+                          <strong>Note:</strong> Links to webpages (like <code>audio.com</code>, <code>youtube.com</code>, or <code>spotify.com</code>) cannot be streamed directly. Download the <code>.mp3</code> and click <strong>Upload MP3</strong> above, or place it in <code>public/audio/song.mp3</code> and enter <code>./audio/song.mp3</code>.
+                        </p>
+                      )}
                     </div>
                   )}
                 </>

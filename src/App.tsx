@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Eye, Heart, Sliders, Sparkles } from 'lucide-react';
+import floralCorner from './assets/botanical-roses-corner.svg';
 import { DetailsSection } from './components/DetailsSection';
 
 const CustomizerDrawer = lazy(() =>
@@ -40,6 +41,13 @@ export default function App() {
 
   const [customizerOpen, setCustomizerOpen] = useState<boolean>(checkIsStudioRoute);
   const [musicPlaying, setMusicPlaying] = useState(false);
+
+  // If the host swaps the soundtrack URL/file while music is playing, restart cleanly with the new track
+  useEffect(() => {
+    if (musicPlaying && config.music.enabled && ambientAudio.getActiveUrl() !== config.music.audioUrl.trim()) {
+      void ambientAudio.start(config.music.audioUrl).then((ok) => setMusicPlaying(ok));
+    }
+  }, [config.music.audioUrl, config.music.enabled, musicPlaying]);
 
   // When user navigates to #/studio, automatically skip envelope & open the Studio drawer
   useEffect(() => {
@@ -87,10 +95,23 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen bg-[var(--color-bg)] text-[var(--color-ink)] transition-colors duration-500 ${
+      className={`relative min-h-screen bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500 ${
         isStudioMode ? 'pt-11' : ''
       }`}
     >
+      {/* Subtle Fixed Botanical Rose Corner Accents framing the embossed stationery canvas */}
+      <img
+        src={floralCorner}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-10 -right-10 w-44 sm:w-64 opacity-25 rotate-180 z-0 select-none"
+      />
+      <img
+        src={floralCorner}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed -bottom-10 -left-10 w-44 sm:w-64 opacity-25 z-0 select-none"
+      />
       {/* =====================================================================
           PRIVATE DESIGNER STUDIO BAR — ONLY RENDERED AT HIDDEN URL (#/studio)
           Regular guests NEVER see this bar or any customize controls.
@@ -181,7 +202,7 @@ export default function App() {
       />
 
       {/* Seamless Online Invitation Suite */}
-      <main>
+      <main className="relative z-10">
         <HeroSection config={config} guestName={guestName} />
         <StorySection config={config} />
         <ScheduleSection config={config} />
