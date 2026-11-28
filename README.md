@@ -41,6 +41,6 @@ Every RSVP confirmation (Guest/Family Name, Attendance, Seats Reserved, Menu Cho
    - **Theme Tab:** Choose **Kandyan Royal**, **Western**, or **Birthday**, pick a luxury palette, and toggle sections.
    - **Names / Timeline / Venue / Photos Tabs:** Edit wording, Nakath times, story chapters, order of events, venue map, dress code swatches, FAQs, and upload or link client photography.
    - **RSVP Tab:** Set the client's WhatsApp number(s), reply deadline, max party size, and menu options.
-4. **Publish for Your Client (**`Share` **Tab):**
-   - Click **Download `event.ts`** and replace `src/config/event.ts`.
-   - Run `npm run build` and deploy `dist/` to **Vercel**, **Netlify**, or **Cloudflare Pages**.
+4. **Publish Live to All Devices (**`Share` **Tab):**
+   - **One-Click Publish Live (Recommended):** Enter your GitHub Personal Access Token once (with `repo` / Contents write access) and click **Publish Live to Vercel Now**—this commits `src/config/event.ts` and any uploaded photos/audio straight to GitHub, and Vercel automatically deploys to every phone in ~30 seconds.
+   - **Manual Alternative:** Click **Download `event.ts`**, replace `src/config/event.ts`, and push to GitHub.

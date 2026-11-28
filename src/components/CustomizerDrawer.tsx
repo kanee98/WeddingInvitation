@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
   Check,
+  CloudUpload,
   Copy,
   Download,
+  ExternalLink,
   Heart,
   Image as ImageIcon,
   Link2,
@@ -39,6 +41,12 @@ import {
   openWhatsappUrl,
 } from '../utils/whatsappRsvp';
 import { ambientAudio, isWebpageAudioUrl } from '../utils/ambientAudio';
+import {
+  loadSavedGithubTarget,
+  publishConfigToGithub,
+  saveGithubTarget,
+  type GithubPublishTarget,
+} from '../utils/githubPublish';
 import { loadSavedRsvps } from './RsvpSection';
 
 interface CustomizerDrawerProps {
@@ -88,6 +96,46 @@ export function CustomizerDrawer({
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
   const [inviteRecipientInput, setInviteRecipientInput] = useState('');
+
+  const [ghTarget, setGhTarget] = useState<GithubPublishTarget>(loadSavedGithubTarget);
+  const [publishing, setPublishing] = useState(false);
+  const [publishStatus, setPublishStatus] = useState('');
+  const [publishError, setPublishError] = useState('');
+  const [publishedUrl, setPublishedUrl] = useState('');
+
+  const updateGhTarget = (patch: Partial<GithubPublishTarget>) => {
+    setGhTarget((prev) => {
+      const next = { ...prev, ...patch };
+      saveGithubTarget(next);
+      return next;
+    });
+  };
+
+  const handlePublishLive = async () => {
+    setPublishError('');
+    setPublishedUrl('');
+    setPublishing(true);
+    setPublishStatus('Starting live publish...');
+    try {
+      const result = await publishConfigToGithub(config, ghTarget, (msg) =>
+        setPublishStatus(msg)
+      );
+      onUpdateConfig(() => result.publishedConfig);
+      setPublishedUrl(result.commitUrl);
+      setPublishStatus(
+        `Published! ${
+          result.uploadedFiles > 0 ? `(${result.uploadedFiles} media file(s) uploaded) ` : ''
+        }Vercel is rebuilding for all devices (~30s).`
+      );
+    } catch (err) {
+      setPublishError(
+        err instanceof Error ? err.message : 'Failed to publish changes to GitHub.'
+      );
+      setPublishStatus('');
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   const markCopied = (key: string) => {
     setCopiedKey(key);
@@ -1899,13 +1947,113 @@ export function CustomizerDrawer({
               {/* ==================== TAB 7: PUBLISH & CLIENT DELIVERY ==================== */}
               {activeTab === 'publish' && (
                 <div className="space-y-4">
-                  {/* 1. Production Code Export */}
+                  {/* 1. One-Click Publish Live to GitHub -> Vercel */}
+                  <div className="rounded-2xl border border-[var(--color-accent)]/45 bg-[var(--color-accent-soft)]/25 p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
+                          1. Publish Live to All Devices (Vercel)
+                        </h3>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-muted)]">
+                          Browser edits only save locally until published. Click below to commit your changes &amp; uploaded photos straight to GitHub so Vercel updates every phone worldwide in ~30s!
+                        </p>
+                      </div>
+                      <CloudUpload className="h-5 w-5 text-[var(--color-accent)] shrink-0" />
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-2">
+                      <div className="col-span-5">
+                        <label className={labelCls}>GitHub Owner</label>
+                        <input
+                          type="text"
+                          value={ghTarget.owner}
+                          onChange={(e) => updateGhTarget({ owner: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="col-span-4">
+                        <label className={labelCls}>Repo</label>
+                        <input
+                          type="text"
+                          value={ghTarget.repo}
+                          onChange={(e) => updateGhTarget({ repo: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="col-span-3">
+                        <label className={labelCls}>Branch</label>
+                        <input
+                          type="text"
+                          value={ghTarget.branch}
+                          onChange={(e) => updateGhTarget({ branch: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className={labelCls} style={{ marginBottom: 0 }}>
+                          GitHub Personal Access Token (Saved only in your browser)
+                        </label>
+                        <a
+                          href="https://github.com/settings/tokens/new?scopes=repo&description=Invitation%20Studio"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--color-accent)] hover:underline"
+                        >
+                          Create Token <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      </div>
+                      <input
+                        type="password"
+                        value={ghTarget.token}
+                        onChange={(e) => updateGhTarget({ token: e.target.value })}
+                        placeholder="ghp_... or github_pat_..."
+                        className={inputCls}
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handlePublishLive}
+                      disabled={publishing}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-ink)] py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white transition-all disabled:opacity-60 cursor-pointer shadow-sm"
+                    >
+                      <CloudUpload className="h-4 w-4" />
+                      {publishing ? 'Publishing to GitHub...' : 'Publish Live to Vercel Now'}
+                    </button>
+
+                    {publishStatus && (
+                      <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/10 px-3 py-2.5 text-[11px] text-emerald-900 space-y-1">
+                        <p>{publishStatus}</p>
+                        {publishedUrl && (
+                          <a
+                            href={publishedUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold underline"
+                          >
+                            View Commit on GitHub <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {publishError && (
+                      <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-700">
+                        {publishError}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 2. Manual Code Export */}
                   <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
-                      1. Deploy Client Site (Recommended for Clients)
+                      2. Manual Export (event.ts)
                     </h3>
                     <p className="text-xs leading-relaxed text-[var(--color-muted)]">
-                      Download <code>event.ts</code>, drop it into <code>src/config/event.ts</code>, and deploy to Vercel / Netlify / Cloudflare Pages. Guests visiting <code>/</code> will see ONLY the pure luxury invitation.
+                      Or download <code>event.ts</code> and replace <code>src/config/event.ts</code> manually before pushing.
                     </p>
                     <div className="flex gap-2">
                       <button
@@ -1913,7 +2061,7 @@ export function CustomizerDrawer({
                         onClick={() =>
                           downloadTextFile('event.ts', exportConfigAsTs(config), 'text/typescript')
                         }
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-ink)] px-3 py-2.5 text-xs font-medium text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] px-3 py-2.5 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent)] cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" /> Download event.ts
                       </button>
@@ -1938,10 +2086,10 @@ export function CustomizerDrawer({
                     </div>
                   </div>
 
-                  {/* 2. Personalized Guest Link Generator */}
+                  {/* 3. Personalized Guest Link Generator */}
                   <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
-                      2. Personalized Guest Link Generator
+                      3. Personalized Guest Link Generator
                     </h3>
                     <p className="text-xs leading-relaxed text-[var(--color-muted)]">
                       Address the envelope & hero directly to a specific guest or family (e.g. for WhatsApp invitations).
@@ -1998,10 +2146,10 @@ export function CustomizerDrawer({
                     </div>
                   </div>
 
-                  {/* 3. Multi-Client JSON Save/Load */}
+                  {/* 4. Multi-Client JSON Save/Load */}
                   <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
-                      3. Save / Load Client Project File (.json)
+                      4. Save / Load Client Project File (.json)
                     </h3>
                     <p className="text-xs text-[var(--color-muted)]">
                       Keep a `.json` file per client so you can reload and update any client's invitation anytime.
