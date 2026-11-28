@@ -8,6 +8,7 @@ const CustomizerDrawer = lazy(() =>
 );
 import { EnvelopeIntro } from './components/EnvelopeIntro';
 import { FloatingNav } from './components/FloatingNav';
+import { FlowerPetals } from './components/FlowerPetals';
 import { Footer } from './components/Footer';
 import { GallerySection } from './components/GallerySection';
 import { HeroSection } from './components/HeroSection';
@@ -37,6 +38,12 @@ export default function App() {
       return true;
     }
     return !config.envelope.enabled;
+  });
+
+  // Flower petals remain still before clicking the envelope, and start falling immediately on click
+  const [petalsActive, setPetalsActive] = useState<boolean>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return checkIsStudioRoute() || params.get('skipIntro') === 'true' || !config.envelope.enabled;
   });
 
   const [customizerOpen, setCustomizerOpen] = useState<boolean>(checkIsStudioRoute);
@@ -184,13 +191,20 @@ export default function App() {
         </div>
       )}
 
+      {/* Falling Flower Petals — triggered when envelope is clicked & drifts through the screen */}
+      <FlowerPetals active={petalsActive} eventType={config.eventType} />
+
       {/* 3D Tactile Wax-Seal Envelope Opener */}
       {config.envelope.enabled && (
         <EnvelopeIntro
           config={config}
           guestName={guestName}
           isOpen={envelopeOpened}
-          onOpen={handleEnvelopeOpen}
+          onStartOpening={() => setPetalsActive(true)}
+          onOpen={(withMusic) => {
+            setPetalsActive(true);
+            void handleEnvelopeOpen(withMusic);
+          }}
         />
       )}
 
@@ -217,6 +231,7 @@ export default function App() {
         config={config}
         onReplayEnvelope={() => {
           window.scrollTo({ top: 0, behavior: 'smooth' });
+          setPetalsActive(false);
           setEnvelopeOpened(false);
         }}
       />

@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX } from 'lucide-react';
 import floralCorner from '../assets/botanical-roses-corner.svg';
 import type { EventConfig } from '../types/event';
+import { EnvelopePetalBurst } from './FlowerPetals';
 import { BotanicalDivider } from './Ornament';
 
 interface EnvelopeIntroProps {
   config: EventConfig;
   guestName: string;
   isOpen: boolean;
+  onStartOpening?: () => void;
   onOpen: (withMusic: boolean) => void;
 }
 
@@ -20,7 +22,13 @@ const DUST_MOTES = [
   { left: '52%', top: '14%', delay: '1.8s', size: 3 },
 ];
 
-export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeIntroProps) {
+export function EnvelopeIntro({
+  config,
+  guestName,
+  isOpen,
+  onStartOpening,
+  onOpen,
+}: EnvelopeIntroProps) {
   const [stage, setStage] = useState<'idle' | 'flap' | 'rising'>('idle');
   const [enableSound, setEnableSound] = useState(true);
 
@@ -29,13 +37,16 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
   const handleTriggerOpen = () => {
     if (stage !== 'idle') return;
     setStage('flap');
+    // Immediately trigger petal shower across the whole screen on envelope click
+    onStartOpening?.();
+
     window.setTimeout(() => {
       setStage('rising');
     }, 480);
     window.setTimeout(() => {
       onOpen(enableSound && config.music.enabled);
       window.setTimeout(() => setStage('idle'), 600);
-    }, 1550);
+    }, 1650);
   };
 
   return (
@@ -46,21 +57,21 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            scale: 1.03,
+            scale: 1.04,
             filter: 'blur(6px)',
-            transition: { duration: 0.85, ease: [0.22, 1, 0.36, 1] },
+            transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-bg)] paper-grain p-4 sm:p-6 overflow-hidden select-none"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[var(--color-bg)] paper-grain p-4 sm:p-6 overflow-hidden select-none"
           role="dialog"
           aria-modal="true"
           aria-label="Personal Invitation Envelope"
         >
           {/* Warm ambient spotlight */}
           <div
-            className="pointer-events-none absolute inset-0 opacity-75"
+            className="pointer-events-none absolute inset-0 opacity-80"
             style={{
               background:
-                'radial-gradient(circle at 50% 44%, var(--color-accent-soft) 0%, transparent 64%)',
+                'radial-gradient(circle at 50% 48%, var(--color-accent-soft) 0%, transparent 65%)',
             }}
           />
 
@@ -84,7 +95,7 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
             alt=""
             aria-hidden="true"
             initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: stage !== 'idle' ? 0 : 0.94, scale: 1 }}
+            animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
             transition={{ duration: 0.9 }}
             className="pointer-events-none absolute -top-6 -right-6 sm:-top-4 sm:-right-4 w-44 sm:w-64 md:w-76 rotate-180 select-none"
           />
@@ -93,7 +104,7 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
             alt=""
             aria-hidden="true"
             initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: stage !== 'idle' ? 0 : 0.94, scale: 1 }}
+            animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
             transition={{ duration: 0.9 }}
             className="pointer-events-none absolute -bottom-6 -left-6 sm:-bottom-4 sm:-left-4 w-44 sm:w-64 md:w-76 select-none"
           />
@@ -135,8 +146,93 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
               </p>
             </motion.div>
 
-            {/* 3D Perspective Envelope Stage */}
-            <div className="w-full max-w-[490px]" style={{ perspective: '1400px' }}>
+            {/* 3D Perspective Envelope Stage + Sacred Halo Effect */}
+            <div className="relative w-full max-w-[490px]" style={{ perspective: '1400px' }}>
+              {/* Ambient Rotating Filigree Golden Halo Behind the Envelope */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[125%] aspect-square flex items-center justify-center -z-10"
+              >
+                {/* Soft golden glow */}
+                <div
+                  className="absolute inset-[14%] rounded-full animate-halo-pulse blur-2xl"
+                  style={{
+                    background:
+                      'radial-gradient(circle, color-mix(in srgb, var(--color-accent) 34%, transparent) 0%, transparent 70%)',
+                  }}
+                />
+                {/* Slowly rotating sacred filigree halo ring */}
+                <svg
+                  viewBox="0 0 400 400"
+                  fill="none"
+                  className="w-full h-full text-[var(--color-accent)]/35 animate-halo-spin"
+                >
+                  <circle
+                    cx="200"
+                    cy="200"
+                    r="186"
+                    stroke="currentColor"
+                    strokeWidth="0.9"
+                    strokeDasharray="3 6"
+                  />
+                  <circle
+                    cx="200"
+                    cy="200"
+                    r="172"
+                    stroke="currentColor"
+                    strokeWidth="0.6"
+                    opacity="0.7"
+                  />
+                  {/* Cardinal lotus rays */}
+                  {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                    <g key={deg} transform={`rotate(${deg} 200 200)`}>
+                      <path
+                        d="M200 8 L203 18 L200 23 L197 18 Z"
+                        fill="currentColor"
+                        opacity="0.75"
+                      />
+                    </g>
+                  ))}
+                </svg>
+              </div>
+
+              {/* Expanding Radiant Golden Halo Shockwaves on Envelope Click */}
+              <AnimatePresence>
+                {stage !== 'idle' && (
+                  <>
+                    <motion.div
+                      key="halo-burst-1"
+                      initial={{ scale: 0.35, opacity: 0.9 }}
+                      animate={{ scale: 2.15, opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 1.25, ease: [0.16, 1, 0.3, 1] }}
+                      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border-2 border-[var(--color-accent)]/70 z-40"
+                      style={{
+                        boxShadow: '0 0 55px 12px color-mix(in srgb, var(--color-accent) 40%, transparent)',
+                      }}
+                    />
+                    <motion.div
+                      key="halo-burst-2"
+                      initial={{ scale: 0.2, opacity: 0.75 }}
+                      animate={{ scale: 1.75, opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 1.05, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full z-40"
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(255,244,210,0.65) 0%, color-mix(in srgb, var(--color-accent) 28%, transparent) 45%, transparent 72%)',
+                      }}
+                    />
+                  </>
+                )}
+              </AnimatePresence>
+
+              {/* Celebratory Flower Petals Bursting From Behind the Envelope on Click */}
+              <EnvelopePetalBurst
+                active={stage !== 'idle'}
+                eventType={config.eventType}
+              />
+
               <motion.div
                 initial={{ opacity: 0, y: 24, rotateX: 4 }}
                 animate={{
@@ -158,7 +254,7 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
                   }}
                 />
 
-                {/* Top 3D Hinged Flap (z-30 when closed so it seals everything; drops behind rising card once opened) */}
+                {/* Top 3D Hinged Flap */}
                 <motion.div
                   initial={{ rotateX: 0 }}
                   animate={{
@@ -180,24 +276,24 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
                   />
                 </motion.div>
 
-                {/* Pocket Mask: strictly clips left, right & bottom to the envelope edges while letting the card rise out the top */}
+                {/* Pocket Mask: clips left, right & bottom while letting letter rise smoothly out the top */}
                 <div
                   className="absolute inset-0 z-15"
                   style={{
                     clipPath: 'inset(-140% 0px 0px 0px round 0px 0px 12px 12px)',
                   }}
                 >
-                  {/* Rising Letterpress Invitation Card — strictly tucked inside when closed */}
+                  {/* Rising Letterpress Invitation Card */}
                   <motion.div
                     initial={false}
                     animate={{
-                      y: stage === 'rising' ? '-48%' : '0%',
+                      y: stage === 'rising' ? '-50%' : '0%',
                       scale: stage === 'rising' ? 1 : 0.96,
                       opacity: stage === 'idle' ? 0 : 1,
                     }}
                     transition={{
-                      y: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
-                      scale: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
+                      y: { duration: 0.95, ease: [0.22, 1, 0.36, 1] },
+                      scale: { duration: 0.95, ease: [0.22, 1, 0.36, 1] },
                       opacity: { duration: 0.2 },
                     }}
                     style={{ position: 'absolute' }}
@@ -228,7 +324,7 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
                     </p>
                   </motion.div>
 
-                  {/* Left & Right Envelope Side Folds (in front of card so card slides out of pocket!) */}
+                  {/* Left & Right Envelope Side Folds */}
                   <div
                     className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
                     style={{
@@ -263,27 +359,38 @@ export function EnvelopeIntro({ config, guestName, isOpen, onOpen }: EnvelopeInt
                   />
                 </div>
 
-                {/* Embossed Wax Seal Medallion */}
+                {/* Embossed Wax Seal Medallion with Breathing Golden Halo */}
                 <motion.button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleTriggerOpen();
                   }}
-                  whileHover={{ scale: 1.06 }}
+                  whileHover={{ scale: 1.07 }}
                   whileTap={{ scale: 0.95 }}
                   animate={{
                     opacity: stage !== 'idle' ? 0 : 1,
                     scale: stage !== 'idle' ? 0.72 : 1,
                   }}
                   transition={{ duration: 0.32 }}
-                  className="absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 z-40 flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full shadow-[0_14px_30px_rgba(0,0,0,0.32)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
+                  className="absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 z-40 flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full shadow-[0_14px_30px_rgba(0,0,0,0.34)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
                   style={{
                     background:
                       'radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--color-seal) 76%, white 24%), var(--color-seal) 62%, color-mix(in srgb, var(--color-seal) 70%, black 30%))',
                   }}
                   aria-label={config.envelope.buttonLabel}
                 >
+                  {/* Breathing golden halo rings radiating from the wax seal */}
+                  <motion.span
+                    animate={{ scale: [1, 1.38], opacity: [0.6, 0] }}
+                    transition={{ duration: 2.3, repeat: Infinity, ease: 'easeOut' }}
+                    className="pointer-events-none absolute inset-0 rounded-full border border-[#edd29b]"
+                  />
+                  <motion.span
+                    animate={{ scale: [1, 1.56], opacity: [0.38, 0] }}
+                    transition={{ duration: 2.3, delay: 0.65, repeat: Infinity, ease: 'easeOut' }}
+                    className="pointer-events-none absolute inset-0 rounded-full border border-[#edd29b]/70"
+                  />
                   <span className="flex h-[82%] w-[82%] items-center justify-center rounded-full border border-white/35 shadow-inner font-serif-display text-sm sm:text-base tracking-[0.16em] text-white/95">
                     {config.envelope.sealMonogram}
                   </span>

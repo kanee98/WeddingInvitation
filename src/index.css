@@ -101,6 +101,57 @@
   animation: floatSlow 6s ease-in-out infinite;
 }
 
+/* Smooth GPU-accelerated flower petal fall & sway */
+@keyframes petalFallLoop {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 114vh, 0);
+  }
+}
+
+@keyframes petalFlutter {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot-start, -20deg)) rotateX(0deg);
+  }
+  50% {
+    transform: translate3d(calc(var(--sway-x, 24px) * 0.6), 0, 0) rotate(calc((var(--rot-start, -20deg) + var(--rot-end, 120deg)) / 2)) rotateX(35deg);
+  }
+  100% {
+    transform: translate3d(var(--sway-x, 24px), 0, 0) rotate(var(--rot-end, 120deg)) rotateX(0deg);
+  }
+}
+
+/* Sacred slow-rotating golden halo ring */
+@keyframes haloRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-halo-spin {
+  animation: haloRotate 36s linear infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.85;
+  }
+}
+
+.animate-halo-pulse {
+  animation: haloPulse 3.2s ease-in-out infinite;
+}
+
 /* Custom slim scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
