@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-script: 'Great Vibes', cursive;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+    --color-bg: #faf7f2;
+    --color-surface: #ffffff;
+    --color-surface-alt: #f2ece2;
+    --color-ink: #1f1b16;
+    --color-muted: #6c6257;
+    --color-accent: #9c7a4c;
+    --color-accent-soft: #e9decb;
+    --color-border: rgba(31, 27, 22, 0.11);
+    --color-envelope: #efe7da;
+    --color-envelope-flap: #e5dac7;
+    --color-seal: #9c7a4c;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    overflow-x: hidden;
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif);
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+/* Subtle paper grain texture overlay */
+.paper-grain {
+  background-image: radial-gradient(rgba(120, 100, 75, 0.06) 0.5px, transparent 0.5px);
+  background-size: 16px 16px;
+}
+
+/* Custom slim scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+}
+
