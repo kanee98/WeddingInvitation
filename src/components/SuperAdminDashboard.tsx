@@ -361,6 +361,7 @@ export function SuperAdminDashboard({
                       config={config}
                       guestName={guestName}
                       isOpen={false}
+                      contained
                       onOpen={() => setShowIntroPreview(false)}
                     />
                   )}

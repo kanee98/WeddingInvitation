@@ -5,7 +5,7 @@ import { THEME_PALETTES } from '../config/presets';
 import type { EventConfig, LayoutVariant } from '../types/event';
 import { useCountdown } from '../hooks/useCountdown';
 import { buildGoogleCalendarUrl, downloadIcsFile } from '../utils/calendar';
-import { BotanicalDivider, CornerFlourish, HeroBackdropMotif } from './Ornament';
+import { BotanicalDivider, CornerFlourish } from './Ornament';
 
 interface HeroSectionProps {
   config: EventConfig;
@@ -221,15 +221,18 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     return (
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <HeroBackdropMotif className="w-[520px] h-[520px] text-[var(--color-accent)]/14" />
-          </div>
+          <img
+            src={config.hero.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07] blur-[1px]"
+          />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="relative z-10 w-full max-w-3xl bg-[var(--color-surface)] p-7 sm:p-14 text-center shadow-2xl border-2 border-[var(--color-accent)]/40"
+            className="relative z-10 w-full max-w-3xl bg-[var(--color-surface)]/96 backdrop-blur-xs p-7 sm:p-14 text-center shadow-2xl border-2 border-[var(--color-accent)]/40"
             style={{
               outline: '2px dashed color-mix(in srgb, var(--color-accent) 45%, transparent)',
               outlineOffset: '-14px',
@@ -309,6 +312,12 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     return (
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
+          <img
+            src={config.hero.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-[1px]"
+          />
           <div className="pointer-events-none absolute inset-4 sm:inset-8 border border-[var(--color-accent)]/30" />
           <div className="pointer-events-none absolute inset-6 sm:inset-10 border border-[var(--color-accent)]/15" />
 
@@ -318,12 +327,11 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
             className="relative z-10 mx-auto max-w-3xl text-center py-8 px-4"
           >
-            {/* Sacred Mandala Emblem */}
-            <div className="relative mx-auto w-28 h-28 flex items-center justify-center mb-5">
-              <HeroBackdropMotif className="w-28 h-28 text-[var(--color-accent)]/75" />
-              <span className="relative font-serif-display text-sm tracking-[0.24em] text-[var(--color-ink)]">
+            <div className="mx-auto mb-5 inline-flex flex-col items-center">
+              <span className="font-serif-display text-sm tracking-[0.3em] text-[var(--color-accent)]">
                 {config.footer.monogram}
               </span>
+              <span className="mt-2 h-4 w-px bg-[var(--color-accent)]/40" />
             </div>
 
             {guestPill}
@@ -380,15 +388,18 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     return (
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-14 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <HeroBackdropMotif className="w-[560px] h-[560px] text-[var(--color-accent)]/12" />
-          </div>
+          <img
+            src={config.hero.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07] blur-[1px]"
+          />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.95, ease: EASE_EDITORIAL }}
-            className="relative z-10 mx-auto max-w-3xl w-full stationery-card rounded-t-[11rem] rounded-b-3xl border-2 border-[var(--color-accent)]/40 px-6 sm:px-14 pt-14 pb-12 text-center shadow-2xl"
+            className="relative z-10 mx-auto max-w-3xl w-full stationery-card rounded-t-[11rem] rounded-b-3xl border border-[var(--color-accent)]/40 px-6 sm:px-14 pt-14 pb-12 text-center shadow-2xl"
           >
             {guestPill}
 
@@ -446,9 +457,12 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     return (
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <HeroBackdropMotif className="w-[540px] h-[540px] text-[var(--color-accent)]/12" />
-          </div>
+          <img
+            src={config.hero.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-[1px]"
+          />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -539,9 +553,6 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
           <div className="pointer-events-none absolute inset-4 sm:inset-8 border border-[var(--color-accent)]/35" />
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <HeroBackdropMotif className="w-[520px] h-[520px] text-[var(--color-accent)]/20" />
-          </div>
 
           <motion.div
             initial={{ opacity: 0, y: 22 }}
@@ -625,10 +636,6 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
           <CornerFlourish position="tr" />
           <CornerFlourish position="bl" />
           <CornerFlourish position="br" />
-        </div>
-
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-          <HeroBackdropMotif className="w-[340px] h-[340px] sm:w-[540px] sm:h-[540px] text-[#ebd4b0]/22" />
         </div>
 
         <motion.div
