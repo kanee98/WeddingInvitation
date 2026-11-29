@@ -1,5 +1,5 @@
-import type { DesignMotif, EventConfig, LayoutVariant, ThemeId } from '../types/event';
-import { THEME_PALETTES } from './presets';
+import type { EventConfig, ThemeId } from '../types/event';
+import { getThemePalette, normalizeThemeId } from './presets';
 
 export const PETAL_SPRITE_URLS = {
   crimson: '/images/petals/petal-crimson.png',
@@ -14,6 +14,27 @@ export const WAX_SEAL_URLS = {
   emerald: '/images/envelopes/wax-seal-emerald.png',
   obsidian: '/images/envelopes/wax-seal-obsidian.png',
   airforce: '/images/envelopes/wax-seal-airforce.png',
+  pearl: '/images/envelopes/wax-seal-pearl.png',
+  sage: '/images/envelopes/wax-seal-sage.png',
+  blush: '/images/envelopes/wax-seal-blush.png',
+  cobalt: '/images/envelopes/wax-seal-cobalt.png',
+  celeste: '/images/envelopes/wax-seal-celeste.png',
+  silver: '/images/envelopes/wax-seal-silver.png',
+  amethyst: '/images/envelopes/wax-seal-amethyst.png',
+  mocha: '/images/envelopes/wax-seal-mocha.png',
+  terracotta: '/images/envelopes/wax-seal-terracotta.png',
+  turmeric: '/images/envelopes/wax-seal-turmeric.png',
+  peacock: '/images/envelopes/wax-seal-peacock.png',
+  plum: '/images/envelopes/wax-seal-plum.png',
+  pearlHeart: '/images/envelopes/wax-seal-pearl-heart.png',
+  rubyHeart: '/images/envelopes/wax-seal-ruby-heart.png',
+} as const;
+
+export type WaxSealKey = keyof typeof WAX_SEAL_URLS;
+
+export const EMBOSS_OVERLAY_URLS = {
+  peony: '/images/envelopes/emboss-peony-sides.png',
+  arabesque: '/images/envelopes/emboss-arabesque-sides.png',
 } as const;
 
 export const PAPER_LINEN_URL = '/images/envelopes/paper-linen.png';
@@ -33,13 +54,79 @@ export const THEME_CARD_TEXTURES = {
   silkRibbonBow: '/images/themes/silk-ribbon-bow.png',
 } as const;
 
+const THEME_SEAL_KEY: Record<ThemeId, WaxSealKey> = {
+  "ivory-nilame": "pearlHeart",
+  "ivory-heart": "pearlHeart",
+  "church-arrival": "pearlHeart",
+  "ivory-heart-homecoming": "rubyHeart",
+  "ivory-noor": "pearlHeart",
+  "nilame-traditional": "crimson",
+  "mandalaa-lotus": "gold",
+  "ariya-sinhala": "gold",
+  "chapel-vows": "pearl",
+  "kandyan-classic": "emerald",
+  "ivory-seal": "pearl",
+  "sage-seal": "pearl",
+  "scarlet-seal": "crimson",
+  "sky-to-shangrila": "airforce",
+  "blush-seal": "blush",
+  "cobalt-seal": "cobalt",
+  "celeste-seal": "gold",
+  "obsidian-seal": "gold",
+  "velvet-homecoming": "gold",
+  "ceylon-traditional": "gold",
+  "pearl-lace": "pearl",
+  "ceylon-rustic": "gold",
+  "lucky-day": "amethyst",
+  "find-your-seat": "sage",
+  "sindoor-bliss": "turmeric",
+  "eucalyptus-seal": "sage",
+  "golden-seal": "gold",
+  "winter-waltz": "celeste",
+  "palm-drive": "sage",
+  "emerald-nikah": "emerald",
+  "maroon-nikah": "crimson",
+  "midnight-nikah": "airforce",
+  "ivory-nikah": "gold",
+  "sage-envelope": "gold",
+  "rose-getaway": "blush",
+  "ruby-seal": "crimson",
+  "amethyst-seal": "amethyst",
+  "silver-seal": "silver",
+  "pastel-seal": "blush",
+  "onyx-seal": "obsidian",
+  "sapphire-seal": "cobalt",
+  "garnet-twine": "plum",
+  "mocha-seal": "mocha",
+  "pink-watercolor": "blush",
+  "serenity-nikah": "cobalt",
+  "azure-veil": "celeste",
+  "emerald-envelope": "gold",
+  "mandapam": "gold",
+  "autumn-seal": "terracotta",
+  "kumkum-seal": "crimson",
+  "manjal-seal": "turmeric",
+  "mayil-seal": "peacock",
+  "neelambari-seal": "plum",
+  "eternal-noir": "obsidian",
+  "modern-bloom": "blush",
+  "hydrangea-lace": "celeste",
+  "wings-of-honour": "airforce",
+  "confetti-pop": "gold",
+  "noir-photobooth": "silver",
+  "colombo-popup": "obsidian"
+} as const;
+
 export interface ResolvedThemeArtwork {
   cardTextureUrl: string;
   heroTextureUrl: string | null;
   scheduleTextureUrl: string | null;
   envelopeSurfaceUrl: string;
+  embossOverlayUrl: string;
   waxSealUrl: string;
-  crestUrl?: string;
+  waxSealKey: WaxSealKey;
+  isHeartSeal: boolean;
+  isLightWax: boolean;
   isDarkSurface: boolean;
   isMuhurtham: boolean;
   isBeeralu: boolean;
@@ -51,212 +138,85 @@ export interface ResolvedThemeArtwork {
 }
 
 export function resolveThemeArtwork(
-  config: Pick<EventConfig, 'themeId' | 'layoutVariant'> & { motif?: DesignMotif }
+  config: Pick<EventConfig, 'themeId'> & Partial<Pick<EventConfig, 'layoutVariant'>>
 ): ResolvedThemeArtwork {
-  const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
-  const motif: DesignMotif = config.motif ?? palette.motif ?? 'classic-editorial';
-  const layout: LayoutVariant = config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
-  const themeId: ThemeId = config.themeId;
+  const themeId = normalizeThemeId(config.themeId);
+  const palette = getThemePalette(themeId);
+  const sealKey: WaxSealKey = THEME_SEAL_KEY[themeId] ?? 'gold';
+  const waxSealUrl = WAX_SEAL_URLS[sealKey];
+  const isHeartSeal = sealKey === 'pearlHeart' || sealKey === 'rubyHeart';
+  const isLightWax =
+    sealKey === 'gold' ||
+    sealKey === 'pearl' ||
+    sealKey === 'sage' ||
+    sealKey === 'blush' ||
+    sealKey === 'celeste' ||
+    sealKey === 'silver' ||
+    sealKey === 'turmeric' ||
+    sealKey === 'pearlHeart';
 
-  // 1. Preserve Udarata Crimson & Sovereign Gold editorial experience when default classic layout
-  if (themeId === 'kandyan-royal' && layout === 'classic-editorial') {
-    return {
-      cardTextureUrl: PAPER_LINEN_URL,
-      heroTextureUrl: null,
-      scheduleTextureUrl: null,
-      envelopeSurfaceUrl: PAPER_LINEN_URL,
-      waxSealUrl: WAX_SEAL_URLS.crimson,
-      isDarkSurface: false,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: true,
-    };
-  }
+  const isDarkSurface = palette.mode === 'dark';
+  const isMuhurtham = palette.styleCategory === 'hindu-tamil';
+  const isBeeralu = themeId === 'pearl-lace' || themeId === 'hydrangea-lace';
+  const isPeony = palette.motif === 'foiled-peony' || palette.styleCategory === 'floral';
+  const isMandala = palette.motif === 'kandyan-mandala';
+  const isAirforce = themeId === 'wings-of-honour';
 
-  // 2. Explicit Dark Velvet / Silk / Air Force Ceremony suites FIRST so palette.mode contrast never clashes
-  if (themeId === 'airforce-sabre' || motif === 'airforce-brass' || layout === 'airforce-mess') {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.airforceNavy,
-      heroTextureUrl: THEME_CARD_TEXTURES.airforceNavy,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.airforceNavy,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.airforceNavy,
-      waxSealUrl: WAX_SEAL_URLS.airforce,
-      crestUrl: THEME_CARD_TEXTURES.airforceWingsCrest,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: true,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
+  const embossOverlayUrl =
+    palette.styleCategory === 'islamic' || palette.styleCategory === 'hindu-tamil'
+      ? EMBOSS_OVERLAY_URLS.arabesque
+      : EMBOSS_OVERLAY_URLS.peony;
 
-  if (themeId === 'emerald-peacock' || motif === 'emerald-royal') {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      heroTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      waxSealUrl: WAX_SEAL_URLS.emerald,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
+  let cardTextureUrl: string = PAPER_LINEN_URL;
+  let heroTextureUrl: string | null = null;
+  let scheduleTextureUrl: string | null = PAPER_LINEN_URL;
 
-  if (themeId === 'royal-burgundy') {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      heroTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      waxSealUrl: WAX_SEAL_URLS.crimson,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  if (
-    themeId === 'midnight-noir' ||
-    themeId === 'midnight-sapphire' ||
-    themeId === 'champagne-soiree' ||
-    palette.mode === 'dark'
+  if (isAirforce || themeId === 'sky-to-shangrila' || themeId === 'midnight-nikah') {
+    cardTextureUrl = THEME_CARD_TEXTURES.airforceNavy;
+    heroTextureUrl = THEME_CARD_TEXTURES.airforceNavy;
+    scheduleTextureUrl = THEME_CARD_TEXTURES.airforceNavy;
+  } else if (themeId === 'emerald-nikah' || themeId === 'mayil-seal' || themeId === 'emerald-envelope') {
+    cardTextureUrl = isDarkSurface ? THEME_CARD_TEXTURES.emeraldSilk : PAPER_LINEN_URL;
+    heroTextureUrl = isDarkSurface ? THEME_CARD_TEXTURES.emeraldSilk : null;
+  } else if (
+    themeId === 'velvet-homecoming' ||
+    themeId === 'maroon-nikah' ||
+    themeId === 'kumkum-seal' ||
+    themeId === 'neelambari-seal'
   ) {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      heroTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      waxSealUrl:
-        themeId === 'midnight-sapphire' ? WAX_SEAL_URLS.airforce : WAX_SEAL_URLS.obsidian,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
+    cardTextureUrl = THEME_CARD_TEXTURES.burgundyVelvet;
+    heroTextureUrl = THEME_CARD_TEXTURES.burgundyVelvet;
+  } else if (isDarkSurface) {
+    cardTextureUrl = THEME_CARD_TEXTURES.midnightVelvet;
+    heroTextureUrl = THEME_CARD_TEXTURES.midnightVelvet;
+  } else if (themeId === 'mandapam' || themeId === 'sindoor-bliss') {
+    heroTextureUrl = THEME_CARD_TEXTURES.muhurthamGopuram;
+    scheduleTextureUrl = THEME_CARD_TEXTURES.muhurthamMandapam;
+  } else if (isBeeralu) {
+    heroTextureUrl = THEME_CARD_TEXTURES.beeraluLaceFrame;
+  } else if (isMandala) {
+    heroTextureUrl = THEME_CARD_TEXTURES.lotusMandala;
+  } else if (isPeony) {
+    heroTextureUrl = THEME_CARD_TEXTURES.goldenPeony;
   }
 
-  // 3. Light Heritage & Floral Suites
-  if (themeId === 'muhurtham' || motif === 'muhurtham-temple' || layout === 'heritage-mural') {
-    return {
-      cardTextureUrl: PAPER_LINEN_URL,
-      heroTextureUrl: THEME_CARD_TEXTURES.muhurthamGopuram,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.muhurthamMandapam,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.muhurthamGopuram,
-      waxSealUrl: WAX_SEAL_URLS.gold,
-      isDarkSurface: false,
-      isMuhurtham: true,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: true,
-      preserveEditorialHero: false,
-    };
-  }
-
-  if (themeId === 'beeralu-frame' || motif === 'beeralu-lace' || layout === 'beeralu-letterpress') {
-    return {
-      cardTextureUrl: PAPER_LINEN_URL,
-      heroTextureUrl: THEME_CARD_TEXTURES.beeraluLaceFrame,
-      scheduleTextureUrl: PAPER_LINEN_URL,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.beeraluLaceFrame,
-      waxSealUrl: WAX_SEAL_URLS.gold,
-      isDarkSurface: false,
-      isMuhurtham: false,
-      isBeeralu: true,
-      isPeony: false,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  if (
-    themeId === 'golden-peony' ||
-    themeId === 'terracotta-ivory' ||
-    themeId === 'champagne-olive' ||
-    themeId === 'plum-orchid' ||
-    themeId === 'rose-velvet' ||
-    motif === 'golden-peony'
-  ) {
-    return {
-      cardTextureUrl: PAPER_LINEN_URL,
-      heroTextureUrl: THEME_CARD_TEXTURES.goldenPeony,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.goldenPeony,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.goldenPeony,
-      waxSealUrl: WAX_SEAL_URLS.gold,
-      isDarkSurface: false,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: true,
-      isMandala: false,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  if (
-    themeId === 'lotus-mandala' ||
-    themeId === 'kandyan-mural' ||
-    motif === 'lotus-mandala' ||
-    motif === 'kandyan-mural' ||
-    layout === 'lotus-mandala'
-  ) {
-    return {
-      cardTextureUrl: PAPER_LINEN_URL,
-      heroTextureUrl: THEME_CARD_TEXTURES.lotusMandala,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.lotusMandala,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.lotusMandala,
-      waxSealUrl: themeId === 'kandyan-mural' ? WAX_SEAL_URLS.crimson : WAX_SEAL_URLS.gold,
-      isDarkSurface: false,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: true,
-      isAirforce: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  // Classic Editorial / Ivory Gold / Sage / Monochrome Linen
   return {
-    cardTextureUrl: PAPER_LINEN_URL,
-    heroTextureUrl: null,
-    scheduleTextureUrl: PAPER_LINEN_URL,
-    envelopeSurfaceUrl: PAPER_LINEN_URL,
-    waxSealUrl: WAX_SEAL_URLS.gold,
-    isDarkSurface: false,
-    isMuhurtham: false,
-    isBeeralu: false,
-    isPeony: false,
-    isMandala: false,
-    isAirforce: false,
-    showFlankingLamps: false,
-    preserveEditorialHero: true,
+    cardTextureUrl,
+    heroTextureUrl,
+    scheduleTextureUrl,
+    envelopeSurfaceUrl: cardTextureUrl,
+    embossOverlayUrl,
+    waxSealUrl,
+    waxSealKey: sealKey,
+    isHeartSeal,
+    isLightWax,
+    isDarkSurface,
+    isMuhurtham,
+    isBeeralu,
+    isPeony,
+    isMandala,
+    isAirforce,
+    showFlankingLamps: isMuhurtham,
+    preserveEditorialHero: false,
   };
 }

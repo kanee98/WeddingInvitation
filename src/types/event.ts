@@ -1,55 +1,124 @@
 export type EventType = 'kandyan-wedding' | 'wedding' | 'birthday';
 
+/**
+ * Complete 60-template catalog matching https://invitation.lk/templates in exact order.
+ */
 export type ThemeId =
-  | 'kandyan-royal'
-  | 'lotus-mandala'
-  | 'kandyan-mural'
-  | 'golden-peony'
-  | 'beeralu-frame'
-  | 'muhurtham'
-  | 'airforce-sabre'
-  | 'royal-burgundy'
-  | 'terracotta-ivory'
-  | 'plum-orchid'
-  | 'sapphire-mint'
-  | 'champagne-olive'
-  | 'monochrome-minimal'
-  | 'emerald-peacock'
-  | 'midnight-sapphire'
-  | 'ivory-gold'
-  | 'sage-estate'
-  | 'rose-velvet'
-  | 'midnight-noir'
-  | 'champagne-soiree';
+  | 'ivory-nilame'
+  | 'ivory-heart'
+  | 'church-arrival'
+  | 'ivory-heart-homecoming'
+  | 'ivory-noor'
+  | 'nilame-traditional'
+  | 'mandalaa-lotus'
+  | 'ariya-sinhala'
+  | 'chapel-vows'
+  | 'kandyan-classic'
+  | 'ivory-seal'
+  | 'sage-seal'
+  | 'scarlet-seal'
+  | 'sky-to-shangrila'
+  | 'blush-seal'
+  | 'cobalt-seal'
+  | 'celeste-seal'
+  | 'obsidian-seal'
+  | 'velvet-homecoming'
+  | 'ceylon-traditional'
+  | 'pearl-lace'
+  | 'ceylon-rustic'
+  | 'lucky-day'
+  | 'find-your-seat'
+  | 'sindoor-bliss'
+  | 'eucalyptus-seal'
+  | 'golden-seal'
+  | 'winter-waltz'
+  | 'palm-drive'
+  | 'emerald-nikah'
+  | 'maroon-nikah'
+  | 'midnight-nikah'
+  | 'ivory-nikah'
+  | 'sage-envelope'
+  | 'rose-getaway'
+  | 'ruby-seal'
+  | 'amethyst-seal'
+  | 'silver-seal'
+  | 'pastel-seal'
+  | 'onyx-seal'
+  | 'sapphire-seal'
+  | 'garnet-twine'
+  | 'mocha-seal'
+  | 'pink-watercolor'
+  | 'serenity-nikah'
+  | 'azure-veil'
+  | 'emerald-envelope'
+  | 'mandapam'
+  | 'autumn-seal'
+  | 'kumkum-seal'
+  | 'manjal-seal'
+  | 'mayil-seal'
+  | 'neelambari-seal'
+  | 'eternal-noir'
+  | 'modern-bloom'
+  | 'hydrangea-lace'
+  | 'wings-of-honour'
+  | 'confetti-pop'
+  | 'noir-photobooth'
+  | 'colombo-popup';
+
+export type TemplateStyleCategory =
+  | 'traditional'
+  | 'seal-envelope'
+  | 'floral'
+  | 'modern'
+  | 'hindu-tamil'
+  | 'islamic'
+  | 'church';
+
+export type TemplateTier = 'essential' | 'signature';
 
 export type DesignMotif =
-  | 'lotus-mandala'
-  | 'kandyan-mural'
-  | 'golden-peony'
+  | 'heart-pearl'
+  | 'kandyan-mandala'
+  | 'chapel-rose'
+  | 'foiled-peony'
+  | 'botanical-seal'
+  | 'nikah-arabesque'
+  | 'hindu-zari'
+  | 'ceylon-border'
   | 'beeralu-lace'
-  | 'muhurtham-temple'
-  | 'emerald-royal'
-  | 'airforce-brass'
-  | 'minimalist-modern'
-  | 'classic-editorial';
+  | 'rustic-twine'
+  | 'watercolor-wash'
+  | 'airforce-dossier'
+  | 'modern-interactive';
 
 export type LayoutVariant =
-  | 'classic-editorial'
-  | 'lotus-mandala'
-  | 'heritage-mural'
-  | 'beeralu-letterpress'
-  | 'airforce-mess'
-  | 'velvet-curtain'
-  | 'cathedral-arch'
-  | 'royal-split';
+  | 'storybook-hearth'
+  | 'mandala-bilingual'
+  | 'chapel-rose'
+  | 'foiled-seal-atelier'
+  | 'sky-shangrila'
+  | 'ceylon-monarch'
+  | 'mandapam-kovil'
+  | 'watercolor-editorial'
+  | 'lucky-slot'
+  | 'seat-companion'
+  | 'palm-drive'
+  | 'wings-of-honour'
+  | 'confetti-birthday'
+  | 'noir-photobooth'
+  | 'colombo-popup';
 
 export type IntroStyle =
-  | 'envelope'
-  | 'silk-ribbon'
-  | 'lotus-sunburst'
+  | 'heart-seal-gate'
+  | 'four-flap-seal'
+  | 'mandala-bilingual'
+  | 'chapel-doors'
+  | 'rustic-twine'
+  | 'classified-dossier'
+  | 'gift-box-pop'
+  | 'top-flap-foil'
   | 'velvet-curtain'
-  | 'monogram-gate'
-  | 'scroll-herald';
+  | 'none';
 
 export type ParticleStyle = 'rose-lotus' | 'gold-dust' | 'jasmine-white' | 'none';
 
@@ -82,17 +151,26 @@ export type ScheduleIcon =
 
 export interface ThemePalette {
   id: ThemeId;
+  order: number;
   name: string;
   description: string;
-  category?: 'cultural' | 'editorial' | 'gala';
+  tier: TemplateTier;
+  styleCategory: TemplateStyleCategory;
+  eventCategory: 'wedding' | 'birthday';
+  hasCoverPage: boolean;
+  hasVideoOpening: boolean;
+  hasGuestNames: boolean;
+  /** Sacred cultural calligraphy or crest shown at top of cover & hero */
+  sacredHeader?: 'sinhala' | 'bismillah' | 'pillaiyar' | 'cross' | 'slaf' | 'none';
   motif?: DesignMotif;
-  layoutVariant?: LayoutVariant;
-  introStyle?: IntroStyle;
+  layoutVariant: LayoutVariant;
+  introStyle: IntroStyle;
+  particleStyle: ParticleStyle;
   cardShape?: 'arch' | 'pill' | 'sharp' | 'classic';
   sourceLabel?: string;
   mode: 'light' | 'dark';
   swatches: [string, string, string];
-  fonts?: {
+  fonts: {
     serif: string;
     script: string;
     sans: string;
@@ -273,16 +351,8 @@ export interface EventConfig {
     deadline: string;
     maxGuestsPerParty: number;
     askPhone: boolean;
-    /**
-     * Primary WhatsApp number (with country code, e.g. "+94 77 248 9100" or "077 248 9100")
-     * where guest RSVP confirmations are sent directly via WhatsApp.
-     */
     whatsappNumber: string;
     whatsappHostLabel?: string;
-    /**
-     * Optional second WhatsApp number (e.g. Groom's side / Planner WhatsApp)
-     * so guests can choose which side to message.
-     */
     secondaryWhatsappNumber?: string;
     secondaryWhatsappLabel?: string;
     mealOptions: string[];
@@ -293,7 +363,6 @@ export interface EventConfig {
     enabled: boolean;
     trackTitle: string;
     artist: string;
-    /** Optional direct MP3/OGG URL. If left empty, plays built-in gentle Web Audio ambient chimes. */
     audioUrl: string;
   };
   footer: {

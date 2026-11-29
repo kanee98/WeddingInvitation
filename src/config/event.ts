@@ -6,7 +6,7 @@ import type { EventConfig } from '../types/event';
  */
 export const eventConfig: EventConfig = {
   "eventType": "kandyan-wedding",
-  "themeId": "kandyan-royal",
+  "themeId": "ivory-nilame",
   "meta": {
     "pageTitle": "Kavindi & Dhananjaya — Udarata Royal Wedding Invitation",
     "description": "Ayubowan! Join Kavindi Ratwatte & Dhananjaya Wijeratne for their Sacred Kandyan Poruwa Ceremony in Kandy, Sri Lanka."

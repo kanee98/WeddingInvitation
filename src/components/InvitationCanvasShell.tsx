@@ -1,19 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { THEME_PALETTES } from '../config/presets';
+import { getThemePalette, normalizeThemeId } from '../config/presets';
 import { getThemeCssProperties } from '../hooks/useEventConfig';
 import type { EventConfig } from '../types/event';
-
-const GOLD_FOIL_THEMES = new Set([
-  'lotus-mandala',
-  'golden-peony',
-  'kandyan-mural',
-  'kandyan-royal',
-  'muhurtham',
-  'airforce-sabre',
-  'royal-burgundy',
-  'emerald-peacock',
-  'midnight-sapphire',
-]);
 
 interface InvitationCanvasShellProps {
   config: EventConfig;
@@ -26,14 +14,14 @@ export function InvitationCanvasShell({
   scopedVars = false,
   children,
 }: InvitationCanvasShellProps) {
-  const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
-  const motif = palette.motif ?? 'classic-editorial';
-  const layoutVariant =
-    config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
+  const safeThemeId = normalizeThemeId(config.themeId);
+  const palette = getThemePalette(safeThemeId);
+  const motif = palette.motif ?? 'heart-pearl';
+  const layoutVariant = config.layoutVariant ?? palette.layoutVariant;
   const cardShape = palette.cardShape ?? 'classic';
-  const useGoldFoil = GOLD_FOIL_THEMES.has(config.themeId);
+  const useGoldFoil = palette.tier === 'signature' || palette.mode === 'dark';
   const vars: CSSProperties | undefined = scopedVars
-    ? getThemeCssProperties(config.themeId, config.customColors)
+    ? getThemeCssProperties(safeThemeId, config.customColors)
     : undefined;
 
   return (

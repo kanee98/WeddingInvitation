@@ -26,7 +26,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { THEME_PALETTES } from '../config/presets';
+import { THEME_PALETTES, getThemePalette, normalizeThemeId } from '../config/presets';
 import { resolveThemeArtwork } from '../config/themeArtworks';
 import { DESIGN_TEMPLATE_STARTERS } from '../config/designTemplates';
 import type {
@@ -36,6 +36,7 @@ import type {
   LayoutVariant,
   ParticleStyle,
   ScheduleIcon,
+  TemplateStyleCategory,
   ThemeId,
 } from '../types/event';
 import {
@@ -163,8 +164,10 @@ export function CustomizerDrawer({
     }
   };
   const [themeCategoryFilter, setThemeCategoryFilter] = useState<
-    'all' | 'cultural' | 'editorial' | 'gala'
+    'all' | 'birthday' | TemplateStyleCategory
   >('all');
+  const [themeTierFilter, setThemeTierFilter] = useState<'all' | 'essential' | 'signature'>('all');
+  const [themeSearchQuery, setThemeSearchQuery] = useState('');
   const [savingLive, setSavingLive] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -527,20 +530,56 @@ export function CustomizerDrawer({
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center justify-between gap-2 mb-2">
                       <label className={labelCls} style={{ marginBottom: 0 }}>
-                        Design Themes &amp; Signature Suites ({Object.keys(THEME_PALETTES).length})
+                        Invitation Templates ({Object.keys(THEME_PALETTES).length} Exact Designs)
                       </label>
+                      <div className="flex items-center gap-1">
+                        {(
+                          [
+                            { id: 'all', label: 'All 60' },
+                            { id: 'essential', label: 'Essential 53' },
+                            { id: 'signature', label: 'Signature 7' },
+                          ] as const
+                        ).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setThemeTierFilter(t.id)}
+                            className={`rounded-md px-2 py-0.5 text-[9px] font-semibold border cursor-pointer ${
+                              themeTierFilter === t.id
+                                ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-bg)]'
+                                : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
-                    {/* Design Category Filter */}
+                    {/* Search Bar */}
+                    <input
+                      type="search"
+                      value={themeSearchQuery}
+                      onChange={(e) => setThemeSearchQuery(e.target.value)}
+                      placeholder="Search 60 templates (e.g. Nilame, Seal, Nikah, Mandapam, Wings, Pop-Up)..."
+                      className={`${inputCls} mb-2`}
+                    />
+
+                    {/* Exact invitation.lk Style Category Filter */}
                     <div className="flex flex-wrap gap-1.5 mb-2.5">
                       {(
                         [
-                          { id: 'all', label: 'All Styles' },
-                          { id: 'cultural', label: 'Sri Lankan & Muhurtham' },
-                          { id: 'editorial', label: 'Floral & Editorial' },
-                          { id: 'gala', label: 'Dark Velvet & Gala' },
+                          { id: 'all', label: 'All Styles (60)' },
+                          { id: 'traditional', label: 'Traditional (7)' },
+                          { id: 'seal-envelope', label: 'Seal & Envelope (24)' },
+                          { id: 'floral', label: 'Floral (3)' },
+                          { id: 'modern', label: 'Modern (12)' },
+                          { id: 'hindu-tamil', label: 'Hindu & Tamil (6)' },
+                          { id: 'islamic', label: 'Islamic (6)' },
+                          { id: 'church', label: 'Church (2)' },
+                          { id: 'birthday', label: 'Birthday (1)' },
                         ] as const
                       ).map((cat) => (
                         <button
@@ -558,17 +597,34 @@ export function CustomizerDrawer({
                       ))}
                     </div>
 
-                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                    <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
                       {Object.values(THEME_PALETTES)
-                        .filter(
-                          (p) =>
-                            themeCategoryFilter === 'all' || p.category === themeCategoryFilter
-                        )
+                        .sort((a, b) => a.order - b.order)
+                        .filter((p) => {
+                          if (themeTierFilter !== 'all' && p.tier !== themeTierFilter) return false;
+                          if (themeCategoryFilter === 'birthday') {
+                            if (p.eventCategory !== 'birthday') return false;
+                          } else if (
+                            themeCategoryFilter !== 'all' &&
+                            p.styleCategory !== themeCategoryFilter
+                          ) {
+                            return false;
+                          }
+                          if (themeSearchQuery.trim()) {
+                            const q = themeSearchQuery.trim().toLowerCase();
+                            return (
+                              p.name.toLowerCase().includes(q) ||
+                              p.description.toLowerCase().includes(q) ||
+                              p.id.toLowerCase().includes(q) ||
+                              p.styleCategory.toLowerCase().includes(q)
+                            );
+                          }
+                          return true;
+                        })
                         .map((palette) => {
-                          const selected = config.themeId === palette.id;
+                          const selected = normalizeThemeId(config.themeId) === palette.id;
                           const thumbArtwork = resolveThemeArtwork({
                             themeId: palette.id,
-                            motif: palette.motif,
                             layoutVariant: palette.layoutVariant,
                           });
                           return (
@@ -584,22 +640,36 @@ export function CustomizerDrawer({
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <span
-                                  className="h-12 w-9 shrink-0 rounded-md border border-black/15 bg-cover bg-center shadow-xs"
+                                  className="relative h-12 w-9 shrink-0 rounded-md border border-black/15 bg-cover bg-center shadow-xs flex items-center justify-center"
                                   style={{
-                                    backgroundColor: palette.swatches[0],
+                                    backgroundColor: palette.vars['--color-envelope'],
                                     backgroundImage: thumbArtwork.heroTextureUrl
                                       ? `url(${thumbArtwork.heroTextureUrl})`
                                       : `url(${thumbArtwork.cardTextureUrl})`,
                                   }}
-                                />
+                                >
+                                  <img
+                                    src={thumbArtwork.waxSealUrl}
+                                    alt=""
+                                    className="h-5 w-5 object-contain drop-shadow-xs"
+                                  />
+                                </span>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[10px] font-mono text-[var(--color-muted)]">
+                                      #{String(palette.order).padStart(2, '0')}
+                                    </span>
                                     <span className="text-xs font-semibold text-[var(--color-ink)]">
                                       {palette.name}
                                     </span>
-                                    {palette.sourceLabel && (
+                                    {palette.tier === 'signature' && (
+                                      <span className="rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[9px] font-semibold text-amber-900">
+                                        Signature
+                                      </span>
+                                    )}
+                                    {palette.hasCoverPage && (
                                       <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--color-muted)]">
-                                        {palette.sourceLabel}
+                                        Cover
                                       </span>
                                     )}
                                   </div>
@@ -609,9 +679,9 @@ export function CustomizerDrawer({
                                 </div>
                               </div>
                               <div className="flex items-center -space-x-1.5 shrink-0">
-                                {palette.swatches.map((hex) => (
+                                {palette.swatches.map((hex, idx) => (
                                   <span
-                                    key={hex}
+                                    key={`${palette.id}-${idx}-${hex}`}
                                     className="h-5 w-5 rounded-full border border-black/15"
                                     style={{ backgroundColor: hex }}
                                   />
@@ -622,21 +692,23 @@ export function CustomizerDrawer({
                         })}
                     </div>
 
-                    {DESIGN_TEMPLATE_STARTERS[config.themeId] && (
+                    {DESIGN_TEMPLATE_STARTERS[normalizeThemeId(config.themeId)] && (
                       <div className="mt-2.5 rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent-soft)]/30 p-3 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="text-[11px] font-semibold text-[var(--color-ink)]">
-                            {DESIGN_TEMPLATE_STARTERS[config.themeId]!.label}
+                            {DESIGN_TEMPLATE_STARTERS[normalizeThemeId(config.themeId)].label}
                           </div>
                           <div className="text-[10px] text-[var(--color-muted)]">
-                            {DESIGN_TEMPLATE_STARTERS[config.themeId]!.tagline}
+                            {DESIGN_TEMPLATE_STARTERS[normalizeThemeId(config.themeId)].tagline}
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() =>
                             onUpdateConfig((prev) =>
-                              DESIGN_TEMPLATE_STARTERS[config.themeId]!.applyStarter(prev)
+                              DESIGN_TEMPLATE_STARTERS[
+                                normalizeThemeId(config.themeId)
+                              ].applyStarter(prev)
                             )
                           }
                           className="shrink-0 rounded-lg bg-[var(--color-ink)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
@@ -650,7 +722,7 @@ export function CustomizerDrawer({
                   {/* Layout, Envelope Animation & Particle Effects */}
                   <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-3">
                     <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
-                      Layout, Envelope &amp; Particle Animations
+                      Layout, Cover &amp; Particle Animations
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
@@ -658,8 +730,7 @@ export function CustomizerDrawer({
                         <select
                           value={
                             config.layoutVariant ??
-                            THEME_PALETTES[config.themeId]?.layoutVariant ??
-                            'classic-editorial'
+                            getThemePalette(config.themeId).layoutVariant
                           }
                           onChange={(e) =>
                             onUpdateConfig((prev) => ({
@@ -669,37 +740,52 @@ export function CustomizerDrawer({
                           }
                           className={inputCls}
                         >
-                          <option value="classic-editorial">Classic Full-Bleed Parallax</option>
-                          <option value="lotus-mandala">Sacred Mandala Story-Scroll</option>
-                          <option value="heritage-mural">Muhurtham Multi-Scene Deck</option>
-                          <option value="beeralu-letterpress">Atelier 3D Tilt + Bento Suite</option>
-                          <option value="airforce-mess">Air Force Sabre Arch + Bento</option>
-                          <option value="cathedral-arch">Vogue Sticky Split Lookbook</option>
-                          <option value="royal-split">Editorial Sticky Filmstrip</option>
-                          <option value="velvet-curtain">Velvet Gala Split Lookbook</option>
+                          <option value="storybook-hearth">Heart-Seal &amp; Story-Book Suite</option>
+                          <option value="mandala-bilingual">Mandalaa Lotus (සිං/EN) &amp; Heritage</option>
+                          <option value="chapel-rose">Chapel Vows &amp; Rose Window</option>
+                          <option value="foiled-seal-atelier">Foiled Peony, Zari &amp; Nikah Atelier</option>
+                          <option value="sky-shangrila">Sky to Shangri-La Flight Journey</option>
+                          <option value="ceylon-monarch">Ceylon Border, Lace &amp; Twine</option>
+                          <option value="mandapam-kovil">Mandapam Pillars &amp; Sindoor Arch</option>
+                          <option value="watercolor-editorial">Watercolour, Mihrab &amp; Noir</option>
+                          <option value="lucky-slot">Lucky Day Slot Machine</option>
+                          <option value="seat-companion">Find Your Seat Companion App</option>
+                          <option value="palm-drive">Palm Drive Vintage Car Scroll</option>
+                          <option value="wings-of-honour">Wings of Honour SLAF Flypast</option>
+                          <option value="confetti-birthday">Confetti Pop Birthday Poster</option>
+                          <option value="noir-photobooth">Noir Photobooth Printing Strip</option>
+                          <option value="colombo-popup">Colombo 3D Paper Pop-Up</option>
                         </select>
                       </div>
                       <div>
-                        <label className={labelCls}>Envelope / Opening Animation</label>
+                        <label className={labelCls}>Cover / Opening Animation</label>
                         <select
                           value={
                             config.introStyle ??
-                            THEME_PALETTES[config.themeId]?.introStyle ??
-                            'envelope'
+                            getThemePalette(config.themeId).introStyle
                           }
                           onChange={(e) =>
                             onUpdateConfig((prev) => ({
                               ...prev,
                               introStyle: e.target.value as IntroStyle,
+                              envelope: {
+                                ...prev.envelope,
+                                enabled: e.target.value !== 'none',
+                              },
                             }))
                           }
                           className={inputCls}
                         >
-                          <option value="envelope">3D Wax-Seal Envelope + Halo</option>
-                          <option value="silk-ribbon">Silk Ribbon &amp; Seal Unwrap</option>
-                          <option value="lotus-sunburst">Lotus Sunburst Gate</option>
-                          <option value="velvet-curtain">Parting Velvet Curtains</option>
-                          <option value="monogram-gate">Minimal Architectural Gate</option>
+                          <option value="heart-seal-gate">Pearl / Ruby Heart Seal Envelope</option>
+                          <option value="four-flap-seal">4-Flap Embossed Wax-Seal Envelope</option>
+                          <option value="mandala-bilingual">Mandalaa Lotus Bilingual Gate</option>
+                          <option value="chapel-doors">Swinging Chapel Doors on Light</option>
+                          <option value="rustic-twine">Jute Twine / Silk Ribbon Untie</option>
+                          <option value="classified-dossier">SLAF Top Secret Mission Dossier</option>
+                          <option value="gift-box-pop">Birthday Surprise Gift Box Pop</option>
+                          <option value="top-flap-foil">3D Top-Flap Foil / Oval Envelope</option>
+                          <option value="velvet-curtain">Parting Crimson Velvet Curtains</option>
+                          <option value="none">Direct Open (No Cover Gate)</option>
                         </select>
                       </div>
                     </div>
@@ -754,7 +840,7 @@ export function CustomizerDrawer({
                       ).map(([cKey, cLabel, cssVar]) => {
                         const baseHex =
                           config.customColors?.[cKey] ??
-                          THEME_PALETTES[config.themeId]?.vars[cssVar] ??
+                          getThemePalette(config.themeId).vars[cssVar] ??
                           '#9C7A4C';
                         return (
                           <label

@@ -7,14 +7,9 @@ function useActiveMotif(explicit?: DesignMotif): DesignMotif {
     const val = document.documentElement.dataset.designMotif as DesignMotif | undefined;
     if (val) return val;
   }
-  return 'classic-editorial';
+  return 'heart-pearl';
 }
 
-/**
- * Motif-aware stationery ornament divider:
- * Renders Lotus Mandala, Muhurtham Kolam/Gopuram, Beeralu Lace Diamond, Minimalist Line,
- * or Kandyan Liyawela filigree depending on the selected design template.
- */
 export function BotanicalDivider({
   className = '',
   motif: explicitMotif,
@@ -28,7 +23,7 @@ export function BotanicalDivider({
     <div className={`flex items-center justify-center gap-3 ${className}`} aria-hidden="true">
       <span className="h-px w-12 sm:w-20 bg-gradient-to-r from-transparent to-[var(--color-accent)]/60" />
 
-      {motif === 'minimalist-modern' ? (
+      {motif === 'modern-interactive' || motif === 'airforce-dossier' ? (
         <svg viewBox="0 0 40 20" fill="none" className="h-4 w-10 text-[var(--color-accent)]">
           <rect
             x="16"
@@ -42,7 +37,7 @@ export function BotanicalDivider({
           <circle cx="8" cy="10" r="1" fill="currentColor" />
           <circle cx="32" cy="10" r="1" fill="currentColor" />
         </svg>
-      ) : motif === 'muhurtham-temple' ? (
+      ) : motif === 'hindu-zari' || motif === 'nikah-arabesque' ? (
         <svg viewBox="0 0 64 26" fill="none" className="h-5 w-14 text-[var(--color-accent)]">
           {/* Sacred Kolam & Gopuram Gopura Finial */}
           <path d="M32 2L35.5 9H28.5L32 2Z" stroke="currentColor" strokeWidth="1" />
@@ -122,7 +117,7 @@ export function HeroBackdropMotif({
 }) {
   const motif = useActiveMotif(explicitMotif);
 
-  if (motif === 'lotus-mandala' || motif === 'kandyan-mural' || motif === 'emerald-royal') {
+  if (motif === 'kandyan-mandala') {
     const petalAngles = [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180, 202.5, 225, 247.5, 270, 292.5, 315, 337.5];
     return (
       <svg
@@ -148,7 +143,7 @@ export function HeroBackdropMotif({
     );
   }
 
-  if (motif === 'muhurtham-temple') {
+  if (motif === 'hindu-zari' || motif === 'nikah-arabesque') {
     const kolams = [0, 30, 60, 90, 120, 150];
     return (
       <svg
@@ -267,7 +262,7 @@ export function CornerFlourish({ position }: { position: 'tl' | 'tr' | 'bl' | 'b
           ? 'bottom-3 right-3 rotate-180'
           : 'bottom-3 left-3 -rotate-90';
 
-  if (motif === 'minimalist-modern') {
+  if (motif === 'modern-interactive' || motif === 'airforce-dossier') {
     return (
       <svg
         viewBox="0 0 36 36"

@@ -21,7 +21,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { THEME_PALETTES } from '../config/presets';
+import { THEME_PALETTES, getThemePalette } from '../config/presets';
 import type { CloudRemoteState } from '../hooks/useEventConfig';
 import type { EventConfig, EventType, ThemeId } from '../types/event';
 import {
@@ -333,7 +333,7 @@ export function SuperAdminDashboard({
     { id: 'setup', label: 'Cloud & SQL Setup', icon: Database },
   ];
 
-  const activeTheme = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
+  const activeTheme = getThemePalette(config.themeId);
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-slate-50 text-slate-900 font-sans">
@@ -639,7 +639,7 @@ export function SuperAdminDashboard({
                       {Object.keys(THEME_PALETTES).length}
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      Lotus Mandala, Beeralu, Muhurtham &amp; Bespoke suites
+                      53 Essential &amp; Complete + 7 Signature suites
                     </p>
                   </div>
                   <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">

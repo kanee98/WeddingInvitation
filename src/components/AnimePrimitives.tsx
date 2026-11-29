@@ -22,7 +22,7 @@ export function AnimeRevealText({
   text: string;
   className?: string;
   delayMs?: number;
-  as?: 'span' | 'div' | 'p';
+  as?: 'span' | 'div' | 'p' | 'h1' | 'h2' | 'h3';
 }) {
   const rootRef = useRef<HTMLElement | null>(null);
   const words = text.trim().split(/\s+/).filter(Boolean);

@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { eventConfig as defaultConfig } from '../config/event';
-import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
-import { SIGNATURE_TEMPLATES } from '../config/designTemplates';
+import {
+  EVENT_PRESETS,
+  THEME_PALETTES,
+  getThemePalette,
+  normalizeThemeId,
+} from '../config/presets';
+import {
+  SIGNATURE_TEMPLATES,
+  buildStarterConfigForTemplate,
+} from '../config/designTemplates';
 import type {
   ClientPermissions,
   CustomThemeColors,
@@ -21,7 +29,7 @@ export function getThemeCssProperties(
   themeId: ThemeId,
   customColors?: CustomThemeColors
 ): CSSProperties {
-  const palette = THEME_PALETTES[themeId] ?? THEME_PALETTES['ivory-gold'];
+  const palette = getThemePalette(themeId);
   const mergedVars: Record<string, string> = {
     ...(palette.vars as Record<string, string>),
   };
@@ -118,9 +126,21 @@ export const DEFAULT_CLIENT_PERMISSIONS: ClientPermissions = {
 
 function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | null): EventConfig {
   if (!override) return base;
+  const resolvedThemeId = normalizeThemeId(override.themeId ?? base.themeId);
+  const resolvedPalette = getThemePalette(resolvedThemeId);
   return {
     ...base,
     ...override,
+    themeId: resolvedThemeId,
+    layoutVariant:
+      override.layoutVariant && override.themeId && override.themeId in THEME_PALETTES
+        ? override.layoutVariant
+        : resolvedPalette.layoutVariant,
+    introStyle:
+      override.introStyle && override.themeId && override.themeId in THEME_PALETTES
+        ? override.introStyle
+        : resolvedPalette.introStyle,
+    particleStyle: override.particleStyle ?? resolvedPalette.particleStyle,
     clientPermissions: {
       ...DEFAULT_CLIENT_PERMISSIONS,
       ...base.clientPermissions,
@@ -222,18 +242,11 @@ function loadInitialConfig(initialSlug: string): EventConfig {
     initial = structuredClone(EVENT_PRESETS[presetParam]);
   }
 
-  if (themeParam && themeParam in THEME_PALETTES) {
-    const base = initial ?? structuredClone(defaultConfig);
-    const pal = THEME_PALETTES[themeParam];
-    const tpl = SIGNATURE_TEMPLATES.find((t) => t.id === themeParam);
-    return {
-      ...base,
-      themeId: themeParam,
-      layoutVariant: tpl?.layoutVariant ?? pal.layoutVariant ?? base.layoutVariant,
-      introStyle: tpl?.introStyle ?? pal.introStyle ?? base.introStyle,
-      particleStyle:
-        tpl?.particleStyle ?? (pal.mode === 'dark' ? 'gold-dust' : base.particleStyle),
-    };
+  if (themeParam) {
+    const resolvedParam = normalizeThemeId(themeParam);
+    if (themeParam in THEME_PALETTES || resolvedParam) {
+      return buildStarterConfigForTemplate(resolvedParam);
+    }
   }
 
   if (initial) return initial;
@@ -374,17 +387,17 @@ export function useEventConfig() {
 
   // Sync CSS variables cleanly: in Studio mode keep :root clean for SaaS admin UI
   useEffect(() => {
-    const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
+    const safeThemeId = normalizeThemeId(config.themeId);
+    const palette = getThemePalette(safeThemeId);
     const root = document.documentElement;
     if (!isStudioMode && !isClientPortalMode) {
-      const resolved = getThemeCssProperties(config.themeId, config.customColors);
+      const resolved = getThemeCssProperties(safeThemeId, config.customColors);
       Object.entries(resolved as Record<string, string>).forEach(([key, value]) => {
         if (value) root.style.setProperty(key, value);
       });
       root.dataset.themeMode = palette.mode;
-      root.dataset.designMotif = palette.motif ?? 'classic-editorial';
-      root.dataset.layoutVariant =
-        config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
+      root.dataset.designMotif = palette.motif ?? 'heart-pearl';
+      root.dataset.layoutVariant = config.layoutVariant ?? palette.layoutVariant;
       root.dataset.cardShape = palette.cardShape ?? 'classic';
     } else if (isStudioMode) {
       Object.keys(palette.vars).forEach((key) => root.style.removeProperty(key));
@@ -452,40 +465,40 @@ export function useEventConfig() {
   );
 
   const setTheme = useCallback(
-    (themeId: ThemeId) => {
-      const palette = THEME_PALETTES[themeId];
+    (rawThemeId: ThemeId) => {
+      const themeId = normalizeThemeId(rawThemeId);
+      const palette = getThemePalette(themeId);
       const tpl = SIGNATURE_TEMPLATES.find((t) => t.id === themeId);
-      const isSriLankanHeritage =
-        themeId === 'kandyan-royal' ||
-        themeId === 'kandyan-mural' ||
-        themeId === 'lotus-mandala' ||
-        themeId === 'beeralu-frame';
-
-      const defaultParticles =
-        tpl?.particleStyle ??
-        (themeId === 'monochrome-minimal'
-          ? 'none'
-          : palette?.mode === 'dark' || themeId === 'airforce-sabre'
-            ? 'gold-dust'
-            : 'rose-lotus');
+      const starter = buildStarterConfigForTemplate(themeId);
 
       updateConfig((prev) => {
         const usingDefaultHeroImg =
           prev.hero.backgroundImage === './images/kandyan-hero.jpg' ||
-          prev.hero.backgroundImage === './images/wedding-hero.jpg';
+          prev.hero.backgroundImage === './images/wedding-hero.jpg' ||
+          prev.hero.backgroundImage === './images/birthday-hero.jpg';
+
         const nextHeroImg = usingDefaultHeroImg
-          ? isSriLankanHeritage
-            ? './images/kandyan-hero.jpg'
-            : './images/wedding-hero.jpg'
+          ? palette.eventCategory === 'birthday'
+            ? './images/birthday-hero.jpg'
+            : palette.styleCategory === 'traditional'
+              ? './images/kandyan-hero.jpg'
+              : './images/wedding-hero.jpg'
           : prev.hero.backgroundImage;
 
         return {
           ...prev,
+          eventType: starter.eventType,
           themeId,
-          layoutVariant: tpl?.layoutVariant ?? palette?.layoutVariant ?? 'classic-editorial',
-          introStyle: tpl?.introStyle ?? palette?.introStyle ?? 'envelope',
-          particleStyle: defaultParticles,
+          layoutVariant: tpl?.layoutVariant ?? palette.layoutVariant,
+          introStyle: tpl?.introStyle ?? palette.introStyle,
+          particleStyle: tpl?.particleStyle ?? palette.particleStyle,
           customColors: undefined,
+          envelope: {
+            ...prev.envelope,
+            enabled: palette.introStyle !== 'none',
+            headline: starter.envelope.headline,
+            buttonLabel: starter.envelope.buttonLabel,
+          },
           hero: {
             ...prev.hero,
             backgroundImage: nextHeroImg,
@@ -597,6 +610,6 @@ export function useEventConfig() {
     switchPreset,
     setTheme,
     resetToDefault,
-    theme: THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'],
+    theme: getThemePalette(config.themeId),
   };
 }

@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { THEME_PALETTES } from '../config/presets';
+import { getThemePalette } from '../config/presets';
 import {
   buildInvitationLiveUrl,
   checkPortalSession,
@@ -319,7 +319,7 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
 
   const liveUrl = buildInvitationLiveUrl(session.slug);
   const singleUrl = buildPersonalizedUrl(singleGuestName);
-  const clientTheme = THEME_PALETTES[session.themeId] ?? THEME_PALETTES['ivory-gold'];
+  const clientTheme = getThemePalette(session.themeId);
   const themeAccent = clientTheme.vars['--color-accent'] ?? '#9C7A4C';
 
   /* ==================== SILICON VALLEY SAAS CLIENT DASHBOARD SHELL ==================== */
