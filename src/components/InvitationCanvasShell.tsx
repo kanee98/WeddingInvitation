@@ -9,6 +9,7 @@ const GOLD_FOIL_THEMES = new Set([
   'kandyan-mural',
   'kandyan-royal',
   'muhurtham',
+  'airforce-sabre',
   'royal-burgundy',
   'emerald-peacock',
   'midnight-sapphire',
@@ -35,8 +36,6 @@ export function InvitationCanvasShell({
     ? getThemeCssProperties(config.themeId, config.customColors)
     : undefined;
 
-  const isBeeralu = layoutVariant === 'beeralu-letterpress';
-
   return (
     <div
       style={vars}
@@ -45,23 +44,9 @@ export function InvitationCanvasShell({
       data-layout-variant={layoutVariant}
       data-card-shape={cardShape}
       data-gold-foil={useGoldFoil ? 'true' : 'false'}
-      className={`relative min-h-full bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500 ${
-        isBeeralu ? 'beeralu-lace-backdrop p-3 sm:p-8' : ''
-      }`}
+      className="relative min-h-full bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500"
     >
-      {isBeeralu ? (
-        <div
-          className="relative mx-auto max-w-6xl bg-[var(--color-surface)] border border-[var(--color-accent)]/40 shadow-[0_25px_80px_-20px_rgba(40,30,15,0.28)] overflow-hidden"
-          style={{
-            outline: '2px dashed color-mix(in srgb, var(--color-accent) 42%, transparent)',
-            outlineOffset: '-10px',
-          }}
-        >
-          {children}
-        </div>
-      ) : (
-        children
-      )}
+      {children}
     </div>
   );
 }

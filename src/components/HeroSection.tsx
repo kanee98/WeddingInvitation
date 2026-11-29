@@ -223,39 +223,41 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     const frameTex = artwork.heroTextureUrl ?? THEME_CARD_TEXTURES.beeraluLaceFrame;
     return (
       <section id="top" className="relative">
-        <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-12 sm:py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          {/* Blurred ambient lace flatlay behind card on desktop */}
+        <div className="relative min-h-[100svh] flex flex-col items-center justify-center px-3 sm:px-8 py-12 sm:py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-30 blur-2xl"
-            style={{ backgroundImage: `url(${frameTex})` }}
+            className="pointer-events-none hidden md:block absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 45%, rgba(235, 224, 204, 0.55) 0%, transparent 72%)',
+            }}
           />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="relative z-10 w-full max-w-[680px] rounded-2xl shadow-[0_32px_90px_-18px_rgba(32,24,18,0.28)] overflow-hidden text-center"
+            className="relative z-10 w-full max-w-[660px] aspect-[3/4] rounded-xl shadow-[0_32px_90px_-18px_rgba(32,24,18,0.28)] overflow-hidden flex items-center justify-center text-center"
             style={{
               backgroundImage: `url(${frameTex})`,
               backgroundSize: '100% 100%',
               backgroundPosition: 'center',
             }}
           >
-            {/* Letterpress text sits well inside the handmade cotton mat inside the Beeralu lace rim */}
-            <div className="px-[15%] sm:px-[16.5%] py-20 sm:py-24">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-accent)]/60 bg-[#faf7f2]/85 font-serif-display text-base tracking-[0.18em] text-[var(--color-accent)] shadow-xs">
+            {/* Safe mat inset so every word & photo sits cleanly inside the handmade Beeralu lace rim */}
+            <div className="w-full px-[21%] sm:px-[23%] py-[20%]">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-accent)]/60 bg-[#faf7f2]/90 font-serif-display text-sm tracking-[0.18em] text-[var(--color-accent)] shadow-xs">
                 {config.footer.monogram}
               </div>
 
               {guestPill}
 
-              <p className="text-[11px] tracking-[0.3em] uppercase text-[var(--color-accent)] font-semibold">
+              <p className="text-[10px] sm:text-[11px] tracking-[0.26em] uppercase text-[var(--color-accent)] font-semibold">
                 {config.hero.eyebrow}
               </p>
 
               {/* Portrait Oval Cameo */}
-              <div className="mx-auto my-5 w-32 h-40 sm:w-40 sm:h-48 rounded-full p-1.5 border border-[var(--color-accent)]/55 bg-[#faf7f2] overflow-hidden shadow-md">
+              <div className="mx-auto my-3 w-24 h-32 sm:w-32 sm:h-40 rounded-full p-1 border border-[var(--color-accent)]/55 bg-[#faf7f2] overflow-hidden shadow-md">
                 <img
                   src={config.hero.backgroundImage}
                   alt={config.meta.pageTitle}
@@ -263,11 +265,11 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
                 />
               </div>
 
-              <h1 className="gold-foil-heading font-serif-display text-4xl sm:text-5xl font-light tracking-wide text-[var(--color-ink)]">
+              <h1 className="gold-foil-heading font-serif-display text-2xl sm:text-4xl font-light tracking-normal text-[var(--color-ink)] px-1">
                 {config.hero.primaryName}
                 {config.hero.secondaryName && (
                   <>
-                    <span className="font-script mx-2.5 text-3xl sm:text-5xl text-[var(--color-accent)]">
+                    <span className="font-script mx-1.5 text-2xl sm:text-3xl text-[var(--color-accent)]">
                       {config.hero.connector || '&'}
                     </span>
                     {config.hero.secondaryName}
@@ -275,38 +277,41 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
                 )}
               </h1>
 
-              <p className="mx-auto mt-3.5 max-w-md text-xs sm:text-sm leading-relaxed text-[var(--color-muted)]">
+              <p className="mx-auto mt-2.5 max-w-xs text-[11px] sm:text-xs leading-relaxed text-[var(--color-muted)]">
                 {config.hero.subtitle}
               </p>
 
               {/* Signature Split Calendar Date Grid */}
-              <div className="mx-auto mt-7 max-w-md border-y border-[var(--color-border)] py-3.5 grid grid-cols-3 items-center divide-x divide-[var(--color-border)] text-[var(--color-ink)]">
-                <div className="px-2 text-[10px] sm:text-xs font-semibold tracking-[0.2em] uppercase">
+              <div className="mx-auto mt-4 max-w-[270px] sm:max-w-[320px] border-y border-[var(--color-border)] py-2.5 grid grid-cols-3 items-center divide-x divide-[var(--color-border)] text-[var(--color-ink)]">
+                <div className="px-1 text-[9px] sm:text-[10px] font-semibold tracking-[0.14em] uppercase">
                   {seg.weekday}
                 </div>
-                <div className="px-2">
-                  <div className="text-[9px] sm:text-[10px] tracking-[0.24em] uppercase text-[var(--color-accent)]">
+                <div className="px-1">
+                  <div className="text-[8px] sm:text-[9px] tracking-[0.2em] uppercase text-[var(--color-accent)]">
                     {seg.month}
                   </div>
-                  <div className="font-serif-display text-3xl sm:text-4xl font-semibold leading-none my-0.5">
+                  <div className="font-serif-display text-2xl sm:text-3xl font-semibold leading-none my-0.5">
                     {seg.dayNum}
                   </div>
-                  <div className="text-[9px] sm:text-[10px] tracking-[0.24em] text-[var(--color-muted)]">
+                  <div className="text-[8px] sm:text-[9px] tracking-[0.2em] text-[var(--color-muted)]">
                     {seg.year}
                   </div>
                 </div>
-                <div className="px-2 text-[10px] sm:text-xs font-semibold tracking-[0.18em] uppercase">
+                <div className="px-1 text-[9px] sm:text-[10px] font-semibold tracking-[0.12em] uppercase leading-tight">
                   {seg.time}
                 </div>
               </div>
 
-              <p className="mt-4 text-[11px] tracking-[0.2em] uppercase text-[var(--color-muted)]">
-                {config.venue.name} · {config.hero.locationShort}
+              <p className="mt-2.5 text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-[var(--color-muted)]">
+                {config.hero.locationShort}
               </p>
-
-              <CountdownAndActions config={config} variant="surface" />
             </div>
           </motion.div>
+
+          {/* Clean countdown & CTA controls positioned harmoniously beneath the framed lace keepsake */}
+          <div className="relative z-10 text-center">
+            <CountdownAndActions config={config} variant="surface" />
+          </div>
         </div>
         <EpigraphBlock config={config} />
       </section>
@@ -325,34 +330,45 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
         <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-12 sm:py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-30 blur-2xl"
-            style={{ backgroundImage: `url(${sheetTex})` }}
+            className="pointer-events-none hidden md:block absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent-soft) 55%, transparent) 0%, transparent 72%)',
+            }}
           />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="relative z-10 mx-auto max-w-[660px] w-full rounded-2xl shadow-[0_32px_90px_-18px_rgba(32,24,18,0.28)] border border-[var(--color-accent)]/35 overflow-hidden text-center"
+            className="relative z-10 mx-auto max-w-[680px] w-full rounded-2xl shadow-[0_32px_90px_-18px_rgba(32,24,18,0.28)] border border-[var(--color-accent)]/35 overflow-hidden text-center"
             style={{
               backgroundImage: `url(${sheetTex})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }}
           >
-            {/* Delicate radial reading scrim keeps champagne borders/peonies crisp around center */}
+            {/* Outer warm reading glaze */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
                 background: artwork.isDarkSurface
                   ? 'radial-gradient(circle at 50% 52%, rgba(12,16,18,0.52) 0%, rgba(12,16,18,0.22) 72%)'
-                  : 'radial-gradient(circle at 50% 52%, rgba(255,252,246,0.82) 0%, rgba(255,252,246,0.48) 58%, transparent 86%)',
+                  : artwork.isPeony
+                    ? 'radial-gradient(circle at 50% 52%, rgba(253,251,247,0.82) 0%, rgba(253,251,247,0.32) 66%, transparent 90%)'
+                    : 'linear-gradient(to top, rgba(255,252,246,0.92) 0%, rgba(255,252,246,0.78) 65%, rgba(255,252,246,0.22) 92%)',
               }}
             />
 
-            <div className="relative z-10 px-6 sm:px-14 py-14 sm:py-20">
-              <div className="mx-auto mb-4 inline-flex flex-col items-center">
+            <div
+              className={`relative z-10 ${
+                artwork.isPeony
+                  ? 'mx-6 sm:mx-14 my-14 sm:my-18 px-6 sm:px-10 py-10 sm:py-12 rounded-2xl bg-[#fdfbf7]/88 backdrop-blur-[2px] border border-[var(--color-accent)]/25 shadow-sm'
+                  : 'px-8 sm:px-16 pt-28 sm:pt-32 pb-16'
+              }`}
+            >
+              <div className="mx-auto mb-3.5 inline-flex flex-col items-center">
                 <span className="font-serif-display text-sm tracking-[0.3em] text-[var(--color-accent)] font-semibold">
                   {config.footer.monogram}
                 </span>
@@ -361,15 +377,18 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
 
               {guestPill}
 
-              <p className="text-[11px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
+              <p className="text-[11px] tracking-[0.32em] uppercase text-[var(--color-accent)] font-semibold">
                 {config.hero.eyebrow}
               </p>
 
-              <h1 className="gold-foil-heading mt-3.5 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)] leading-[1.06]">
+              <h1
+                className="mt-3.5 font-serif-display text-4xl sm:text-5xl font-light text-[var(--color-ink)] leading-[1.08]"
+                style={{ textShadow: '0 1px 16px rgba(255,252,246,0.9)' }}
+              >
                 {config.hero.primaryName}
                 {config.hero.secondaryName && (
                   <>
-                    <span className="font-script block sm:inline mx-2.5 text-4xl sm:text-5xl text-[var(--color-accent)]">
+                    <span className="font-script block sm:inline mx-2.5 text-3xl sm:text-5xl text-[var(--color-accent)]">
                       {config.hero.connector || '&'}
                     </span>
                     {config.hero.secondaryName}
@@ -380,7 +399,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
               <BotanicalDivider className="my-5" />
 
               {/* Framed Cathedral Arch Cameo Portrait */}
-              <div className="relative mx-auto my-5 w-48 sm:w-56 aspect-[3/4] rounded-t-full border-2 border-[var(--color-accent)]/55 p-2 bg-[var(--color-surface)]/95 shadow-xl">
+              <div className="relative mx-auto my-5 w-44 sm:w-52 aspect-[3/4] rounded-t-full border-2 border-[var(--color-accent)]/55 p-2 bg-[var(--color-surface)]/95 shadow-xl">
                 <div className="h-full w-full rounded-t-full overflow-hidden border border-[var(--color-accent)]/25">
                   <img
                     src={config.hero.backgroundImage}
@@ -390,20 +409,17 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
                 </div>
               </div>
 
-              <p className="mx-auto mt-4 max-w-lg font-serif-display italic text-base sm:text-xl text-[var(--color-ink)]/85">
+              <p className="mx-auto mt-4 max-w-md font-serif-display italic text-base sm:text-xl text-[var(--color-ink)]/90">
                 {config.hero.subtitle}
               </p>
 
-              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-6 py-2 text-xs tracking-[0.22em] uppercase text-[var(--color-ink)] shadow-xs">
+              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-6 py-2 text-xs tracking-[0.22em] uppercase text-[var(--color-ink)] shadow-xs">
                 <span>{config.hero.displayDate}</span>
                 <span className="h-1 w-1 rounded-full bg-[var(--color-accent)]" />
                 <span>{config.hero.locationShort}</span>
               </div>
 
-              <CountdownAndActions
-                config={config}
-                variant={artwork.isDarkSurface ? 'glass-dark' : 'surface'}
-              />
+              <CountdownAndActions config={config} variant="surface" />
             </div>
           </motion.div>
         </div>
@@ -418,32 +434,34 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     return (
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-2 sm:px-6 py-10 sm:py-14 bg-[#f5e7d2] overflow-hidden">
-          {/* Desktop blurred ambient surround matching Muhurtham scene palette */}
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-55 blur-2xl"
-            style={{ backgroundImage: `url(${gopuramScene})` }}
+            className="pointer-events-none hidden md:block absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 35%, rgba(252, 232, 186, 0.72) 0%, rgba(242, 222, 192, 0.9) 100%)',
+            }}
           />
 
-          {/* Centered Story Scroll Card */}
+          {/* Centered Story Scroll Card keeping upper painted Gopuram 100% unobstructed */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.95, ease: EASE_EDITORIAL }}
-            className="relative z-10 mx-auto w-full md:w-[min(640px,92vw)] min-h-[82svh] rounded-3xl overflow-hidden border border-[#d6b372]/55 shadow-[0_36px_96px_-18px_rgba(62,36,12,0.42)] flex flex-col justify-end text-center"
+            className="relative z-10 mx-auto w-full md:w-[min(640px,92vw)] min-h-[86svh] rounded-3xl overflow-hidden border border-[#d6b372]/55 shadow-[0_36px_96px_-18px_rgba(62,36,12,0.42)] flex flex-col justify-end text-center"
             style={{
               backgroundImage: `url(${gopuramScene})`,
               backgroundSize: 'cover',
               backgroundPosition: 'top center',
             }}
           >
-            {/* Soft golden parchment scrim blending lower gopuram mist cleanly for razor-sharp serif typography */}
+            {/* Soft sunlit lower-half parchment vignette keeping temple spires crystal-clear at top */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(to top, rgba(253, 248, 238, 0.96) 28%, rgba(253, 248, 238, 0.86) 52%, rgba(253, 248, 238, 0.25) 72%, rgba(253, 248, 238, 0.04) 100%)',
+                  'linear-gradient(to top, rgba(254, 249, 240, 0.97) 34%, rgba(254, 249, 240, 0.88) 50%, rgba(254, 249, 240, 0.14) 68%, transparent 82%)',
               }}
             />
 
@@ -452,37 +470,28 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
               src={THEME_CARD_TEXTURES.muhurthamVilakku}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-3 left-1 sm:left-3 w-14 sm:w-20 opacity-95 drop-shadow-[0_10px_18px_rgba(60,30,10,0.3)] select-none z-20"
+              className="pointer-events-none absolute bottom-3 left-1 sm:left-4 w-14 sm:w-20 opacity-95 drop-shadow-[0_10px_18px_rgba(60,30,10,0.3)] select-none z-20"
             />
             <img
               src={THEME_CARD_TEXTURES.muhurthamVilakku}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-3 right-1 sm:right-3 w-14 sm:w-20 opacity-95 -scale-x-100 drop-shadow-[0_10px_18px_rgba(60,30,10,0.3)] select-none z-20"
+              className="pointer-events-none absolute bottom-3 right-1 sm:right-4 w-14 sm:w-20 opacity-95 -scale-x-100 drop-shadow-[0_10px_18px_rgba(60,30,10,0.3)] select-none z-20"
             />
 
-            {/* Typography Overlay in the Open Morning Mist */}
-            <div className="relative z-10 px-6 sm:px-14 pt-48 sm:pt-56 pb-10 sm:pb-12">
+            {/* Calligraphy invitation cleanly positioned inside lower morning mist clearing */}
+            <div className="relative z-10 px-6 sm:px-14 pt-72 sm:pt-80 pb-10 sm:pb-12">
               {guestPill}
 
-              <p className="text-[11px] font-semibold tracking-[0.34em] uppercase text-[var(--color-accent)]">
+              <p className="text-[11px] font-semibold tracking-[0.34em] uppercase text-[#9A6E26]">
                 {config.hero.eyebrow}
               </p>
 
-              {/* Subtle Medallion Portrait Badge */}
-              <div className="mx-auto my-4 h-24 w-24 sm:h-28 sm:w-28 rounded-full overflow-hidden border-2 border-[#d1a453] p-1 bg-[#fdf8ee] shadow-lg">
-                <img
-                  src={config.hero.backgroundImage}
-                  alt={config.meta.pageTitle}
-                  className="h-full w-full rounded-full object-cover"
-                />
-              </div>
-
-              <h1 className="gold-foil-heading mt-2 font-serif-display text-4xl sm:text-5xl font-light text-[var(--color-ink)]">
+              <h1 className="mt-3 font-serif-display text-4xl sm:text-5xl font-normal text-[#3B0F1E]">
                 {config.hero.primaryName}
                 {config.hero.secondaryName && (
                   <>
-                    <span className="font-script mx-2.5 text-4xl sm:text-5xl text-[var(--color-accent)]">
+                    <span className="font-script mx-2.5 text-4xl sm:text-5xl text-[#B58230]">
                       {config.hero.connector || '&'}
                     </span>
                     {config.hero.secondaryName}
@@ -492,11 +501,11 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
 
               <BotanicalDivider className="my-4" />
 
-              <p className="mx-auto max-w-md font-serif-display italic text-base sm:text-lg text-[var(--color-muted)]">
+              <p className="mx-auto max-w-md font-serif-display italic text-base sm:text-lg text-[#5A343B]">
                 {config.hero.subtitle}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[var(--color-ink)] font-semibold">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[#3B0F1E] font-semibold">
                 <span>{config.hero.displayDate}</span>
                 <span>·</span>
                 <span>{config.hero.displayTime}</span>
@@ -515,7 +524,114 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     );
   }
 
-  /* ==================== 4. ROYAL SILK / FLORENTINE VELVET ARCH SPLIT ==================== */
+  /* ==================== 4. ROYAL AIR FORCE SERVICE WEDDING (CEREMONIAL WING & SABRE) ==================== */
+  if (layout === 'airforce-mess') {
+    return (
+      <section id="top" className="relative">
+        <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-14 bg-[#071429] overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 45%, rgba(24, 58, 114, 0.45) 0%, rgba(7, 20, 41, 0.96) 76%)',
+            }}
+          />
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
+            className="relative z-10 mx-auto max-w-5xl w-full rounded-xl p-8 sm:p-14 border border-[#D4AF37]/45 shadow-[0_34px_95px_-20px_rgba(0,0,0,0.75)] overflow-hidden"
+            style={{
+              backgroundImage: `url(${THEME_CARD_TEXTURES.airforceNavy})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Ceremonial Dispatch Typography */}
+              <div className="lg:col-span-7 text-center lg:text-left space-y-4">
+                <img
+                  src={THEME_CARD_TEXTURES.airforceWingsCrest}
+                  alt="Ceremonial Wings & Sabres Crest"
+                  className="mx-auto lg:mx-0 h-14 sm:h-16 w-auto object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] select-none"
+                />
+                {guestPill}
+                <p className="text-[11px] tracking-[0.34em] uppercase text-[#E4BE64] font-semibold">
+                  {config.hero.eyebrow}
+                </p>
+
+                <h1 className="gold-foil-heading font-serif-display text-4xl sm:text-5xl font-light text-[#F4F7FC] leading-[1.08]">
+                  <span className="block">{config.hero.primaryName}</span>
+                  {config.hero.secondaryName && (
+                    <>
+                      <span className="font-script text-4xl sm:text-5xl text-[#E4BE64] mx-2">
+                        {config.hero.connector || '&'}
+                      </span>
+                      <span className="block sm:inline">{config.hero.secondaryName}</span>
+                    </>
+                  )}
+                </h1>
+
+                <p className="font-serif-display italic text-lg sm:text-xl text-[#D0DFEE] leading-relaxed">
+                  {config.hero.subtitle}
+                </p>
+
+                {/* Brass Dress Triptych Bar */}
+                <div className="mt-4 grid grid-cols-3 border-y border-[#D4AF37]/30 py-3 text-center">
+                  <div className="px-2">
+                    <div className="text-[9px] tracking-[0.22em] uppercase text-[#E4BE64]">
+                      Ceremony Date
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[#F4F7FC] truncate">
+                      {config.hero.displayDate}
+                    </div>
+                  </div>
+                  <div className="px-2 border-x border-[#D4AF37]/30">
+                    <div className="text-[9px] tracking-[0.22em] uppercase text-[#E4BE64]">
+                      Guard of Honour
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[#F4F7FC] truncate">
+                      {config.hero.displayTime || 'Ceremonial Time'}
+                    </div>
+                  </div>
+                  <div className="px-2">
+                    <div className="text-[9px] tracking-[0.22em] uppercase text-[#E4BE64]">
+                      Station / Mess
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[#F4F7FC] truncate">
+                      {config.hero.locationShort}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:text-left text-center">
+                  <CountdownAndActions config={config} variant="glass-dark" />
+                </div>
+              </div>
+
+              {/* Brass-trimmed Officer Dress Portrait Frame */}
+              <div className="lg:col-span-5 flex justify-center">
+                <div className="relative w-full max-w-xs sm:max-w-sm aspect-[3/4] p-2.5 rounded-sm border-2 border-[#D4AF37]/60 bg-[#0B1D3A] shadow-2xl">
+                  <div className="h-full w-full border border-[#D4AF37]/25 overflow-hidden">
+                    <img
+                      src={config.hero.backgroundImage}
+                      alt={config.meta.pageTitle}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+        <EpigraphBlock config={config} />
+      </section>
+    );
+  }
+
+  /* ==================== 5. ROYAL SILK / FLORENTINE VELVET ARCH SPLIT ==================== */
   if (layout === 'cathedral-arch' || layout === 'royal-split') {
     const isDark = palette.mode === 'dark';
     const isPill = palette.cardShape === 'pill';
@@ -523,20 +639,15 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     return (
       <section id="top" className="relative">
         <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-14 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          {richTexture ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-35 blur-2xl"
-              style={{ backgroundImage: `url(${richTexture})` }}
-            />
-          ) : (
-            <img
-              src={config.hero.backgroundImage}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-[1px]"
-            />
-          )}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden md:block absolute inset-0"
+            style={{
+              background: isDark
+                ? 'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-accent) 14%, transparent) 0%, transparent 70%)'
+                : 'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-accent-soft) 50%, transparent) 0%, transparent 72%)',
+            }}
+          />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -679,8 +790,11 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
         <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-14 bg-[var(--color-bg)] overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-40 blur-2xl"
-            style={{ backgroundImage: `url(${velvetTex})` }}
+            className="pointer-events-none hidden md:block absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, rgba(0,0,0,0.45) 100%)',
+            }}
           />
 
           <motion.div
@@ -712,7 +826,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
                 {config.hero.eyebrow}
               </p>
 
-              <h1 className="gold-foil-heading mt-4 font-serif-display text-4xl sm:text-6xl font-light tracking-wider uppercase">
+              <h1 className="gold-foil-heading mt-4 font-serif-display text-3xl sm:text-5xl font-light tracking-wide uppercase px-2">
                 {config.hero.primaryName}
                 {config.hero.secondaryName && (
                   <>

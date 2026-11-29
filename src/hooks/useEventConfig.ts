@@ -43,6 +43,30 @@ export function getThemeCssProperties(
 }
 
 const DRAFT_KEY_PREFIX = 'invitation_studio_draft_v4:';
+const LIVE_CACHE_PREFIX = 'invitation_live_cache_v2:';
+
+function readLiveSnapshot(slug: string): EventConfig | null {
+  try {
+    const raw = window.sessionStorage.getItem(`${LIVE_CACHE_PREFIX}${normalizeEventSlug(slug)}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<EventConfig>;
+    const basePreset = parsed.eventType ? EVENT_PRESETS[parsed.eventType] : defaultConfig;
+    return mergeDeepConfig(basePreset, parsed);
+  } catch {
+    return null;
+  }
+}
+
+function writeLiveSnapshot(slug: string, cfg: EventConfig): void {
+  try {
+    window.sessionStorage.setItem(
+      `${LIVE_CACHE_PREFIX}${normalizeEventSlug(slug)}`,
+      JSON.stringify(cfg)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export type CloudSyncStatus =
   | 'loading'
@@ -168,11 +192,13 @@ export function checkIsClientPortalRoute(): boolean {
 function hasExplicitUrlOverride(): boolean {
   const params = new URLSearchParams(window.location.search);
   const presetParam = params.get('preset');
+  const themeParam = params.get('theme') as ThemeId | null;
   const hasPreset =
     presetParam === 'kandyan-wedding' ||
     presetParam === 'birthday' ||
     presetParam === 'wedding';
-  return Boolean(parseConfigFromUrlHash()) || hasPreset;
+  const hasTheme = Boolean(themeParam && themeParam in THEME_PALETTES);
+  return Boolean(parseConfigFromUrlHash()) || hasPreset || hasTheme;
 }
 
 function loadInitialConfig(initialSlug: string): EventConfig {
@@ -186,20 +212,38 @@ function loadInitialConfig(initialSlug: string): EventConfig {
   // 2. Check query param ?preset=kandyan-wedding, ?preset=birthday, or ?preset=wedding
   const params = new URLSearchParams(window.location.search);
   const presetParam = params.get('preset');
+  const themeParam = params.get('theme') as ThemeId | null;
+  let initial: EventConfig | null = null;
   if (
     presetParam === 'kandyan-wedding' ||
     presetParam === 'birthday' ||
     presetParam === 'wedding'
   ) {
-    return structuredClone(EVENT_PRESETS[presetParam]);
+    initial = structuredClone(EVENT_PRESETS[presetParam]);
   }
 
-  // 3. Only load unsaved localStorage draft inside Studio mode so normal guest views (`/`)
-  //    always show the exact same live Supabase data as Incognito & mobile devices.
+  if (themeParam && themeParam in THEME_PALETTES) {
+    const base = initial ?? structuredClone(defaultConfig);
+    const pal = THEME_PALETTES[themeParam];
+    return {
+      ...base,
+      themeId: themeParam,
+      layoutVariant: pal.layoutVariant ?? base.layoutVariant,
+      introStyle: pal.introStyle ?? base.introStyle,
+    };
+  }
+
+  if (initial) return initial;
+
+  // 3. Inside Studio mode load unsaved draft if present
   if (checkIsStudioRoute()) {
     const draft = readLocalDraft(initialSlug);
     if (draft) return draft;
   }
+
+  // 4. On guest reload, use fast session snapshot so frame 1 matches live Supabase theme without flash
+  const cached = readLiveSnapshot(initialSlug);
+  if (cached) return cached;
 
   return structuredClone(defaultConfig);
 }
@@ -208,6 +252,13 @@ export function useEventConfig() {
   const [slug, setSlug] = useState<string>(getActiveEventSlug);
   const [isStudioMode, setIsStudioMode] = useState<boolean>(checkIsStudioRoute);
   const [isClientPortalMode, setIsClientPortalMode] = useState<boolean>(checkIsClientPortalRoute);
+  const [hasInitialSnapshot] = useState<boolean>(
+    () =>
+      hasExplicitUrlOverride() ||
+      checkIsStudioRoute() ||
+      checkIsClientPortalRoute() ||
+      Boolean(readLiveSnapshot(getActiveEventSlug()))
+  );
   const [config, setConfig] = useState<EventConfig>(() => loadInitialConfig(getActiveEventSlug()));
   const [guestName, setGuestName] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -269,6 +320,7 @@ export function useEventConfig() {
           ? EVENT_PRESETS[res.config.eventType]
           : defaultConfig;
         const hydrated = mergeDeepConfig(basePreset, res.config);
+        writeLiveSnapshot(normalized, hydrated);
 
         if (!hasExplicitUrlOverride() && !hasDraft) {
           setConfig(hydrated);
@@ -452,6 +504,7 @@ export function useEventConfig() {
       const normalized = normalizeEventSlug(savedSlug);
       clearLocalDraft(slug);
       clearLocalDraft(normalized);
+      writeLiveSnapshot(normalized, savedConfig);
       setConfig(savedConfig);
       if (normalized !== slug) {
         syncSlugToUrl(normalized);
@@ -495,6 +548,7 @@ export function useEventConfig() {
     config,
     slug,
     remoteState,
+    isInitialHydrating: remoteState.status === 'loading' && !hasInitialSnapshot,
     remoteClientPasscode,
     setRemoteClientPasscode,
     hydrateFromCloud,

@@ -29,6 +29,7 @@ export default function App() {
     config,
     slug,
     remoteState,
+    isInitialHydrating,
     remoteClientPasscode,
     setRemoteClientPasscode,
     switchEventSlug,
@@ -53,6 +54,9 @@ export default function App() {
     }
     return !config.envelope.enabled;
   });
+
+  // Defer mounting the full long-scroll invitation DOM until the guest unseals or skips the envelope
+  const [envelopeOpening, setEnvelopeOpening] = useState<boolean>(envelopeOpened);
 
   // Flower petals remain still before clicking the envelope, and start falling immediately on click
   const [petalsActive, setPetalsActive] = useState<boolean>(() => {
@@ -159,6 +163,21 @@ export default function App() {
   }
 
   const artwork = resolveThemeArtwork(config);
+  const shouldRenderFullBody = !config.envelope.enabled || envelopeOpened || envelopeOpening;
+
+  // Serene silk preloader on uncached first-time visits so wrong preset theme never flashes during initial load
+  if (isInitialHydrating) {
+    return (
+      <div className="min-h-[100svh] flex items-center justify-center bg-[#FAF7F2] text-[#6B5A45]">
+        <div className="flex flex-col items-center gap-4 text-center px-6">
+          <span className="h-10 w-10 rounded-full border-2 border-[#B89450]/35 border-t-[#B89450] animate-spin" />
+          <p className="font-serif-display italic text-sm tracking-[0.18em] uppercase text-[#7A6852]">
+            Preparing Your Invitation
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // Pure Guest Invitation View (zero admin/dashboard chrome loaded)
   return (
@@ -192,40 +211,47 @@ export default function App() {
           guestName={guestName}
           isOpen={envelopeOpened}
           onStartOpening={() => {
+            setEnvelopeOpening(true);
             setPetalsActive(true);
             void trackInvitationEvent(slug, 'envelope_open', guestName);
           }}
           onOpen={(withMusic) => {
+            setEnvelopeOpening(true);
             setPetalsActive(true);
             void handleEnvelopeOpen(withMusic);
           }}
         />
       )}
 
-      <FloatingNav
-        config={config}
-        isMusicPlaying={musicPlaying}
-        onToggleMusic={handleToggleMusic}
-      />
+      {shouldRenderFullBody && (
+        <>
+          <FloatingNav
+            config={config}
+            isMusicPlaying={musicPlaying}
+            onToggleMusic={handleToggleMusic}
+          />
 
-      <main className="relative z-10">
-        <HeroSection config={config} guestName={guestName} />
-        <StorySection config={config} />
-        <ScheduleSection config={config} />
-        <VenueSection config={config} />
-        <GallerySection config={config} />
-        <DetailsSection config={config} />
-        <RsvpSection config={config} guestName={guestName} slug={slug} />
-      </main>
+          <main className="relative z-10">
+            <HeroSection config={config} guestName={guestName} />
+            <StorySection config={config} />
+            <ScheduleSection config={config} />
+            <VenueSection config={config} />
+            <GallerySection config={config} />
+            <DetailsSection config={config} />
+            <RsvpSection config={config} guestName={guestName} slug={slug} />
+          </main>
 
-      <Footer
-        config={config}
-        onReplayEnvelope={() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setPetalsActive(false);
-          setEnvelopeOpened(false);
-        }}
-      />
+          <Footer
+            config={config}
+            onReplayEnvelope={() => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setPetalsActive(false);
+              setEnvelopeOpening(false);
+              setEnvelopeOpened(false);
+            }}
+          />
+        </>
+      )}
     </InvitationCanvasShell>
   );
 }

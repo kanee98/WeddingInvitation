@@ -222,12 +222,16 @@ export function EnvelopeIntro({
             }}
           />
 
-          {/* Theme-matched bespoke PNG ambiance OR soft garden rose corners for classic themes */}
+          {/* Theme-matched subtle radial atmospheric texture (without vertical side seams) */}
           {artwork.heroTextureUrl ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-cover bg-center scale-105 opacity-25 blur-sm select-none"
-              style={{ backgroundImage: `url(${artwork.heroTextureUrl})` }}
+              className="pointer-events-none absolute inset-0 select-none"
+              style={{
+                background: artwork.isDarkSurface
+                  ? 'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, rgba(0,0,0,0.45) 100%)'
+                  : `radial-gradient(circle at 50% 48%, rgba(255,252,246,0.68) 0%, color-mix(in srgb, var(--color-bg) 94%, transparent) 100%)`,
+              }}
             />
           ) : (
             <>
@@ -394,7 +398,7 @@ export function EnvelopeIntro({
               </motion.div>
 
               <div
-                className="relative w-full max-w-[440px] stationery-card rounded-2xl p-8 sm:p-11 shadow-2xl overflow-hidden"
+                className="relative w-full max-w-[460px] stationery-card rounded-2xl shadow-2xl overflow-hidden"
                 style={{
                   backgroundImage: `url(${artwork.heroTextureUrl ?? artwork.cardTextureUrl})`,
                   backgroundSize: 'cover',
@@ -406,41 +410,89 @@ export function EnvelopeIntro({
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background: artwork.isDarkSurface
-                      ? 'rgba(10, 12, 16, 0.38)'
-                      : 'rgba(255, 252, 246, 0.56)',
+                      ? 'radial-gradient(circle at 50% 50%, rgba(7, 14, 28, 0.58), rgba(7, 12, 22, 0.72))'
+                      : 'radial-gradient(circle at 50% 50%, rgba(255, 252, 246, 0.88), rgba(255, 252, 246, 0.72))',
                   }}
                 />
                 {haloAuraAndBurst}
 
-                {/* Horizontal Silk Satin Ribbons Parting Left & Right */}
-                <motion.div
-                  animate={{ x: stage !== 'idle' ? '-115%' : '0%', opacity: stage === 'rising' ? 0 : 1 }}
-                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-1/2 h-8 bg-gradient-to-r from-[var(--color-accent)]/75 via-[var(--color-accent)]/90 to-[var(--color-seal)] shadow-md border-y border-white/30 z-20"
-                />
-                <motion.div
-                  animate={{ x: stage !== 'idle' ? '115%' : '0%', opacity: stage === 'rising' ? 0 : 1 }}
-                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-8 bg-gradient-to-l from-[var(--color-accent)]/75 via-[var(--color-accent)]/90 to-[var(--color-seal)] shadow-md border-y border-white/30 z-20"
-                />
-
-                <div className="relative z-10 space-y-4">
-                  <p className="text-[10px] tracking-[0.32em] uppercase text-[var(--color-accent)]">
-                    {config.envelope.headline}
-                  </p>
-                  <h1 className="gold-foil-heading font-serif-display text-3xl sm:text-4xl font-light text-[var(--color-ink)]">
-                    {config.hero.primaryName}
-                    {config.hero.secondaryName && (
-                      <>
-                        <span className="font-script mx-2 text-3xl text-[var(--color-accent)]">
-                          {config.hero.connector || '&'}
-                        </span>
-                        {config.hero.secondaryName}
-                      </>
+                <div className="relative z-10 flex flex-col justify-between px-8 sm:px-12 pt-10 pb-9 min-h-[390px] sm:min-h-[420px]">
+                  {/* Top Envelope Panel */}
+                  <div className="space-y-3 text-center">
+                    {artwork.crestUrl && (
+                      <img
+                        src={artwork.crestUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="mx-auto h-11 sm:h-13 w-auto object-contain drop-shadow-md select-none"
+                      />
                     )}
-                  </h1>
-                  <div className="relative py-3 flex justify-center z-30">{waxSealButton}</div>
-                  <p className="text-xs text-[var(--color-muted)] max-w-xs mx-auto leading-relaxed">
+                    <p className="text-[10px] tracking-[0.32em] uppercase text-[var(--color-accent)] font-semibold">
+                      {config.envelope.headline}
+                    </p>
+                    <h1 className="gold-foil-heading font-serif-display text-3xl sm:text-4xl font-light text-[var(--color-ink)]">
+                      {config.hero.primaryName}
+                      {config.hero.secondaryName && (
+                        <>
+                          <span className="font-script mx-2 text-3xl text-[var(--color-accent)]">
+                            {config.hero.connector || '&'}
+                          </span>
+                          {config.hero.secondaryName}
+                        </>
+                      )}
+                    </h1>
+                  </div>
+
+                  {/* Center Silk Satin Band + Tied Gold Bow BEHIND 3D Wax Seal */}
+                  <div className="relative -mx-8 sm:-mx-12 my-4 py-3 flex items-center justify-center">
+                    {/* Left satin strap parting left */}
+                    <motion.div
+                      animate={{
+                        x: stage !== 'idle' ? '-115%' : '0%',
+                        opacity: stage === 'rising' ? 0 : 1,
+                      }}
+                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-[51%] h-7 z-10 shadow-sm"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(246,228,178,0.92) 0%, color-mix(in srgb, var(--color-accent) 90%, #b3842d) 46%, color-mix(in srgb, var(--color-accent) 68%, #6d4f16) 100%)',
+                        borderTop: '1px solid rgba(255,250,235,0.65)',
+                        borderBottom: '1px solid rgba(110,78,24,0.45)',
+                      }}
+                    />
+                    {/* Right satin strap parting right */}
+                    <motion.div
+                      animate={{
+                        x: stage !== 'idle' ? '115%' : '0%',
+                        opacity: stage === 'rising' ? 0 : 1,
+                      }}
+                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[51%] h-7 z-10 shadow-sm"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(246,228,178,0.92) 0%, color-mix(in srgb, var(--color-accent) 90%, #b3842d) 46%, color-mix(in srgb, var(--color-accent) 68%, #6d4f16) 100%)',
+                        borderTop: '1px solid rgba(255,250,235,0.65)',
+                        borderBottom: '1px solid rgba(110,78,24,0.45)',
+                      }}
+                    />
+                    {/* Sculpted Silk Bow Knot tucked cleanly behind Wax Seal */}
+                    <motion.img
+                      src={THEME_CARD_TEXTURES.silkRibbonBow}
+                      alt=""
+                      aria-hidden="true"
+                      animate={{
+                        scale: stage !== 'idle' ? 0.82 : 1,
+                        opacity: stage !== 'idle' ? 0 : 0.96,
+                      }}
+                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[44%] w-52 sm:w-60 h-auto z-20 select-none"
+                    />
+                    {/* Foreground Interactive 3D PNG Wax Seal ALWAYS on top */}
+                    <div className="relative z-30 flex justify-center">{waxSealButton}</div>
+                  </div>
+
+                  {/* Bottom Envelope Note */}
+                  <p className="text-xs text-[var(--color-muted)] max-w-xs mx-auto text-center leading-relaxed">
                     {config.envelope.subline}
                   </p>
                 </div>
@@ -479,11 +531,13 @@ export function EnvelopeIntro({
           {introStyle === 'lotus-sunburst' && (
             <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
               <div
-                className="relative w-full stationery-card rounded-t-full rounded-b-3xl px-8 pt-16 pb-10 border border-[var(--color-accent)]/40 shadow-2xl space-y-5 overflow-hidden"
+                className={`relative w-full stationery-card rounded-t-[13rem] rounded-b-3xl px-8 pb-10 border border-[var(--color-accent)]/40 shadow-2xl overflow-hidden ${
+                  artwork.isMuhurtham ? 'pt-32 sm:pt-36' : 'pt-20 sm:pt-24'
+                }`}
                 style={{
                   backgroundImage: `url(${artwork.heroTextureUrl ?? THEME_CARD_TEXTURES.lotusMandala})`,
                   backgroundSize: 'cover',
-                  backgroundPosition: 'center',
+                  backgroundPosition: 'top center',
                 }}
               >
                 <div
@@ -491,8 +545,10 @@ export function EnvelopeIntro({
                   className="pointer-events-none absolute inset-0"
                   style={{
                     background: artwork.isDarkSurface
-                      ? 'radial-gradient(circle at 50% 55%, rgba(12,12,16,0.45), rgba(12,12,16,0.68))'
-                      : 'radial-gradient(circle at 50% 55%, rgba(255,252,246,0.82), rgba(255,250,240,0.45))',
+                      ? 'radial-gradient(circle at 50% 60%, rgba(12,12,16,0.52), rgba(12,12,16,0.72))'
+                      : artwork.isMuhurtham
+                        ? 'linear-gradient(to top, rgba(255,250,242,0.96) 28%, rgba(255,250,242,0.78) 58%, rgba(255,250,242,0.12) 86%)'
+                        : 'radial-gradient(circle at 50% 58%, rgba(255,252,246,0.88), rgba(255,250,240,0.55))',
                   }}
                 />
                 {artwork.showFlankingLamps && (
@@ -501,27 +557,27 @@ export function EnvelopeIntro({
                       src={THEME_CARD_TEXTURES.muhurthamVilakku}
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-1 left-2 w-12 sm:w-14 opacity-90 drop-shadow-md select-none"
+                      className="pointer-events-none absolute bottom-1.5 left-2 w-12 sm:w-14 opacity-95 drop-shadow-md select-none z-20"
                     />
                     <img
                       src={THEME_CARD_TEXTURES.muhurthamVilakku}
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-1 right-2 w-12 sm:w-14 opacity-90 -scale-x-100 drop-shadow-md select-none"
+                      className="pointer-events-none absolute bottom-1.5 right-2 w-12 sm:w-14 opacity-95 -scale-x-100 drop-shadow-md select-none z-20"
                     />
                   </>
                 )}
                 <div className="relative z-10 space-y-4">
                   {haloAuraAndBurst}
                   <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
-                    {config.hero.eyebrow}
+                    {config.envelope.headline}
                   </p>
                   <p className="font-serif-display italic text-2xl sm:text-3xl text-[var(--color-ink)]">
                     {recipient}
                   </p>
                   <BotanicalDivider />
                   <div className="py-3 flex justify-center">{waxSealButton}</div>
-                  <p className="font-serif-display text-lg text-[var(--color-ink)]/90">
+                  <p className="font-serif-display text-lg text-[var(--color-ink)] font-medium">
                     {config.hero.primaryName}
                     {config.hero.secondaryName && (
                       <>

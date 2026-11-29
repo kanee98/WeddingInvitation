@@ -13,6 +13,7 @@ export const WAX_SEAL_URLS = {
   crimson: '/images/envelopes/wax-seal-crimson.png',
   emerald: '/images/envelopes/wax-seal-emerald.png',
   obsidian: '/images/envelopes/wax-seal-obsidian.png',
+  airforce: '/images/envelopes/wax-seal-airforce.png',
 } as const;
 
 export const PAPER_LINEN_URL = '/images/envelopes/paper-linen.png';
@@ -27,6 +28,9 @@ export const THEME_CARD_TEXTURES = {
   muhurthamGopuram: '/images/themes/muhurtham-gopuram.png',
   muhurthamMandapam: '/images/themes/muhurtham-mandapam.png',
   muhurthamVilakku: '/images/themes/muhurtham-vilakku.png',
+  airforceNavy: '/images/themes/airforce-navy-texture.png',
+  airforceWingsCrest: '/images/themes/airforce-wings-crest.png',
+  silkRibbonBow: '/images/themes/silk-ribbon-bow.png',
 } as const;
 
 export interface ResolvedThemeArtwork {
@@ -35,11 +39,13 @@ export interface ResolvedThemeArtwork {
   scheduleTextureUrl: string | null;
   envelopeSurfaceUrl: string;
   waxSealUrl: string;
+  crestUrl?: string;
   isDarkSurface: boolean;
   isMuhurtham: boolean;
   isBeeralu: boolean;
   isPeony: boolean;
   isMandala: boolean;
+  isAirforce: boolean;
   showFlankingLamps: boolean;
   preserveEditorialHero: boolean;
 }
@@ -52,7 +58,7 @@ export function resolveThemeArtwork(
   const layout: LayoutVariant = config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
   const themeId: ThemeId = config.themeId;
 
-  // Preserve the signature Udarata Crimson & Sovereign Gold editorial experience intact
+  // 1. Preserve Udarata Crimson & Sovereign Gold editorial experience when default classic layout
   if (themeId === 'kandyan-royal' && layout === 'classic-editorial') {
     return {
       cardTextureUrl: PAPER_LINEN_URL,
@@ -65,12 +71,93 @@ export function resolveThemeArtwork(
       isBeeralu: false,
       isPeony: false,
       isMandala: false,
+      isAirforce: false,
       showFlankingLamps: false,
       preserveEditorialHero: true,
     };
   }
 
-  // Muhurtham Sacred Temple Scroll
+  // 2. Explicit Dark Velvet / Silk / Air Force Ceremony suites FIRST so palette.mode contrast never clashes
+  if (themeId === 'airforce-sabre' || motif === 'airforce-brass' || layout === 'airforce-mess') {
+    return {
+      cardTextureUrl: THEME_CARD_TEXTURES.airforceNavy,
+      heroTextureUrl: THEME_CARD_TEXTURES.airforceNavy,
+      scheduleTextureUrl: THEME_CARD_TEXTURES.airforceNavy,
+      envelopeSurfaceUrl: THEME_CARD_TEXTURES.airforceNavy,
+      waxSealUrl: WAX_SEAL_URLS.airforce,
+      crestUrl: THEME_CARD_TEXTURES.airforceWingsCrest,
+      isDarkSurface: true,
+      isMuhurtham: false,
+      isBeeralu: false,
+      isPeony: false,
+      isMandala: false,
+      isAirforce: true,
+      showFlankingLamps: false,
+      preserveEditorialHero: false,
+    };
+  }
+
+  if (themeId === 'emerald-peacock' || motif === 'emerald-royal') {
+    return {
+      cardTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
+      heroTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
+      scheduleTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
+      envelopeSurfaceUrl: THEME_CARD_TEXTURES.emeraldSilk,
+      waxSealUrl: WAX_SEAL_URLS.emerald,
+      isDarkSurface: true,
+      isMuhurtham: false,
+      isBeeralu: false,
+      isPeony: false,
+      isMandala: false,
+      isAirforce: false,
+      showFlankingLamps: false,
+      preserveEditorialHero: false,
+    };
+  }
+
+  if (themeId === 'royal-burgundy') {
+    return {
+      cardTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
+      heroTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
+      scheduleTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
+      envelopeSurfaceUrl: THEME_CARD_TEXTURES.burgundyVelvet,
+      waxSealUrl: WAX_SEAL_URLS.crimson,
+      isDarkSurface: true,
+      isMuhurtham: false,
+      isBeeralu: false,
+      isPeony: false,
+      isMandala: false,
+      isAirforce: false,
+      showFlankingLamps: false,
+      preserveEditorialHero: false,
+    };
+  }
+
+  if (
+    themeId === 'midnight-noir' ||
+    themeId === 'midnight-sapphire' ||
+    themeId === 'champagne-soiree' ||
+    palette.mode === 'dark'
+  ) {
+    return {
+      cardTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
+      heroTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
+      scheduleTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
+      envelopeSurfaceUrl: THEME_CARD_TEXTURES.midnightVelvet,
+      waxSealUrl:
+        themeId === 'midnight-sapphire' ? WAX_SEAL_URLS.airforce : WAX_SEAL_URLS.obsidian,
+      isDarkSurface: true,
+      isMuhurtham: false,
+      isBeeralu: false,
+      isPeony: false,
+      isMandala: false,
+      isAirforce: false,
+      showFlankingLamps: false,
+      preserveEditorialHero: false,
+    };
+  }
+
+  // 3. Light Heritage & Floral Suites
   if (themeId === 'muhurtham' || motif === 'muhurtham-temple' || layout === 'heritage-mural') {
     return {
       cardTextureUrl: PAPER_LINEN_URL,
@@ -83,12 +170,12 @@ export function resolveThemeArtwork(
       isBeeralu: false,
       isPeony: false,
       isMandala: false,
+      isAirforce: false,
       showFlankingLamps: true,
       preserveEditorialHero: false,
     };
   }
 
-  // Southern Beeralu Bobbin Lace Letterpress
   if (themeId === 'beeralu-frame' || motif === 'beeralu-lace' || layout === 'beeralu-letterpress') {
     return {
       cardTextureUrl: PAPER_LINEN_URL,
@@ -101,12 +188,12 @@ export function resolveThemeArtwork(
       isBeeralu: true,
       isPeony: false,
       isMandala: false,
+      isAirforce: false,
       showFlankingLamps: false,
       preserveEditorialHero: false,
     };
   }
 
-  // Golden Peony & Soft Light Botanical Suites
   if (
     themeId === 'golden-peony' ||
     themeId === 'terracotta-ivory' ||
@@ -126,12 +213,12 @@ export function resolveThemeArtwork(
       isBeeralu: false,
       isPeony: true,
       isMandala: false,
+      isAirforce: false,
       showFlankingLamps: false,
       preserveEditorialHero: false,
     };
   }
 
-  // Sacred Lotus Mandala / Kandyan Mural Temple Foil
   if (
     themeId === 'lotus-mandala' ||
     themeId === 'kandyan-mural' ||
@@ -150,71 +237,13 @@ export function resolveThemeArtwork(
       isBeeralu: false,
       isPeony: false,
       isMandala: true,
+      isAirforce: false,
       showFlankingLamps: false,
       preserveEditorialHero: false,
     };
   }
 
-  // Royal Emerald Kanchipuram Silk
-  if (themeId === 'emerald-peacock' || motif === 'emerald-royal') {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      heroTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.emeraldSilk,
-      waxSealUrl: WAX_SEAL_URLS.emerald,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  // Royal Burgundy Velvet & Florentine Gold (dark-mode velvet suite)
-  if (themeId === 'royal-burgundy') {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      heroTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.burgundyVelvet,
-      waxSealUrl: WAX_SEAL_URLS.crimson,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  // Dark Obsidian / Sapphire / Noir Velvet
-  if (
-    themeId === 'midnight-noir' ||
-    themeId === 'midnight-sapphire' ||
-    themeId === 'champagne-soiree' ||
-    palette.mode === 'dark'
-  ) {
-    return {
-      cardTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      heroTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      scheduleTextureUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      envelopeSurfaceUrl: THEME_CARD_TEXTURES.midnightVelvet,
-      waxSealUrl: WAX_SEAL_URLS.obsidian,
-      isDarkSurface: true,
-      isMuhurtham: false,
-      isBeeralu: false,
-      isPeony: false,
-      isMandala: false,
-      showFlankingLamps: false,
-      preserveEditorialHero: false,
-    };
-  }
-
-  // Classic Editorial / Ivory Gold / Sage / Mint / Monochrome Linen
+  // Classic Editorial / Ivory Gold / Sage / Monochrome Linen
   return {
     cardTextureUrl: PAPER_LINEN_URL,
     heroTextureUrl: null,
@@ -226,6 +255,7 @@ export function resolveThemeArtwork(
     isBeeralu: false,
     isPeony: false,
     isMandala: false,
+    isAirforce: false,
     showFlankingLamps: false,
     preserveEditorialHero: true,
   };

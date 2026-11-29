@@ -7,6 +7,7 @@ export type ThemeId =
   | 'golden-peony'
   | 'beeralu-frame'
   | 'muhurtham'
+  | 'airforce-sabre'
   | 'royal-burgundy'
   | 'terracotta-ivory'
   | 'plum-orchid'
@@ -28,6 +29,7 @@ export type DesignMotif =
   | 'beeralu-lace'
   | 'muhurtham-temple'
   | 'emerald-royal'
+  | 'airforce-brass'
   | 'minimalist-modern'
   | 'classic-editorial';
 
@@ -36,6 +38,7 @@ export type LayoutVariant =
   | 'lotus-mandala'
   | 'heritage-mural'
   | 'beeralu-letterpress'
+  | 'airforce-mess'
   | 'velvet-curtain'
   | 'cathedral-arch'
   | 'royal-split';

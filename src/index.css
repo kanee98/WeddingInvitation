@@ -45,6 +45,14 @@
 .paper-grain {
   background-image:
     radial-gradient(rgba(128, 106, 78, 0.045) 0.75px, transparent 0.75px),
+    radial-gradient(rgba(128, 106, 78, 0.03) 0.75px, transparent 0.75px);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+
+[data-theme-mode='light'] .paper-grain {
+  background-image:
+    radial-gradient(rgba(128, 106, 78, 0.045) 0.75px, transparent 0.75px),
     url('/images/envelopes/paper-linen.png');
   background-size: 20px 20px, 320px 320px;
   background-position: 0 0, 0 0;

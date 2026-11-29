@@ -673,6 +673,7 @@ export function CustomizerDrawer({
                           <option value="lotus-mandala">Lotus Mandala Cameo</option>
                           <option value="heritage-mural">Muhurtham Temple Arch</option>
                           <option value="beeralu-letterpress">Beeralu Lace Calendar</option>
+                          <option value="airforce-mess">Air Force Ceremonial Mess</option>
                           <option value="velvet-curtain">Crimson Velvet Stage</option>
                           <option value="cathedral-arch">Cathedral Arch Split</option>
                           <option value="royal-split">Royal Sculpted Split</option>
