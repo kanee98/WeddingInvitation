@@ -31,6 +31,30 @@ export type DesignMotif =
   | 'minimalist-modern'
   | 'classic-editorial';
 
+export type LayoutVariant =
+  | 'classic-editorial'
+  | 'lotus-mandala'
+  | 'heritage-mural'
+  | 'beeralu-letterpress'
+  | 'velvet-curtain'
+  | 'cathedral-arch'
+  | 'royal-split';
+
+export type IntroStyle =
+  | 'envelope'
+  | 'velvet-curtain'
+  | 'monogram-gate'
+  | 'scroll-herald';
+
+export interface ClientPermissions {
+  packageName: string;
+  showRsvpStats: boolean;
+  showOpenTracking: boolean;
+  allowCsvExport: boolean;
+  allowGuestLinkGenerator: boolean;
+  allowQuickContentEdits: boolean;
+}
+
 export type ScheduleIcon =
   | 'ceremony'
   | 'cocktail'
@@ -47,6 +71,9 @@ export interface ThemePalette {
   description: string;
   category?: 'cultural' | 'editorial' | 'gala';
   motif?: DesignMotif;
+  layoutVariant?: LayoutVariant;
+  introStyle?: IntroStyle;
+  cardShape?: 'arch' | 'pill' | 'sharp' | 'classic';
   sourceLabel?: string;
   mode: 'light' | 'dark';
   swatches: [string, string, string];
@@ -132,6 +159,9 @@ export interface RsvpSubmission {
 export interface EventConfig {
   eventType: EventType;
   themeId: ThemeId;
+  layoutVariant?: LayoutVariant;
+  introStyle?: IntroStyle;
+  clientPermissions?: ClientPermissions;
   meta: {
     pageTitle: string;
     description: string;

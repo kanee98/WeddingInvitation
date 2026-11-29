@@ -1,21 +1,26 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   BarChart3,
   Check,
   Copy,
+  Edit3,
   ExternalLink,
   Link2,
   Lock,
   LogOut,
   MessageCircle,
+  Save,
   Sparkles,
   Users,
 } from 'lucide-react';
+import { THEME_PALETTES } from '../config/presets';
 import {
   buildInvitationLiveUrl,
   loginToClientPortal,
   normalizeEventSlug,
+  saveClientQuickDetails,
+  type ClientEditableSnapshot,
   type ClientPortalSession,
 } from '../utils/supabaseClient';
 import { openWhatsappUrl } from '../utils/whatsappRsvp';
@@ -53,13 +58,90 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
     loadClientSession(initialSlug)
   );
 
-  const [activeTab, setActiveTab] = useState<'analytics' | 'links'>('analytics');
   const [singleGuestName, setSingleGuestName] = useState('');
   const [inviteMessageTemplate, setInviteMessageTemplate] = useState(
     'Warm greetings! We joyfully invite {guest} to celebrate our special day. Open your personal invitation here: {url}'
   );
   const [bulkGuestText, setBulkGuestText] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const [editForm, setEditForm] = useState<ClientEditableSnapshot>({
+    deadline: '',
+    whatsappNumber: '',
+    whatsappHostLabel: '',
+    secondaryWhatsappNumber: '',
+    secondaryWhatsappLabel: '',
+    parkingNote: '',
+    accommodationNote: '',
+    quote: '',
+  });
+  const [savingEdits, setSavingEdits] = useState(false);
+  const [editStatus, setEditStatus] = useState('');
+  const [editError, setEditError] = useState('');
+
+  // Dynamic feature tabs strictly derived from Super Admin permissions
+  const enabledTabs = useMemo(() => {
+    const perms = session?.permissions;
+    const tabs: Array<{ id: 'analytics' | 'links' | 'details'; label: string; icon: typeof BarChart3 }> = [];
+    if (!perms || perms.showRsvpStats || perms.showOpenTracking) {
+      tabs.push({
+        id: 'analytics',
+        label:
+          perms?.showRsvpStats && perms?.showOpenTracking
+            ? 'RSVPs & Opens'
+            : perms?.showOpenTracking
+              ? 'Open Tracker'
+              : 'Live RSVPs',
+        icon: BarChart3,
+      });
+    }
+    if (!perms || perms.allowGuestLinkGenerator) {
+      tabs.push({ id: 'links', label: 'Guest Links', icon: Link2 });
+    }
+    if (perms?.allowQuickContentEdits) {
+      tabs.push({ id: 'details', label: 'Event Details', icon: Edit3 });
+    }
+    return tabs;
+  }, [session?.permissions]);
+
+  const [activeTab, setActiveTab] = useState<'analytics' | 'links' | 'details'>('analytics');
+
+  useEffect(() => {
+    if (enabledTabs.length > 0 && !enabledTabs.some((t) => t.id === activeTab)) {
+      setActiveTab(enabledTabs[0].id);
+    }
+  }, [enabledTabs, activeTab]);
+
+  // Apply the client's exact wedding design theme & fonts to their portal
+  useEffect(() => {
+    if (!session?.themeId) return;
+    const palette = THEME_PALETTES[session.themeId];
+    if (!palette) return;
+    const root = document.documentElement;
+    Object.entries(palette.vars).forEach(([key, value]) => {
+      root.style.setProperty(key, value);
+    });
+    root.style.setProperty(
+      '--font-serif',
+      palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif"
+    );
+    root.style.setProperty(
+      '--font-script',
+      palette.fonts?.script ?? "'Great Vibes', cursive"
+    );
+    root.style.setProperty(
+      '--font-sans',
+      palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif"
+    );
+    root.dataset.designMotif = palette.motif ?? 'classic-editorial';
+    root.dataset.cardShape = palette.cardShape ?? 'classic';
+  }, [session?.themeId]);
+
+  useEffect(() => {
+    if (session?.editableSnapshot) {
+      setEditForm(session.editableSnapshot);
+    }
+  }, [session]);
 
   const markCopied = (id: string) => {
     setCopiedId(id);
@@ -77,6 +159,7 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
     try {
       const nextSession = await loginToClientPortal(slugInput, pinInput);
       setSession(nextSession);
+      setEditForm(nextSession.editableSnapshot);
       try {
         window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
       } catch {
@@ -96,6 +179,32 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
       // Ignore
+    }
+  };
+
+  const handleSaveDetails = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+    setSavingEdits(true);
+    setEditStatus('');
+    setEditError('');
+    try {
+      await saveClientQuickDetails(session.slug, session.passcode, editForm);
+      const nextSession: ClientPortalSession = {
+        ...session,
+        editableSnapshot: editForm,
+      };
+      setSession(nextSession);
+      try {
+        window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
+      } catch {
+        // Ignore
+      }
+      setEditStatus('Saved! Your live invitation now displays these updated details.');
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Could not save details.');
+    } finally {
+      setSavingEdits(false);
     }
   };
 
@@ -142,7 +251,7 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
             </h1>
             <BotanicalDivider className="my-4" />
             <p className="text-xs leading-relaxed text-[var(--color-muted)]">
-              Sign in with your Event Code &amp; Access PIN to track live RSVPs, view guest open alerts, and generate personalized invite links.
+              Sign in with your Event Code &amp; Access PIN to open your tailored wedding control center.
             </p>
           </div>
 
@@ -206,26 +315,36 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
 
   const liveUrl = buildInvitationLiveUrl(session.slug);
   const singleUrl = buildPersonalizedUrl(singleGuestName);
+  const clientTheme = THEME_PALETTES[session.themeId] ?? THEME_PALETTES['ivory-gold'];
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] paper-grain pb-16">
-      {/* Top Bar */}
+    <div className="min-h-screen bg-[var(--color-bg)] paper-grain pb-16 text-[var(--color-ink)]">
+      {/* Dynamic Branded Client Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              <h1 className="font-serif-display text-xl sm:text-2xl font-medium text-[var(--color-ink)] truncate">
-                {session.title}
-              </h1>
-              <span className="hidden sm:inline-block rounded-full bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                Client Portal
-              </span>
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {session.heroImage && (
+              <img
+                src={session.heroImage}
+                alt={session.title}
+                className="h-10 w-10 rounded-full object-cover border border-[var(--color-accent)]/50 shrink-0"
+              />
+            )}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-serif-display text-xl sm:text-2xl font-medium text-[var(--color-ink)] truncate">
+                  {session.title}
+                </h1>
+                <span className="rounded-full bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
+                  {session.permissions.packageName || 'Client Portal'}
+                </span>
+              </div>
+              <p className="text-[11px] text-[var(--color-muted)] truncate">
+                {clientTheme.name}
+                {session.displayDate ? ` • ${session.displayDate}` : ''}
+                {session.locationShort ? ` • ${session.locationShort}` : ''}
+              </p>
             </div>
-            <p className="text-[11px] text-[var(--color-muted)] truncate">
-              Event Code: <code>{session.slug}</code>
-              {session.displayDate ? ` • ${session.displayDate}` : ''}
-            </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -251,47 +370,59 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
       </header>
 
       <main className="mx-auto max-w-4xl px-4 sm:px-6 pt-6 space-y-6">
-        {/* Portal Navigation Tabs */}
-        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 max-w-md mx-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('analytics')}
-            className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-              activeTab === 'analytics'
-                ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
-                : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-            }`}
+        {/* Adaptive Tabs — ONLY shows tools enabled for this client */}
+        {enabledTabs.length > 1 && (
+          <div
+            className="grid gap-1.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 mx-auto"
+            style={{
+              gridTemplateColumns: `repeat(${enabledTabs.length}, minmax(0, 1fr))`,
+              maxWidth: enabledTabs.length === 2 ? '28rem' : '38rem',
+            }}
           >
-            <BarChart3 className="h-3.5 w-3.5" /> RSVPs &amp; Opens
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('links')}
-            className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-              activeTab === 'links'
-                ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
-                : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-            }`}
-          >
-            <Link2 className="h-3.5 w-3.5" /> Guest Links
-          </button>
-        </div>
-
-        {activeTab === 'analytics' && (
-          <div className="stationery-card rounded-3xl p-5 sm:p-7">
-            <LiveDashboardTab
-              eventSlug={session.slug}
-              passcode={session.passcode}
-              remoteState={{ status: 'live', hasLocalDraft: false }}
-              mode="client"
-              hideUnlockControls
-            />
+            {enabledTabs.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-2 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
+                      : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.label}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 
-        {activeTab === 'links' && (
+        {enabledTabs.length === 0 && (
+          <div className="stationery-card rounded-3xl p-8 text-center text-sm text-[var(--color-muted)]">
+            No dashboard tools are currently enabled on this account. Contact your designer for access.
+          </div>
+        )}
+
+        {activeTab === 'analytics' &&
+          (session.permissions.showRsvpStats || session.permissions.showOpenTracking) && (
+            <div className="stationery-card rounded-3xl p-5 sm:p-7">
+              <LiveDashboardTab
+                eventSlug={session.slug}
+                passcode={session.passcode}
+                remoteState={{ status: 'live', hasLocalDraft: false }}
+                mode="client"
+                hideUnlockControls
+                permissions={session.permissions}
+              />
+            </div>
+          )}
+
+        {activeTab === 'links' && session.permissions.allowGuestLinkGenerator && (
           <div className="space-y-6">
-            {/* Single Personalized Guest URL Builder */}
             <div className="stationery-card rounded-3xl p-5 sm:p-7 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -299,7 +430,7 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
                     1. Create Personalized Guest Invitation Link
                   </h2>
                   <p className="mt-1 text-xs text-[var(--color-muted)]">
-                    Addresses the envelope seal &amp; hero greeting personally to that guest/family AND lets you track when they open it in your Open Tracker.
+                    Addresses your invitation envelope personally to that guest or family.
                   </p>
                 </div>
                 <Sparkles className="h-5 w-5 text-[var(--color-accent)] shrink-0" />
@@ -369,7 +500,6 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
               </div>
             </div>
 
-            {/* Bulk Guest List Link Generator */}
             <div className="stationery-card rounded-3xl p-5 sm:p-7 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -377,7 +507,7 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
                     2. Batch Guest List Generator (Up to 150 Guests)
                   </h2>
                   <p className="mt-1 text-xs text-[var(--color-muted)]">
-                    Paste your guest names below (one name per line) to instantly create individual tracked links &amp; 1-tap WhatsApp sends.
+                    Paste guest names (one per line) to generate personalized links &amp; WhatsApp buttons at once.
                   </p>
                 </div>
                 <Users className="h-5 w-5 text-[var(--color-accent)] shrink-0" />
@@ -472,6 +602,133 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
               )}
             </div>
           </div>
+        )}
+
+        {activeTab === 'details' && session.permissions.allowQuickContentEdits && (
+          <form
+            onSubmit={handleSaveDetails}
+            className="stationery-card rounded-3xl p-5 sm:p-7 space-y-5"
+          >
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-ink)]">
+                Update Invitation Notes &amp; RSVP Contacts
+              </h2>
+              <p className="mt-1 text-xs text-[var(--color-muted)]">
+                Safe details you can update anytime without altering your custom layout design.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                  RSVP Reply Deadline
+                </label>
+                <input
+                  type="text"
+                  value={editForm.deadline}
+                  onChange={(e) => setEditForm((f) => ({ ...f, deadline: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                  Primary WhatsApp Number
+                </label>
+                <input
+                  type="tel"
+                  value={editForm.whatsappNumber}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, whatsappNumber: e.target.value }))
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                  Primary Side Label
+                </label>
+                <input
+                  type="text"
+                  value={editForm.whatsappHostLabel}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, whatsappHostLabel: e.target.value }))
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                  2nd WhatsApp Number (Optional)
+                </label>
+                <input
+                  type="tel"
+                  value={editForm.secondaryWhatsappNumber}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, secondaryWhatsappNumber: e.target.value }))
+                  }
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                Venue Parking &amp; Arrival Note
+              </label>
+              <textarea
+                rows={2}
+                value={editForm.parkingNote}
+                onChange={(e) => setEditForm((f) => ({ ...f, parkingNote: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                Guest Accommodation Note
+              </label>
+              <textarea
+                rows={2}
+                value={editForm.accommodationNote}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, accommodationNote: e.target.value }))
+                }
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)] mb-1">
+                Welcome Quote / Blessing Line
+              </label>
+              <textarea
+                rows={2}
+                value={editForm.quote}
+                onChange={(e) => setEditForm((f) => ({ ...f, quote: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+
+            {editStatus && (
+              <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800">
+                {editStatus}
+              </p>
+            )}
+            {editError && (
+              <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+                {editError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={savingEdits}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-7 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white disabled:opacity-60 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {savingEdits ? 'Saving Live...' : 'Save Live Changes'}
+            </button>
+          </form>
         )}
       </main>
     </div>

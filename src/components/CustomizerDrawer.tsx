@@ -31,6 +31,8 @@ import { DESIGN_TEMPLATE_STARTERS } from '../config/designTemplates';
 import type {
   EventConfig,
   EventType,
+  IntroStyle,
+  LayoutVariant,
   ScheduleIcon,
   ThemeId,
 } from '../types/event';
@@ -45,7 +47,10 @@ import {
   openWhatsappUrl,
 } from '../utils/whatsappRsvp';
 import { ambientAudio, isWebpageAudioUrl } from '../utils/ambientAudio';
-import type { CloudRemoteState } from '../hooks/useEventConfig';
+import {
+  DEFAULT_CLIENT_PERMISSIONS,
+  type CloudRemoteState,
+} from '../hooks/useEventConfig';
 import {
   SUPABASE_SETUP_SQL,
   buildClientPortalUrl,
@@ -78,6 +83,7 @@ interface CustomizerDrawerProps {
   onSwitchPreset: (type: EventType) => void;
   onSetTheme: (themeId: ThemeId) => void;
   onReset: () => void;
+  embedded?: boolean;
 }
 
 type TabId =
@@ -121,6 +127,7 @@ export function CustomizerDrawer({
   onSwitchPreset,
   onSetTheme,
   onReset,
+  embedded = false,
 }: CustomizerDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabId>('style');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -379,57 +386,45 @@ export function CustomizerDrawer({
     { id: 'publish', label: 'Share', icon: Share2 },
   ];
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            key="customizer-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs"
-          />
-
-          <motion.aside
-            key="customizer-panel"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-lg bg-[var(--color-surface)] border-l border-[var(--color-border)] shadow-2xl flex flex-col"
-            aria-label="Private Invitation Studio"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--color-border)]">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
-                  <Sliders className="h-4 w-4" />
+  const panelContent = (
+    <div
+      className={
+        embedded
+          ? 'h-full w-full flex flex-col bg-[var(--color-surface)]'
+          : 'fixed right-0 top-0 bottom-0 z-50 w-full max-w-lg bg-[var(--color-surface)] border-l border-[var(--color-border)] shadow-2xl flex flex-col'
+      }
+      aria-label="Super Admin Invitation Studio"
+    >
+      {!embedded && (
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--color-border)]">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+              <Sliders className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-[var(--color-ink)]">
+                  Super Admin Studio
+                </h2>
+                <span className="rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
+                  Designer Mode
                 </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-[var(--color-ink)]">
-                      Super Admin Studio
-                    </h2>
-                    <span className="rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                      Designer Mode
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[var(--color-muted)]">
-                    Customize for Wedding or Birthday & configure WhatsApp RSVP
-                  </p>
-                </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Minimize studio panel"
-                className="rounded-full p-2 text-[var(--color-muted)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-ink)] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <p className="text-[11px] text-[var(--color-muted)]">
+                Customize for Wedding or Birthday &amp; configure WhatsApp RSVP
+              </p>
             </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Minimize studio panel"
+            className="rounded-full p-2 text-[var(--color-muted)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-ink)] cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
             {/* 8-Tab Bar */}
             <div className="grid grid-cols-8 border-b border-[var(--color-border)] bg-[var(--color-surface-alt)]/50 px-1 pt-1.5">
@@ -603,6 +598,57 @@ export function CustomizerDrawer({
                         </button>
                       </div>
                     )}
+                  </div>
+
+                  {/* Layout & Opening Animation Override */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className={labelCls}>Hero Layout Architecture</label>
+                      <select
+                        value={
+                          config.layoutVariant ??
+                          THEME_PALETTES[config.themeId]?.layoutVariant ??
+                          'classic-editorial'
+                        }
+                        onChange={(e) =>
+                          onUpdateConfig((prev) => ({
+                            ...prev,
+                            layoutVariant: e.target.value as LayoutVariant,
+                          }))
+                        }
+                        className={inputCls}
+                      >
+                        <option value="classic-editorial">Full-Bleed Parallax</option>
+                        <option value="lotus-mandala">Lotus Mandala Cameo</option>
+                        <option value="heritage-mural">Temple / Mural Arch</option>
+                        <option value="beeralu-letterpress">Beeralu Calendar Card</option>
+                        <option value="velvet-curtain">Velvet Monogram Stage</option>
+                        <option value="cathedral-arch">Cathedral Arch Split</option>
+                        <option value="royal-split">Royal Sculpted Split</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelCls}>Opening Reveal Style</label>
+                      <select
+                        value={
+                          config.introStyle ??
+                          THEME_PALETTES[config.themeId]?.introStyle ??
+                          'envelope'
+                        }
+                        onChange={(e) =>
+                          onUpdateConfig((prev) => ({
+                            ...prev,
+                            introStyle: e.target.value as IntroStyle,
+                          }))
+                        }
+                        className={inputCls}
+                      >
+                        <option value="envelope">3D Wax-Seal Envelope</option>
+                        <option value="velvet-curtain">Parting Velvet Curtains</option>
+                        <option value="monogram-gate">Architectural Monogram Gate</option>
+                        <option value="scroll-herald">Sacred Parchment Scroll</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div>
@@ -2306,8 +2352,74 @@ export function CustomizerDrawer({
                         >
                           Client Portal (#/client)
                         </a>{' '}
-                        and track RSVPs &amp; create guest links without editing your design.
+                        and access ONLY the tools enabled below:
                       </p>
+
+                      {/* Dynamic Client Portal Permissions */}
+                      <div className="pt-2 border-t border-[var(--color-border)]/70 space-y-2">
+                        <div>
+                          <label className={labelCls}>Client Package Badge</label>
+                          <input
+                            type="text"
+                            value={
+                              config.clientPermissions?.packageName ??
+                              DEFAULT_CLIENT_PERMISSIONS.packageName
+                            }
+                            onChange={(e) =>
+                              onUpdateConfig((prev) => ({
+                                ...prev,
+                                clientPermissions: {
+                                  ...DEFAULT_CLIENT_PERMISSIONS,
+                                  ...prev.clientPermissions,
+                                  packageName: e.target.value,
+                                },
+                              }))
+                            }
+                            placeholder="e.g. Royal Bespoke Suite"
+                            className={inputCls}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              ['showRsvpStats', 'View Live RSVPs & Meals'],
+                              ['showOpenTracking', 'View Open & Link Tracking'],
+                              ['allowCsvExport', 'Download Guest CSV'],
+                              ['allowGuestLinkGenerator', 'Personalized Guest Links'],
+                              ['allowQuickContentEdits', 'Edit Safe Event Details'],
+                            ] as const
+                          ).map(([permKey, permLabel]) => {
+                            const perms = {
+                              ...DEFAULT_CLIENT_PERMISSIONS,
+                              ...config.clientPermissions,
+                            };
+                            return (
+                              <label
+                                key={permKey}
+                                className="flex items-center justify-between rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[11px] cursor-pointer"
+                              >
+                                <span className="text-[var(--color-ink)]">{permLabel}</span>
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(perms[permKey])}
+                                  onChange={(e) =>
+                                    onUpdateConfig((prev) => ({
+                                      ...prev,
+                                      clientPermissions: {
+                                        ...DEFAULT_CLIENT_PERMISSIONS,
+                                        ...prev.clientPermissions,
+                                        [permKey]: e.target.checked,
+                                      },
+                                    }))
+                                  }
+                                  className="accent-[var(--color-accent)]"
+                                />
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
 
                     <button
@@ -2629,14 +2741,45 @@ export function CustomizerDrawer({
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Preset
               </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-full bg-[var(--color-ink)] px-5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
-              >
-                Inspect Canvas
-              </button>
+              {!embedded && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-full bg-[var(--color-ink)] px-5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
+                >
+                  Inspect Canvas
+                </button>
+              )}
             </div>
+    </div>
+  );
+
+  if (embedded) {
+    return panelContent;
+  }
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            key="customizer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs"
+          />
+
+          <motion.aside
+            key="customizer-panel"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
+            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-lg"
+          >
+            {panelContent}
           </motion.aside>
         </>
       )}

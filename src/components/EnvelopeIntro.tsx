@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Sparkles, Volume2, VolumeX } from 'lucide-react';
 import floralCorner from '../assets/botanical-roses-corner.svg';
-import type { EventConfig } from '../types/event';
+import { THEME_PALETTES } from '../config/presets';
+import type { EventConfig, IntroStyle } from '../types/event';
 import { EnvelopePetalBurst } from './FlowerPetals';
 import { BotanicalDivider, HeroBackdropMotif } from './Ornament';
 
@@ -33,21 +34,45 @@ export function EnvelopeIntro({
   const [enableSound, setEnableSound] = useState(true);
 
   const recipient = guestName || config.envelope.recipientDefault;
+  const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
+  const introStyle: IntroStyle = config.introStyle ?? palette.introStyle ?? 'envelope';
 
   const handleTriggerOpen = () => {
     if (stage !== 'idle') return;
     setStage('flap');
-    // Immediately trigger petal shower across the whole screen on envelope click
     onStartOpening?.();
+
+    const riseDelay = introStyle === 'envelope' ? 480 : 120;
+    const finishDelay = introStyle === 'envelope' ? 1650 : 1100;
 
     window.setTimeout(() => {
       setStage('rising');
-    }, 480);
+    }, riseDelay);
     window.setTimeout(() => {
       onOpen(enableSound && config.music.enabled);
-      window.setTimeout(() => setStage('idle'), 600);
-    }, 1650);
+      window.setTimeout(() => setStage('idle'), 500);
+    }, finishDelay);
   };
+
+  const soundToggleButton = config.music.enabled ? (
+    <button
+      type="button"
+      onClick={() => setEnableSound((s) => !s)}
+      className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 backdrop-blur-sm px-4 py-1.5 text-[11px] tracking-[0.16em] uppercase text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+    >
+      {enableSound ? (
+        <>
+          <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+          Music With Reveal
+        </>
+      ) : (
+        <>
+          <VolumeX className="h-3.5 w-3.5" />
+          Silent Reveal
+        </>
+      )}
+    </button>
+  ) : null;
 
   return (
     <AnimatePresence>
@@ -57,59 +82,51 @@ export function EnvelopeIntro({
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            scale: 1.04,
-            filter: 'blur(6px)',
-            transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
+            scale: 1.03,
+            filter: 'blur(5px)',
+            transition: { duration: 0.85, ease: [0.22, 1, 0.36, 1] },
           }}
           className="fixed inset-0 z-40 flex items-center justify-center bg-[var(--color-bg)] paper-grain p-4 sm:p-6 overflow-hidden select-none"
           role="dialog"
           aria-modal="true"
-          aria-label="Personal Invitation Envelope"
+          aria-label="Personal Invitation Opening"
         >
-          {/* Warm ambient spotlight */}
+          {/* Ambient background accents */}
           <div
             className="pointer-events-none absolute inset-0 opacity-80"
             style={{
               background:
-                'radial-gradient(circle at 50% 48%, var(--color-accent-soft) 0%, transparent 65%)',
+                'radial-gradient(circle at 50% 48%, var(--color-accent-soft) 0%, transparent 68%)',
             }}
           />
 
-          {/* Ghosted Botanical Watermark Accents (Top-Left & Bottom-Right) */}
-          <img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-12 -left-12 w-56 sm:w-80 opacity-[0.12] -rotate-12 grayscale-[30%]"
-          />
-          <img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-14 -right-14 w-60 sm:w-80 opacity-[0.12] rotate-165 grayscale-[30%]"
-          />
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+            <HeroBackdropMotif className="w-[420px] h-[420px] sm:w-[620px] sm:h-[620px] text-[var(--color-accent)]/16" />
+          </div>
 
-          {/* Terracotta & Cream Garden Rose Corner Bouquets (Top-Right & Bottom-Left) */}
-          <motion.img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
-            transition={{ duration: 0.9 }}
-            className="pointer-events-none absolute -top-6 -right-6 sm:-top-4 sm:-right-4 w-44 sm:w-64 md:w-76 rotate-180 select-none"
-          />
-          <motion.img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
-            transition={{ duration: 0.9 }}
-            className="pointer-events-none absolute -bottom-6 -left-6 sm:-bottom-4 sm:-left-4 w-44 sm:w-64 md:w-76 select-none"
-          />
+          {introStyle !== 'monogram-gate' && (
+            <>
+              <motion.img
+                src={floralCorner}
+                alt=""
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: stage !== 'idle' ? 0.3 : 0.88, scale: 1 }}
+                transition={{ duration: 0.9 }}
+                className="pointer-events-none absolute -top-6 -right-6 sm:-top-4 sm:-right-4 w-40 sm:w-64 rotate-180 select-none"
+              />
+              <motion.img
+                src={floralCorner}
+                alt=""
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: stage !== 'idle' ? 0.3 : 0.88, scale: 1 }}
+                transition={{ duration: 0.9 }}
+                className="pointer-events-none absolute -bottom-6 -left-6 sm:-bottom-4 sm:-left-4 w-40 sm:w-64 select-none"
+              />
+            </>
+          )}
 
-          {/* Subtle floating light motes */}
           {DUST_MOTES.map((mote, idx) => (
             <span
               key={idx}
@@ -124,316 +141,342 @@ export function EnvelopeIntro({
             />
           ))}
 
-          {/* Outer Stationery Frame */}
-          <div className="pointer-events-none absolute inset-4 sm:inset-7 border border-[var(--color-border)] rounded-sm" />
-
-          {/* Subtle Mandala / Lace Halo Behind Envelope */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-            <HeroBackdropMotif className="w-[420px] h-[420px] sm:w-[620px] sm:h-[620px] text-[var(--color-accent)]/15" />
-          </div>
-
-          <div className="relative z-10 w-full max-w-xl flex flex-col items-center">
-            {/* Personal Calligraphy Addressee */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{
-                opacity: stage !== 'idle' ? 0 : 1,
-                y: stage !== 'idle' ? -12 : 0,
-              }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-7 text-center"
-            >
-              <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-muted)]">
-                Exclusively Prepared For
-              </p>
-              <p className="mt-1.5 font-serif-display italic text-2xl sm:text-3xl text-[var(--color-ink)]">
-                {recipient}
-              </p>
-            </motion.div>
-
-            {/* 3D Perspective Envelope Stage + Sacred Halo Effect */}
-            <div className="relative w-full max-w-[490px]" style={{ perspective: '1400px' }}>
-              {/* Ambient Rotating Filigree Golden Halo Behind the Envelope */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[125%] aspect-square flex items-center justify-center -z-10"
-              >
-                {/* Soft golden glow */}
-                <div
-                  className="absolute inset-[14%] rounded-full animate-halo-pulse blur-2xl"
-                  style={{
-                    background:
-                      'radial-gradient(circle, color-mix(in srgb, var(--color-accent) 34%, transparent) 0%, transparent 70%)',
-                  }}
-                />
-                {/* Slowly rotating sacred filigree halo ring */}
-                <svg
-                  viewBox="0 0 400 400"
-                  fill="none"
-                  className="w-full h-full text-[var(--color-accent)]/35 animate-halo-spin"
-                >
-                  <circle
-                    cx="200"
-                    cy="200"
-                    r="186"
-                    stroke="currentColor"
-                    strokeWidth="0.9"
-                    strokeDasharray="3 6"
-                  />
-                  <circle
-                    cx="200"
-                    cy="200"
-                    r="172"
-                    stroke="currentColor"
-                    strokeWidth="0.6"
-                    opacity="0.7"
-                  />
-                  {/* Cardinal lotus rays */}
-                  {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-                    <g key={deg} transform={`rotate(${deg} 200 200)`}>
-                      <path
-                        d="M200 8 L203 18 L200 23 L197 18 Z"
-                        fill="currentColor"
-                        opacity="0.75"
-                      />
-                    </g>
-                  ))}
-                </svg>
-              </div>
-
-              {/* Expanding Radiant Golden Halo Shockwaves on Envelope Click */}
-              <AnimatePresence>
-                {stage !== 'idle' && (
-                  <>
-                    <motion.div
-                      key="halo-burst-1"
-                      initial={{ scale: 0.35, opacity: 0.9 }}
-                      animate={{ scale: 2.15, opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 1.25, ease: [0.16, 1, 0.3, 1] }}
-                      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border-2 border-[var(--color-accent)]/70 z-40"
-                      style={{
-                        boxShadow: '0 0 55px 12px color-mix(in srgb, var(--color-accent) 40%, transparent)',
-                      }}
-                    />
-                    <motion.div
-                      key="halo-burst-2"
-                      initial={{ scale: 0.2, opacity: 0.75 }}
-                      animate={{ scale: 1.75, opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 1.05, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full z-40"
-                      style={{
-                        background:
-                          'radial-gradient(circle, rgba(255,244,210,0.65) 0%, color-mix(in srgb, var(--color-accent) 28%, transparent) 45%, transparent 72%)',
-                      }}
-                    />
-                  </>
-                )}
-              </AnimatePresence>
-
-              {/* Celebratory Flower Petals Bursting From Behind the Envelope on Click */}
-              <EnvelopePetalBurst
-                active={stage !== 'idle'}
-                eventType={config.eventType}
+          {/* ==================== VARIANT 1: VELVET CURTAIN UNVEIL ==================== */}
+          {introStyle === 'velvet-curtain' && (
+            <>
+              <motion.div
+                animate={{ x: stage !== 'idle' ? '-100%' : '0%' }}
+                transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed inset-y-0 left-0 w-1/2 bg-[var(--color-envelope)] border-r border-[var(--color-accent)]/35 shadow-2xl z-10"
+              />
+              <motion.div
+                animate={{ x: stage !== 'idle' ? '100%' : '0%' }}
+                transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed inset-y-0 right-0 w-1/2 bg-[var(--color-envelope)] border-l border-[var(--color-accent)]/35 shadow-2xl z-10"
               />
 
-              <motion.div
-                initial={{ opacity: 0, y: 24, rotateX: 4 }}
-                animate={{
-                  opacity: 1,
-                  y: stage === 'rising' ? 44 : 0,
-                  scale: stage === 'rising' ? 1.02 : 1,
-                  rotateX: 0,
-                }}
-                transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-                onClick={handleTriggerOpen}
-                className="relative w-full aspect-[16/11] rounded-xl shadow-[0_35px_90px_-20px_rgba(18,14,10,0.32)] border border-[var(--color-border)] envelope-emboss cursor-pointer"
-              >
-                {/* Envelope Back Interior Liner */}
-                <div
-                  className="absolute inset-0 rounded-xl opacity-55"
-                  style={{
-                    background:
-                      'radial-gradient(circle at 50% 25%, var(--color-accent-soft), transparent 75%)',
-                  }}
-                />
-
-                {/* Top 3D Hinged Flap */}
-                <motion.div
-                  initial={{ rotateX: 0 }}
-                  animate={{
-                    rotateX: stage !== 'idle' ? 176 : 0,
-                  }}
-                  transition={{ duration: 0.72, ease: [0.32, 0.72, 0, 1] }}
-                  style={{
-                    transformOrigin: 'top center',
-                    transformStyle: 'preserve-3d',
-                    zIndex: stage === 'rising' ? 5 : 30,
-                  }}
-                  className="pointer-events-none absolute inset-0"
-                >
-                  <div
-                    className="absolute inset-0 rounded-t-xl shadow-md envelope-flap-emboss"
-                    style={{
-                      clipPath: 'polygon(0 0, 100% 0, 50% 58%)',
-                    }}
-                  />
-                </motion.div>
-
-                {/* Pocket Mask: clips left, right & bottom while letting letter rise smoothly out the top */}
-                <div
-                  className="absolute inset-0 z-15"
-                  style={{
-                    clipPath: 'inset(-140% 0px 0px 0px round 0px 0px 12px 12px)',
-                  }}
-                >
-                  {/* Rising Letterpress Invitation Card */}
-                  <motion.div
-                    initial={false}
-                    animate={{
-                      y: stage === 'rising' ? '-50%' : '0%',
-                      scale: stage === 'rising' ? 1 : 0.96,
-                      opacity: stage === 'idle' ? 0 : 1,
-                    }}
-                    transition={{
-                      y: { duration: 0.95, ease: [0.22, 1, 0.36, 1] },
-                      scale: { duration: 0.95, ease: [0.22, 1, 0.36, 1] },
-                      opacity: { duration: 0.2 },
-                    }}
-                    style={{ position: 'absolute' }}
-                    className="stationery-card left-5 right-5 sm:left-7 sm:right-7 top-4 bottom-4 rounded-lg flex flex-col items-center justify-center px-6 text-center z-10 shadow-xl"
-                  >
-                    <span className="text-[9px] sm:text-[10px] tracking-[0.32em] uppercase text-[var(--color-accent)]">
-                      {config.envelope.headline}
-                    </span>
-                    <h1 className="mt-2 font-serif-display text-2xl sm:text-4xl font-light text-[var(--color-ink)] leading-tight">
-                      {config.hero.secondaryName.trim() ? (
-                        <>
-                          {config.hero.primaryName}
-                          <span className="font-script mx-2 text-2xl sm:text-3xl text-[var(--color-accent)]">
-                            {config.hero.connector || '&'}
-                          </span>
-                          {config.hero.secondaryName}
-                        </>
-                      ) : (
-                        config.hero.primaryName
-                      )}
-                    </h1>
-                    <p className="mt-2 text-[11px] sm:text-xs text-[var(--color-muted)] max-w-xs leading-relaxed">
-                      {config.envelope.subline}
-                    </p>
-                    <BotanicalDivider className="mt-3 scale-75" />
-                    <p className="mt-2 text-[10px] tracking-[0.24em] uppercase text-[var(--color-ink)]/80">
-                      {config.hero.displayDate}
-                    </p>
-                  </motion.div>
-
-                  {/* Left & Right Envelope Side Folds */}
-                  <div
-                    className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
-                    style={{
-                      clipPath: 'polygon(0 0, 52% 54%, 0 100%)',
-                      filter: 'brightness(0.97)',
-                    }}
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
-                    style={{
-                      clipPath: 'polygon(100% 0, 48% 54%, 100% 100%)',
-                      filter: 'brightness(0.95)',
-                    }}
-                  />
-
-                  {/* Bottom Pocket Fold */}
-                  <div
-                    className="pointer-events-none absolute inset-0 z-20 rounded-xl envelope-emboss"
-                    style={{
-                      clipPath: 'polygon(0 100%, 50% 48%, 100% 100%)',
-                      boxShadow: 'inset 0 2px 12px rgba(0,0,0,0.08)',
-                    }}
-                  />
-                  {/* Fine gold edge crease along bottom pocket */}
-                  <div
-                    className="pointer-events-none absolute inset-0 z-20 opacity-30"
-                    style={{
-                      clipPath:
-                        'polygon(0 100%, 50% 47.5%, 100% 100%, 99% 100%, 50% 49%, 1% 100%)',
-                      backgroundColor: 'var(--color-accent)',
-                    }}
-                  />
+              <div className="relative z-20 max-w-lg w-full text-center px-6 space-y-6">
+                <p className="text-[11px] uppercase tracking-[0.34em] text-[var(--color-accent)]">
+                  {config.envelope.headline}
+                </p>
+                <div className="font-script text-4xl sm:text-5xl text-[var(--color-ink)]">
+                  {recipient}
                 </div>
+                <div className="relative flex justify-center py-4">
+                  <EnvelopePetalBurst active={stage !== 'idle'} eventType={config.eventType} />
+                  <motion.button
+                    type="button"
+                    onClick={handleTriggerOpen}
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.96 }}
+                    className="relative flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 border-[var(--color-accent)] bg-[var(--color-seal)] text-white shadow-2xl cursor-pointer"
+                  >
+                    <span className="font-serif-display text-2xl tracking-[0.16em]">
+                      {config.envelope.sealMonogram}
+                    </span>
+                    <span className="mt-1 text-[8px] uppercase tracking-[0.26em] text-white/85">
+                      Unveil
+                    </span>
+                  </motion.button>
+                </div>
+                <p className="font-serif-display italic text-lg text-[var(--color-muted)]">
+                  {config.envelope.subline}
+                </p>
+                {soundToggleButton}
+              </div>
+            </>
+          )}
 
-                {/* Embossed Wax Seal Medallion with Breathing Golden Halo */}
-                <motion.button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleTriggerOpen();
-                  }}
-                  whileHover={{ scale: 1.07 }}
-                  whileTap={{ scale: 0.95 }}
-                  animate={{
-                    opacity: stage !== 'idle' ? 0 : 1,
-                    scale: stage !== 'idle' ? 0.72 : 1,
-                  }}
-                  transition={{ duration: 0.32 }}
-                  className="absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 z-40 flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full shadow-[0_14px_30px_rgba(0,0,0,0.34)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
-                  style={{
-                    background:
-                      'radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--color-seal) 76%, white 24%), var(--color-seal) 62%, color-mix(in srgb, var(--color-seal) 70%, black 30%))',
-                  }}
-                  aria-label={config.envelope.buttonLabel}
-                >
-                  {/* Breathing golden halo rings radiating from the wax seal */}
-                  <motion.span
-                    animate={{ scale: [1, 1.38], opacity: [0.6, 0] }}
-                    transition={{ duration: 2.3, repeat: Infinity, ease: 'easeOut' }}
-                    className="pointer-events-none absolute inset-0 rounded-full border border-[#edd29b]"
-                  />
-                  <motion.span
-                    animate={{ scale: [1, 1.56], opacity: [0.38, 0] }}
-                    transition={{ duration: 2.3, delay: 0.65, repeat: Infinity, ease: 'easeOut' }}
-                    className="pointer-events-none absolute inset-0 rounded-full border border-[#edd29b]/70"
-                  />
-                  <span className="flex h-[82%] w-[82%] items-center justify-center rounded-full border border-white/35 shadow-inner font-serif-display text-sm sm:text-base tracking-[0.16em] text-white/95">
-                    {config.envelope.sealMonogram}
-                  </span>
-                </motion.button>
-              </motion.div>
-            </div>
-
-            {/* Subtle Tap Prompt & Sound Toggle */}
+          {/* ==================== VARIANT 2: MINIMAL ARCHITECTURAL GATE ==================== */}
+          {introStyle === 'monogram-gate' && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: stage !== 'idle' ? 0 : 1 }}
-              transition={{ delay: 0.25, duration: 0.6 }}
-              className="mt-8 flex flex-col items-center gap-3"
+              animate={{
+                opacity: stage !== 'idle' ? 0 : 1,
+                scale: stage !== 'idle' ? 1.06 : 1,
+              }}
+              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-20 max-w-lg w-full stationery-card p-8 sm:p-12 text-center space-y-6"
             >
-              <button
-                type="button"
-                onClick={handleTriggerOpen}
-                className="text-[11px] font-medium tracking-[0.28em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors cursor-pointer"
-              >
-                Tap Wax Seal to {config.envelope.buttonLabel}
-              </button>
-
-              {config.music.enabled && (
+              <EnvelopePetalBurst active={stage !== 'idle'} eventType={config.eventType} />
+              <div className="text-[10px] tracking-[0.36em] uppercase text-[var(--color-muted)]">
+                Personal Invitation For
+              </div>
+              <h2 className="font-serif-display text-3xl sm:text-4xl font-light text-[var(--color-ink)]">
+                {recipient}
+              </h2>
+              <BotanicalDivider />
+              <div className="py-2">
+                <span className="inline-flex h-24 w-24 items-center justify-center border border-[var(--color-ink)] font-serif-display text-2xl tracking-[0.2em] text-[var(--color-ink)]">
+                  {config.envelope.sealMonogram}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--color-muted)] max-w-xs mx-auto">
+                {config.envelope.subline}
+              </p>
+              <div className="flex flex-col items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setEnableSound((s) => !s)}
-                  className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+                  onClick={handleTriggerOpen}
+                  className="inline-flex items-center gap-2 border border-[var(--color-ink)] bg-[var(--color-ink)] px-8 py-3.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:border-[var(--color-accent)] transition-all cursor-pointer"
                 >
-                  {enableSound ? (
-                    <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                  ) : (
-                    <VolumeX className="h-3.5 w-3.5" />
-                  )}
-                  <span>{enableSound ? 'With musical accompaniment' : 'Muted'}</span>
+                  {config.envelope.buttonLabel || 'Tap to Open Invitation'}
                 </button>
-              )}
+                {soundToggleButton}
+              </div>
             </motion.div>
-          </div>
+          )}
+
+          {/* ==================== VARIANT 3: SACRED PARCHMENT HERALD SCROLL ==================== */}
+          {introStyle === 'scroll-herald' && (
+            <motion.div
+              animate={{
+                y: stage === 'rising' ? -60 : 0,
+                opacity: stage === 'rising' ? 0 : 1,
+              }}
+              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-20 max-w-md w-full text-center"
+            >
+              <EnvelopePetalBurst active={stage !== 'idle'} eventType={config.eventType} />
+              <div className="stationery-card rounded-t-full rounded-b-3xl px-8 pt-14 pb-10 border-2 border-[var(--color-accent)]/40 space-y-5 shadow-2xl">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--color-accent)]/50 bg-[var(--color-accent-soft)]/60 text-[var(--color-accent)]">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+                <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
+                  {config.hero.eyebrow}
+                </p>
+                <div className="font-script text-4xl sm:text-5xl text-[var(--color-ink)]">
+                  {recipient}
+                </div>
+                <BotanicalDivider />
+                <p className="font-serif-display text-lg text-[var(--color-muted)]">
+                  {config.hero.primaryName}{' '}
+                  {config.hero.secondaryName && (
+                    <>
+                      <span className="font-script text-[var(--color-accent)] text-2xl mx-1">
+                        {config.hero.connector || '&'}
+                      </span>{' '}
+                      {config.hero.secondaryName}
+                    </>
+                  )}
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={handleTriggerOpen}
+                    className="rounded-full bg-[var(--color-seal)] px-9 py-3.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-white shadow-lg hover:brightness-110 transition-all cursor-pointer"
+                  >
+                    {config.envelope.buttonLabel || 'Open Invitation'}
+                  </button>
+                </div>
+                <div className="pt-1 flex justify-center">{soundToggleButton}</div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* ==================== VARIANT 4: 3D WAX-SEAL ENVELOPE ==================== */}
+          {introStyle === 'envelope' && (
+            <>
+              <div className="pointer-events-none absolute inset-4 sm:inset-7 border border-[var(--color-border)] rounded-sm" />
+              <div className="relative z-10 w-full max-w-xl flex flex-col items-center">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{
+                    opacity: stage !== 'idle' ? 0 : 1,
+                    y: stage !== 'idle' ? -12 : 0,
+                  }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="mb-7 text-center"
+                >
+                  <p className="text-[10px] sm:text-[11px] tracking-[0.36em] uppercase text-[var(--color-muted)] mb-2">
+                    Especially For
+                  </p>
+                  <h2 className="font-script text-4xl sm:text-5xl text-[var(--color-ink)] px-2">
+                    {recipient}
+                  </h2>
+                </motion.div>
+
+                <div
+                  className="relative w-full max-w-[490px] aspect-[1.46/1] mx-auto"
+                  style={{ perspective: '1400px' }}
+                >
+                  <motion.div
+                    initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                    animate={
+                      stage === 'rising'
+                        ? { y: -120, scale: 1.03, opacity: 1 }
+                        : stage === 'flap'
+                          ? { y: -18, scale: 0.99, opacity: 1 }
+                          : { y: 0, scale: 0.96, opacity: 0.95 }
+                    }
+                    transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-x-4 top-3 bottom-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-xl flex flex-col items-center justify-center px-6 py-5 text-center z-10"
+                  >
+                    <div className="w-full h-full border border-[var(--color-accent)]/25 rounded-lg flex flex-col items-center justify-center px-4">
+                      <p className="text-[9px] sm:text-[10px] tracking-[0.3em] uppercase text-[var(--color-accent)]">
+                        {config.envelope.headline}
+                      </p>
+                      <BotanicalDivider className="my-2.5" />
+                      <h3 className="font-serif-display text-2xl sm:text-4xl font-light text-[var(--color-ink)] tracking-wide">
+                        {config.hero.primaryName}
+                        {config.hero.secondaryName && (
+                          <>
+                            <span className="font-script text-[var(--color-accent)] mx-2 text-3xl sm:text-4xl">
+                              {config.hero.connector || '&'}
+                            </span>
+                            {config.hero.secondaryName}
+                          </>
+                        )}
+                      </h3>
+                      <p className="mt-2 text-[11px] sm:text-xs text-[var(--color-muted)] tracking-wider uppercase">
+                        {config.hero.displayDate} · {config.hero.locationShort}
+                      </p>
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    animate={
+                      stage === 'rising'
+                        ? { y: 80, opacity: 0, transition: { duration: 0.7 } }
+                        : { y: 0, opacity: 1 }
+                    }
+                    className="absolute inset-0 z-20 rounded-xl envelope-emboss border border-[var(--color-border)] shadow-[0_28px_70px_-24px_rgba(25,18,10,0.28)] overflow-hidden"
+                  >
+                    <svg
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      className="absolute inset-0 h-full w-full pointer-events-none opacity-45"
+                      aria-hidden="true"
+                    >
+                      <line
+                        x1="0"
+                        y1="100"
+                        x2="50"
+                        y2="52"
+                        stroke="var(--color-accent)"
+                        strokeWidth="0.35"
+                      />
+                      <line
+                        x1="100"
+                        y1="100"
+                        x2="50"
+                        y2="52"
+                        stroke="var(--color-accent)"
+                        strokeWidth="0.35"
+                      />
+                    </svg>
+                  </motion.div>
+
+                  <motion.div
+                    animate={
+                      stage === 'flap' || stage === 'rising'
+                        ? {
+                            rotateX: 175,
+                            zIndex: 5,
+                            opacity: stage === 'rising' ? 0 : 1,
+                          }
+                        : { rotateX: 0, zIndex: 30, opacity: 1 }
+                    }
+                    transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+                    style={{
+                      transformOrigin: 'top center',
+                      transformStyle: 'preserve-3d',
+                      clipPath: 'polygon(0 0, 100% 0, 50% 60%)',
+                    }}
+                    className="absolute inset-x-0 top-0 h-full rounded-t-xl envelope-flap-emboss border-t border-[var(--color-border)] shadow-md pointer-events-none"
+                  />
+
+                  <div
+                    className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 z-40"
+                    style={{ pointerEvents: stage === 'idle' ? 'auto' : 'none' }}
+                  >
+                    {stage === 'idle' && (
+                      <>
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-7 rounded-full animate-halo-pulse"
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(218,176,96,0.45) 0%, rgba(218,176,96,0.12) 52%, transparent 74%)',
+                          }}
+                        />
+                        <svg
+                          viewBox="0 0 120 120"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-5 h-[calc(100%+2.5rem)] w-[calc(100%+2.5rem)] text-[#d8b46a]/75 animate-halo-spin"
+                        >
+                          <circle
+                            cx="60"
+                            cy="60"
+                            r="55"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="0.8"
+                            strokeDasharray="2.5 3.5"
+                          />
+                          <circle
+                            cx="60"
+                            cy="60"
+                            r="49"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="0.55"
+                            opacity="0.7"
+                          />
+                        </svg>
+                      </>
+                    )}
+
+                    <EnvelopePetalBurst active={stage !== 'idle'} eventType={config.eventType} />
+
+                    <motion.button
+                      type="button"
+                      onClick={handleTriggerOpen}
+                      whileHover={{ scale: 1.07 }}
+                      whileTap={{ scale: 0.94 }}
+                      animate={
+                        stage === 'idle'
+                          ? { opacity: 1, scale: 1 }
+                          : { opacity: 0, scale: 0.65, transition: { duration: 0.3 } }
+                      }
+                      aria-label={config.envelope.buttonLabel}
+                      className="group relative flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full shadow-[0_12px_30px_rgba(35,20,10,0.35),inset_0_2px_6px_rgba(255,255,255,0.4)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--color-seal) 75%, white) 0%, var(--color-seal) 58%, color-mix(in srgb, var(--color-seal) 75%, black) 100%)',
+                      }}
+                    >
+                      <span className="absolute inset-1.5 rounded-full border border-white/30" />
+                      <span className="font-serif-display text-lg sm:text-xl font-medium tracking-[0.14em] text-[#fbf6ee] drop-shadow-sm">
+                        {config.envelope.sealMonogram}
+                      </span>
+                    </motion.button>
+                  </div>
+                </div>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{
+                    opacity: stage !== 'idle' ? 0 : 1,
+                    y: stage !== 'idle' ? 8 : 0,
+                  }}
+                  transition={{ duration: 0.45 }}
+                  className="mt-7 flex flex-col items-center gap-3 text-center"
+                >
+                  <button
+                    type="button"
+                    onClick={handleTriggerOpen}
+                    className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-7 py-3 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white transition-all shadow-md cursor-pointer"
+                  >
+                    {config.envelope.buttonLabel}
+                  </button>
+                  <p className="max-w-sm text-xs text-[var(--color-muted)] leading-relaxed">
+                    {config.envelope.subline}
+                  </p>
+                  {soundToggleButton}
+                </motion.div>
+              </div>
+            </>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

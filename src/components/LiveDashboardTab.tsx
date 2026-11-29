@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { CloudRemoteState } from '../hooks/useEventConfig';
+import type { ClientPermissions } from '../types/event';
 import { downloadTextFile } from '../utils/configExport';
 import {
   deleteCloudRsvp,
@@ -35,6 +36,7 @@ interface LiveDashboardTabProps {
   onExportLocalCsv?: () => void;
   mode?: 'super-admin' | 'client';
   hideUnlockControls?: boolean;
+  permissions?: Partial<ClientPermissions>;
 }
 
 type SubView = 'rsvps' | 'opens';
@@ -64,8 +66,15 @@ export function LiveDashboardTab({
   onExportLocalCsv,
   mode = 'super-admin',
   hideUnlockControls = false,
+  permissions,
 }: LiveDashboardTabProps) {
-  const [subView, setSubView] = useState<SubView>('rsvps');
+  const showRsvps = permissions?.showRsvpStats ?? true;
+  const showOpens = permissions?.showOpenTracking ?? true;
+  const canCsv = permissions?.allowCsvExport ?? true;
+
+  const [subView, setSubView] = useState<SubView>(() =>
+    !showRsvps && showOpens ? 'opens' : 'rsvps'
+  );
   const [filter, setFilter] = useState<RsvpFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -73,6 +82,14 @@ export function LiveDashboardTab({
 
   const [rsvpData, setRsvpData] = useState<RsvpDashboardData | null>(null);
   const [openData, setOpenData] = useState<OpenTrackingDashboardData | null>(null);
+
+  useEffect(() => {
+    if (!showRsvps && showOpens && subView === 'rsvps') {
+      setSubView('opens');
+    } else if (showRsvps && !showOpens && subView === 'opens') {
+      setSubView('rsvps');
+    }
+  }, [showRsvps, showOpens, subView]);
 
   const loadDashboard = useCallback(async () => {
     if (!passcode.trim()) {
@@ -83,8 +100,8 @@ export function LiveDashboardTab({
     setError('');
     try {
       const [rsvps, opens] = await Promise.all([
-        fetchRsvpDashboard(eventSlug, passcode),
-        fetchOpenTrackingDashboard(eventSlug, passcode),
+        showRsvps ? fetchRsvpDashboard(eventSlug, passcode) : Promise.resolve(null),
+        showOpens ? fetchOpenTrackingDashboard(eventSlug, passcode) : Promise.resolve(null),
       ]);
       setRsvpData(rsvps);
       setOpenData(opens);
@@ -93,7 +110,7 @@ export function LiveDashboardTab({
     } finally {
       setLoading(false);
     }
-  }, [eventSlug, passcode]);
+  }, [eventSlug, passcode, showRsvps, showOpens]);
 
   useEffect(() => {
     if (passcode.trim() && remoteState.status !== 'local-only') {
@@ -224,65 +241,73 @@ export function LiveDashboardTab({
       {(openData || rsvpData) && (
         <>
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                <span>Unique Opens</span>
-                <Eye className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-              </div>
-              <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
-                {openData?.uniqueVisitors ?? 0}
-              </div>
-              <div className="text-[10px] text-[var(--color-muted)]">
-                {openData?.totalViews ?? 0} total page views
-              </div>
-            </div>
+            {showOpens && (
+              <>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    <span>Unique Opens</span>
+                    <Eye className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  </div>
+                  <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
+                    {openData?.uniqueVisitors ?? 0}
+                  </div>
+                  <div className="text-[10px] text-[var(--color-muted)]">
+                    {openData?.totalViews ?? 0} total page views
+                  </div>
+                </div>
 
-            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                <span>Envelope Opened</span>
-                <MailOpen className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-              </div>
-              <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
-                {openData?.uniqueEnvelopeOpens ?? 0}
-              </div>
-              <div className="text-[10px] text-[var(--color-muted)]">
-                {openData && openData.uniqueVisitors > 0
-                  ? `${Math.round(
-                      (openData.uniqueEnvelopeOpens / openData.uniqueVisitors) * 100
-                    )}% unseal rate`
-                  : 'No envelope opens yet'}
-              </div>
-            </div>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    <span>Envelope Opened</span>
+                    <MailOpen className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  </div>
+                  <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
+                    {openData?.uniqueEnvelopeOpens ?? 0}
+                  </div>
+                  <div className="text-[10px] text-[var(--color-muted)]">
+                    {openData && openData.uniqueVisitors > 0
+                      ? `${Math.round(
+                          (openData.uniqueEnvelopeOpens / openData.uniqueVisitors) * 100
+                        )}% unseal rate`
+                      : 'No envelope opens yet'}
+                  </div>
+                </div>
+              </>
+            )}
 
-            <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/5 p-3">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800">
-                <span>Confirmed Seats</span>
-                <Users className="h-3.5 w-3.5 text-emerald-700" />
-              </div>
-              <div className="mt-1 text-2xl font-serif-display font-semibold text-emerald-900">
-                {rsvpData?.stats.totalAttendingSeats ?? 0}
-              </div>
-              <div className="text-[10px] text-emerald-800/80">
-                {rsvpData?.stats.attendingParties ?? 0} attending parties
-              </div>
-            </div>
+            {showRsvps && (
+              <>
+                <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/5 p-3">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800">
+                    <span>Confirmed Seats</span>
+                    <Users className="h-3.5 w-3.5 text-emerald-700" />
+                  </div>
+                  <div className="mt-1 text-2xl font-serif-display font-semibold text-emerald-900">
+                    {rsvpData?.stats.totalAttendingSeats ?? 0}
+                  </div>
+                  <div className="text-[10px] text-emerald-800/80">
+                    {rsvpData?.stats.attendingParties ?? 0} attending parties
+                  </div>
+                </div>
 
-            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                <span>Declined / Total</span>
-                <XCircle className="h-3.5 w-3.5 text-[var(--color-muted)]" />
-              </div>
-              <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
-                {rsvpData?.stats.declinedParties ?? 0}
-                <span className="text-sm font-normal text-[var(--color-muted)]">
-                  {' '}
-                  / {rsvpData?.stats.totalResponses ?? 0}
-                </span>
-              </div>
-              <div className="text-[10px] text-[var(--color-muted)]">
-                RSVP replies recorded
-              </div>
-            </div>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    <span>Declined / Total</span>
+                    <XCircle className="h-3.5 w-3.5 text-[var(--color-muted)]" />
+                  </div>
+                  <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
+                    {rsvpData?.stats.declinedParties ?? 0}
+                    <span className="text-sm font-normal text-[var(--color-muted)]">
+                      {' '}
+                      / {rsvpData?.stats.totalResponses ?? 0}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-[var(--color-muted)]">
+                    RSVP replies recorded
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Menu & Device Summary Pills */}
@@ -326,32 +351,34 @@ export function LiveDashboardTab({
           </div>
 
           {/* Sub-View Switcher: RSVPs vs Open Log */}
-          <div className="grid grid-cols-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1">
-            <button
-              type="button"
-              onClick={() => setSubView('rsvps')}
-              className={`rounded-lg py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-                subView === 'rsvps'
-                  ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
-                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-              }`}
-            >
-              Guest RSVPs ({rsvpData?.rsvps.length ?? 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubView('opens')}
-              className={`rounded-lg py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-                subView === 'opens'
-                  ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
-                  : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-              }`}
-            >
-              Open Tracking ({openData?.personalizedGuests.length ?? 0} Named)
-            </button>
-          </div>
+          {showRsvps && showOpens && (
+            <div className="grid grid-cols-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1">
+              <button
+                type="button"
+                onClick={() => setSubView('rsvps')}
+                className={`rounded-lg py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                  subView === 'rsvps'
+                    ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                Guest RSVPs ({rsvpData?.rsvps.length ?? 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('opens')}
+                className={`rounded-lg py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                  subView === 'opens'
+                    ? 'bg-[var(--color-ink)] text-[var(--color-bg)]'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                Open Tracking ({openData?.personalizedGuests.length ?? 0} Named)
+              </button>
+            </div>
+          )}
 
-          {subView === 'rsvps' && rsvpData && (
+          {showRsvps && subView === 'rsvps' && rsvpData && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
@@ -364,14 +391,16 @@ export function LiveDashboardTab({
                     className={`${inputCls} pl-8`}
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleExportCloudCsv}
-                  disabled={rsvpData.rsvps.length === 0}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-[11px] font-medium hover:border-[var(--color-accent)] disabled:opacity-40 cursor-pointer shrink-0"
-                >
-                  <Download className="h-3.5 w-3.5 text-[var(--color-accent)]" /> CSV
-                </button>
+                {canCsv && (
+                  <button
+                    type="button"
+                    onClick={handleExportCloudCsv}
+                    disabled={rsvpData.rsvps.length === 0}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-[11px] font-medium hover:border-[var(--color-accent)] disabled:opacity-40 cursor-pointer shrink-0"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--color-accent)]" /> CSV
+                  </button>
+                )}
               </div>
 
               <div className="flex gap-1.5">
@@ -476,7 +505,7 @@ export function LiveDashboardTab({
             </div>
           )}
 
-          {subView === 'opens' && openData && (
+          {showOpens && subView === 'opens' && openData && (
             <div className="space-y-4">
               {/* Named Personalized Guest Link Tracking */}
               <div className="space-y-2">

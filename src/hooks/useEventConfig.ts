@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { eventConfig as defaultConfig } from '../config/event';
 import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
-import type { EventConfig, EventType, ThemeId } from '../types/event';
+import type { ClientPermissions, EventConfig, EventType, ThemeId } from '../types/event';
 import { parseConfigFromUrlHash } from '../utils/configExport';
 import {
   fetchLiveInvitation,
@@ -50,11 +50,25 @@ function clearLocalDraft(slug: string): void {
   }
 }
 
+export const DEFAULT_CLIENT_PERMISSIONS: ClientPermissions = {
+  packageName: 'Signature Suite',
+  showRsvpStats: true,
+  showOpenTracking: true,
+  allowCsvExport: true,
+  allowGuestLinkGenerator: true,
+  allowQuickContentEdits: false,
+};
+
 function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | null): EventConfig {
   if (!override) return base;
   return {
     ...base,
     ...override,
+    clientPermissions: {
+      ...DEFAULT_CLIENT_PERMISSIONS,
+      ...base.clientPermissions,
+      ...override.clientPermissions,
+    },
     meta: { ...base.meta, ...override.meta },
     envelope: { ...base.envelope, ...override.envelope },
     hero: { ...base.hero, ...override.hero },
@@ -283,6 +297,9 @@ export function useEventConfig() {
     );
     root.dataset.themeMode = palette.mode;
     root.dataset.designMotif = palette.motif ?? 'classic-editorial';
+    root.dataset.layoutVariant =
+      config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
+    root.dataset.cardShape = palette.cardShape ?? 'classic';
     document.title = config.meta.pageTitle || `${config.hero.primaryName} — Invitation`;
 
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -325,7 +342,13 @@ export function useEventConfig() {
 
   const setTheme = useCallback(
     (themeId: ThemeId) => {
-      updateConfig((prev) => ({ ...prev, themeId }));
+      const palette = THEME_PALETTES[themeId];
+      updateConfig((prev) => ({
+        ...prev,
+        themeId,
+        layoutVariant: palette?.layoutVariant ?? 'classic-editorial',
+        introStyle: palette?.introStyle ?? 'envelope',
+      }));
     },
     [updateConfig]
   );

@@ -14,6 +14,15 @@ interface ClientLoginBody {
   passcode?: string;
 }
 
+const DEFAULT_PERMISSIONS = {
+  packageName: 'Signature Suite',
+  showRsvpStats: true,
+  showOpenTracking: true,
+  allowCsvExport: true,
+  allowGuestLinkGenerator: true,
+  allowQuickContentEdits: false,
+};
+
 export default async function handler(req: ApiRequest, res: ServerResponse): Promise<void> {
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -44,7 +53,6 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
       return;
     }
 
-    // Fetch display summary for the authenticated client invitation
     const invRes = await fetch(
       `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=slug,title,updated_at,config&limit=1`,
       { headers: supabaseHeaders(env.serviceRoleKey) }
@@ -54,21 +62,46 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
           slug: string;
           title: string | null;
           updated_at: string;
-          config?: {
-            themeId?: string;
-            hero?: { displayDate?: string; primaryName?: string; secondaryName?: string };
-          };
+          config?: Record<string, unknown>;
         }>)
       : [];
     const row = rows[0];
+    const cfg = row?.config ?? {};
+    const hero = (cfg.hero as Record<string, unknown> | undefined) ?? {};
+    const venue = (cfg.venue as Record<string, unknown> | undefined) ?? {};
+    const rsvp = (cfg.rsvp as Record<string, unknown> | undefined) ?? {};
+    const footer = (cfg.footer as Record<string, unknown> | undefined) ?? {};
+    const perms = {
+      ...DEFAULT_PERMISSIONS,
+      ...((cfg.clientPermissions as Record<string, unknown> | undefined) ?? {}),
+    };
 
     sendJson(res, 200, {
       ok: true,
       role: auth.role,
       slug,
       title: row?.title ?? auth.title ?? slug,
-      themeId: row?.config?.themeId ?? 'kandyan-royal',
-      displayDate: row?.config?.hero?.displayDate ?? '',
+      themeId: typeof cfg.themeId === 'string' ? cfg.themeId : 'kandyan-royal',
+      layoutVariant: typeof cfg.layoutVariant === 'string' ? cfg.layoutVariant : undefined,
+      displayDate: typeof hero.displayDate === 'string' ? hero.displayDate : '',
+      heroImage: typeof hero.backgroundImage === 'string' ? hero.backgroundImage : '',
+      monogram: typeof footer.monogram === 'string' ? footer.monogram : '',
+      locationShort: typeof hero.locationShort === 'string' ? hero.locationShort : '',
+      permissions: perms,
+      editableSnapshot: {
+        deadline: typeof rsvp.deadline === 'string' ? rsvp.deadline : '',
+        whatsappNumber: typeof rsvp.whatsappNumber === 'string' ? rsvp.whatsappNumber : '',
+        whatsappHostLabel:
+          typeof rsvp.whatsappHostLabel === 'string' ? rsvp.whatsappHostLabel : '',
+        secondaryWhatsappNumber:
+          typeof rsvp.secondaryWhatsappNumber === 'string' ? rsvp.secondaryWhatsappNumber : '',
+        secondaryWhatsappLabel:
+          typeof rsvp.secondaryWhatsappLabel === 'string' ? rsvp.secondaryWhatsappLabel : '',
+        parkingNote: typeof venue.parkingNote === 'string' ? venue.parkingNote : '',
+        accommodationNote:
+          typeof venue.accommodationNote === 'string' ? venue.accommodationNote : '',
+        quote: typeof hero.quote === 'string' ? hero.quote : '',
+      },
       updatedAt: row?.updated_at,
     });
   } catch (err) {

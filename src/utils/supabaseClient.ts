@@ -1,4 +1,4 @@
-import type { EventConfig, RsvpSubmission } from '../types/event';
+import type { ClientPermissions, EventConfig, RsvpSubmission, ThemeId } from '../types/event';
 
 const PASSCODE_STORAGE_KEY = 'invitation_studio_passcode_v1';
 const VISITOR_ID_KEY = 'invitation_visitor_id_v1';
@@ -89,12 +89,29 @@ export interface InvitationSummary {
   themeId?: string;
 }
 
+export interface ClientEditableSnapshot {
+  deadline: string;
+  whatsappNumber: string;
+  whatsappHostLabel: string;
+  secondaryWhatsappNumber: string;
+  secondaryWhatsappLabel: string;
+  parkingNote: string;
+  accommodationNote: string;
+  quote: string;
+}
+
 export interface ClientPortalSession {
   role: 'super-admin' | 'client';
   slug: string;
   title: string;
-  themeId: string;
+  themeId: ThemeId;
+  layoutVariant?: string;
   displayDate?: string;
+  heroImage?: string;
+  monogram?: string;
+  locationShort?: string;
+  permissions: ClientPermissions;
+  editableSnapshot: ClientEditableSnapshot;
   passcode: string;
 }
 
@@ -722,8 +739,14 @@ export async function loginToClientPortal(
     role?: 'super-admin' | 'client';
     slug?: string;
     title?: string;
-    themeId?: string;
+    themeId?: ThemeId;
+    layoutVariant?: string;
     displayDate?: string;
+    heroImage?: string;
+    monogram?: string;
+    locationShort?: string;
+    permissions?: ClientPermissions;
+    editableSnapshot?: ClientEditableSnapshot;
     error?: string;
   };
 
@@ -736,8 +759,59 @@ export async function loginToClientPortal(
     slug: data.slug ?? normalized,
     title: data.title ?? normalized,
     themeId: data.themeId ?? 'kandyan-royal',
+    layoutVariant: data.layoutVariant,
     displayDate: data.displayDate,
+    heroImage: data.heroImage,
+    monogram: data.monogram,
+    locationShort: data.locationShort,
+    permissions: data.permissions ?? {
+      packageName: 'Signature Suite',
+      showRsvpStats: true,
+      showOpenTracking: true,
+      allowCsvExport: true,
+      allowGuestLinkGenerator: true,
+      allowQuickContentEdits: false,
+    },
+    editableSnapshot: data.editableSnapshot ?? {
+      deadline: '',
+      whatsappNumber: '',
+      whatsappHostLabel: '',
+      secondaryWhatsappNumber: '',
+      secondaryWhatsappLabel: '',
+      parkingNote: '',
+      accommodationNote: '',
+      quote: '',
+    },
     passcode: passcode.trim(),
   };
+}
+
+export async function saveClientQuickDetails(
+  slug: string,
+  passcode: string,
+  patch: Partial<ClientEditableSnapshot>
+): Promise<{ ok: boolean; updatedAt?: string }> {
+  const res = await fetch('/api/client-update', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-client-passcode': passcode.trim(),
+    },
+    body: JSON.stringify({
+      slug: normalizeEventSlug(slug),
+      passcode: passcode.trim(),
+      patch,
+    }),
+  });
+
+  if (!isJsonResponse(res)) {
+    throw new Error('Client update API requires Vercel deployment or `vercel dev`.');
+  }
+
+  const data = (await res.json()) as { ok?: boolean; updatedAt?: string; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Failed to save changes (${res.status}).`);
+  }
+  return { ok: true, updatedAt: data.updatedAt };
 }
 

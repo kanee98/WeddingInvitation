@@ -108,8 +108,18 @@ html[data-design-motif='lotus-mandala'] .stationery-card::before {
 }
 
 html[data-design-motif='minimalist-modern'] .stationery-card,
-html[data-design-motif='minimalist-modern'] .stationery-card::before {
+html[data-design-motif='minimalist-modern'] .stationery-card::before,
+html[data-card-shape='sharp'] .stationery-card,
+html[data-card-shape='sharp'] .stationery-card::before {
   border-radius: 0.25rem;
+}
+
+html[data-card-shape='pill'] .stationery-card {
+  border-radius: 2.5rem;
+}
+
+html[data-card-shape='arch'] .stationery-card {
+  border-radius: 1.75rem;
 }
 
 @keyframes floatSlow {
