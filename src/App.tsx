@@ -18,6 +18,7 @@ import { StorySection } from './components/StorySection';
 import { VenueSection } from './components/VenueSection';
 import { checkIsStudioRoute, useEventConfig } from './hooks/useEventConfig';
 import { ambientAudio } from './utils/ambientAudio';
+import { trackInvitationEvent } from './utils/supabaseClient';
 
 export default function App() {
   const {
@@ -78,6 +79,13 @@ export default function App() {
     }
   }, [config.envelope.enabled]);
 
+  // Track anonymous guest page views (skipped inside Studio mode)
+  useEffect(() => {
+    if (!isStudioMode) {
+      void trackInvitationEvent(slug, 'page_view', guestName);
+    }
+  }, [isStudioMode, slug, guestName]);
+
   useEffect(() => {
     if (!config.music.enabled && musicPlaying) {
       ambientAudio.stop();
@@ -104,12 +112,15 @@ export default function App() {
   const handleEnvelopeOpen = useCallback(
     async (withMusic: boolean) => {
       setEnvelopeOpened(true);
+      if (!isStudioMode) {
+        void trackInvitationEvent(slug, 'envelope_open', guestName);
+      }
       if (withMusic && config.music.enabled && !ambientAudio.getPlaying()) {
         const ok = await ambientAudio.start(config.music.audioUrl);
         setMusicPlaying(ok);
       }
     },
-    [config.music.enabled, config.music.audioUrl]
+    [config.music.enabled, config.music.audioUrl, isStudioMode, slug, guestName]
   );
 
   return (
@@ -222,7 +233,12 @@ export default function App() {
           config={config}
           guestName={guestName}
           isOpen={envelopeOpened}
-          onStartOpening={() => setPetalsActive(true)}
+          onStartOpening={() => {
+            setPetalsActive(true);
+            if (!isStudioMode) {
+              void trackInvitationEvent(slug, 'envelope_open', guestName);
+            }
+          }}
           onOpen={(withMusic) => {
             setPetalsActive(true);
             void handleEnvelopeOpen(withMusic);
@@ -245,7 +261,7 @@ export default function App() {
         <VenueSection config={config} />
         <GallerySection config={config} />
         <DetailsSection config={config} />
-        <RsvpSection config={config} guestName={guestName} />
+        <RsvpSection config={config} guestName={guestName} slug={slug} />
       </main>
 
       {/* Bespoke Monogram Crest Footer */}

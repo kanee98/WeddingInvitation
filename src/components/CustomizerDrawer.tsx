@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  BarChart3,
   BookOpen,
   Check,
   CloudUpload,
@@ -58,6 +59,7 @@ import {
   type InvitationSummary,
 } from '../utils/supabaseClient';
 import { loadSavedRsvps } from './RsvpSection';
+import { LiveDashboardTab } from './LiveDashboardTab';
 
 interface CustomizerDrawerProps {
   isOpen: boolean;
@@ -76,7 +78,15 @@ interface CustomizerDrawerProps {
   onReset: () => void;
 }
 
-type TabId = 'style' | 'hero' | 'story' | 'venue' | 'photos' | 'whatsapp' | 'publish';
+type TabId =
+  | 'style'
+  | 'hero'
+  | 'story'
+  | 'venue'
+  | 'photos'
+  | 'whatsapp'
+  | 'live'
+  | 'publish';
 
 const SCHEDULE_ICONS: ScheduleIcon[] = [
   'ceremony',
@@ -343,6 +353,7 @@ export function CustomizerDrawer({
     { id: 'venue', label: 'Venue', icon: MapPin },
     { id: 'photos', label: 'Photos', icon: ImageIcon },
     { id: 'whatsapp', label: 'RSVP', icon: MessageCircle },
+    { id: 'live', label: 'Live', icon: BarChart3 },
     { id: 'publish', label: 'Share', icon: Share2 },
   ];
 
@@ -398,8 +409,8 @@ export function CustomizerDrawer({
               </button>
             </div>
 
-            {/* 7-Tab Bar */}
-            <div className="grid grid-cols-7 border-b border-[var(--color-border)] bg-[var(--color-surface-alt)]/50 px-1 pt-1.5">
+            {/* 8-Tab Bar */}
+            <div className="grid grid-cols-8 border-b border-[var(--color-border)] bg-[var(--color-surface-alt)]/50 px-1 pt-1.5">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -2051,7 +2062,18 @@ export function CustomizerDrawer({
                 </div>
               )}
 
-              {/* ==================== TAB 7: PUBLISH & CLIENT DELIVERY ==================== */}
+              {/* ==================== TAB 7: LIVE RSVP & OPEN TRACKING ==================== */}
+              {activeTab === 'live' && (
+                <LiveDashboardTab
+                  eventSlug={eventSlug}
+                  passcode={studioPasscode}
+                  onPasscodeChange={updatePasscode}
+                  remoteState={remoteState}
+                  onExportLocalCsv={handleExportLocalCsv}
+                />
+              )}
+
+              {/* ==================== TAB 8: PUBLISH & CLIENT DELIVERY ==================== */}
               {activeTab === 'publish' && (
                 <div className="space-y-4">
                   {/* 1. Instant Cloud Sync via Supabase */}

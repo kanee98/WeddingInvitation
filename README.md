@@ -42,7 +42,11 @@ Every RSVP confirmation (Guest/Family Name, Attendance, Seats Reserved, Menu Cho
    - **Theme Tab:** Choose **Kandyan Royal**, **Western**, or **Birthday**, pick a luxury palette, and toggle sections.
    - **Names / Timeline / Venue / Photos Tabs:** Edit wording, Nakath times, story chapters, order of events, venue map, dress code swatches, FAQs, and upload or link client photography.
    - **RSVP Tab:** Set the client's WhatsApp number(s), reply deadline, max party size, and menu options.
-4. **Publish Live to All Devices (`Share` Tab — Supabase Instant Cloud):**
+4. **Live RSVP Dashboard & Open Tracking (`Live` Tab):**
+   - Every guest RSVP automatically records into Supabase (`public.rsvps`) alongside opening WhatsApp, and anonymous page/envelope opens track into `public.invitation_opens`.
+   - Open the **Live** tab in `#/studio`, enter your `STUDIO_PASSCODE`, and see confirmed seat headcount, meal counts, unique opens, envelope unseal rate, personalized `?guest=` link opens, and 1-click CSV export.
+
+5. **Publish Live to All Devices (`Share` Tab — Supabase Instant Cloud):**
    - **Instant Save Live (Recommended):** Enter your `STUDIO_PASSCODE` and click **Save Live to All Devices**. Updates sync to Supabase immediately (<1 second) so Incognito tabs and every phone see the changes right away—including uploaded images and MP3 audio stored in Supabase Storage.
    - **Multi-Client Events:** Enter any custom Event URL Slug (e.g. `nimal-kaveesha`) before saving to host unlimited client invitations under `/?event=nimal-kaveesha`.
    - **Manual Alternative:** Click **Download `event.ts`**, replace `src/config/event.ts`, and push to GitHub.

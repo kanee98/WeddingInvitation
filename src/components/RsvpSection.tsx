@@ -4,11 +4,13 @@ import { CalendarPlus, Check, MessageCircle, Music, Phone, Users, Utensils } fro
 import type { EventConfig, RsvpSubmission } from '../types/event';
 import { downloadIcsFile } from '../utils/calendar';
 import { buildWhatsappRsvpUrl, openWhatsappUrl } from '../utils/whatsappRsvp';
+import { submitCloudRsvp } from '../utils/supabaseClient';
 import { BotanicalDivider } from './Ornament';
 
 interface RsvpSectionProps {
   config: EventConfig;
   guestName: string;
+  slug?: string;
 }
 
 export const RSVP_STORAGE_KEY = 'invitation_studio_rsvps_v2';
@@ -22,7 +24,7 @@ export function loadSavedRsvps(): RsvpSubmission[] {
   }
 }
 
-export function RsvpSection({ config, guestName }: RsvpSectionProps) {
+export function RsvpSection({ config, guestName, slug = 'main' }: RsvpSectionProps) {
   const [fullName, setFullName] = useState(guestName);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -85,7 +87,8 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
     const waUrl = buildWhatsappRsvpUrl(targetNumber, config, record);
     setWhatsappHref(waUrl);
 
-    // Save locally as backup for CSV export in Studio
+    // Save to Supabase cloud dashboard + browser backup
+    void submitCloudRsvp(slug, record, selectedSide);
     const previous = loadSavedRsvps();
     try {
       window.localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify([record, ...previous]));
@@ -147,7 +150,7 @@ export function RsvpSection({ config, guestName }: RsvpSectionProps) {
                   : `With Warmest Gratitude, ${submittedRecord.fullName}`}
               </h3>
               <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[var(--color-muted)]">
-                WhatsApp has opened with your formatted RSVP message—simply tap <strong>Send</strong> in WhatsApp to complete your confirmation!
+                Your response has been saved for the hosts, and WhatsApp has opened with your formatted RSVP message—tap <strong>Send</strong> in WhatsApp if you&apos;d also like to message them directly!
               </p>
 
               {/* Keepsake Summary */}

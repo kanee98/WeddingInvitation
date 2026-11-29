@@ -1,8 +1,9 @@
-import type { EventConfig } from '../types/event';
+import type { EventConfig, RsvpSubmission } from '../types/event';
 
 const PASSCODE_STORAGE_KEY = 'invitation_studio_passcode_v1';
+const VISITOR_ID_KEY = 'invitation_visitor_id_v1';
 
-export const SUPABASE_SETUP_SQL = `-- Run this once in Supabase Dashboard -> SQL Editor -> New query
+export const SUPABASE_SETUP_SQL = `-- Run this in Supabase Dashboard -> SQL Editor -> New query
 create table if not exists public.invitations (
   slug text primary key,
   title text,
@@ -17,6 +18,42 @@ create policy "Public read invitations"
   on public.invitations
   for select
   using (true);
+
+create table if not exists public.rsvps (
+  id text primary key,
+  slug text not null default 'main',
+  full_name text not null,
+  email text not null default '',
+  phone text not null default '',
+  attending boolean not null default true,
+  guest_count integer not null default 1,
+  meal_preference text not null default '',
+  dietary_notes text not null default '',
+  song_request text not null default '',
+  message text not null default '',
+  whatsapp_side text not null default 'primary',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_rsvps_slug_created
+  on public.rsvps (slug, created_at desc);
+
+alter table public.rsvps enable row level security;
+
+create table if not exists public.invitation_opens (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null default 'main',
+  visitor_id text not null,
+  guest_name text not null default '',
+  event_type text not null default 'page_view',
+  device_type text not null default 'desktop',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_opens_slug_created
+  on public.invitation_opens (slug, created_at desc);
+
+alter table public.invitation_opens enable row level security;
 
 insert into storage.buckets (id, name, public)
 values ('invitation-media', 'invitation-media', true)
@@ -392,3 +429,229 @@ export async function migrateConfigDataUrlsToSupabase(
   const cleanedConfig = (await visit(config, 'asset')) as EventConfig;
   return { cleanedConfig, uploadedCount };
 }
+
+export interface CloudRsvpRecord {
+  id: string;
+  slug: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  attending: boolean;
+  guest_count: number;
+  meal_preference: string;
+  dietary_notes: string;
+  song_request: string;
+  message: string;
+  whatsapp_side: string;
+  created_at: string;
+}
+
+export interface RsvpDashboardStats {
+  totalResponses: number;
+  attendingParties: number;
+  declinedParties: number;
+  totalAttendingSeats: number;
+  mealCounts: Record<string, number>;
+}
+
+export interface RsvpDashboardData {
+  slug: string;
+  stats: RsvpDashboardStats;
+  rsvps: CloudRsvpRecord[];
+}
+
+export interface PersonalizedGuestOpen {
+  guestName: string;
+  firstOpenedAt: string;
+  lastOpenedAt: string;
+  openedEnvelope: boolean;
+  deviceType: string;
+  viewCount: number;
+}
+
+export interface OpenEventLog {
+  id: string;
+  visitor_id: string;
+  guest_name: string;
+  event_type: string;
+  device_type: string;
+  created_at: string;
+}
+
+export interface OpenTrackingDashboardData {
+  slug: string;
+  totalViews: number;
+  uniqueVisitors: number;
+  totalEnvelopeOpens: number;
+  uniqueEnvelopeOpens: number;
+  deviceCounts: Record<string, number>;
+  personalizedGuests: PersonalizedGuestOpen[];
+  recentEvents: OpenEventLog[];
+}
+
+function getOrCreateVisitorId(): string {
+  try {
+    const existing = window.localStorage.getItem(VISITOR_ID_KEY);
+    if (existing) return existing;
+    const created =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(VISITOR_ID_KEY, created);
+    return created;
+  } catch {
+    return `v-${Date.now()}`;
+  }
+}
+
+function detectDeviceType(): 'mobile' | 'tablet' | 'desktop' {
+  const width = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  if (width < 640) return 'mobile';
+  if (width < 1024) return 'tablet';
+  return 'desktop';
+}
+
+export async function submitCloudRsvp(
+  slug: string,
+  record: RsvpSubmission,
+  whatsappSide: 'primary' | 'secondary'
+): Promise<boolean> {
+  try {
+    const res = await fetch('/api/rsvp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: record.id,
+        slug: normalizeEventSlug(slug),
+        fullName: record.fullName,
+        email: record.email,
+        phone: record.phone ?? '',
+        attending: record.attending === 'yes',
+        guestCount: record.guestCount,
+        mealPreference: record.mealPreference,
+        dietaryNotes: record.dietaryNotes,
+        songRequest: record.songRequest,
+        message: record.message,
+        whatsappSide,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function trackInvitationEvent(
+  slug: string,
+  eventType: 'page_view' | 'envelope_open',
+  guestName = ''
+): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const normalized = normalizeEventSlug(slug);
+  const sessionKey = `tracked_${eventType}_${normalized}_${guestName.trim().toLowerCase()}`;
+  try {
+    if (window.sessionStorage.getItem(sessionKey)) return;
+    window.sessionStorage.setItem(sessionKey, '1');
+  } catch {
+    // Continue even if sessionStorage is restricted
+  }
+
+  const payload = JSON.stringify({
+    slug: normalized,
+    visitorId: getOrCreateVisitorId(),
+    guestName: guestName.trim(),
+    eventType,
+    deviceType: detectDeviceType(),
+  });
+
+  try {
+    await fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    });
+  } catch {
+    // Analytics must never interrupt guest experience
+  }
+}
+
+export async function fetchRsvpDashboard(
+  slug: string,
+  passcode: string
+): Promise<RsvpDashboardData> {
+  const normalized = normalizeEventSlug(slug);
+  const res = await fetch(`/api/rsvp?slug=${encodeURIComponent(normalized)}&_ts=${Date.now()}`, {
+    headers: { 'x-studio-passcode': passcode.trim() },
+    cache: 'no-store',
+  });
+
+  if (!isJsonResponse(res)) {
+    throw new Error('Live RSVP API only runs on Vercel (or `vercel dev`).');
+  }
+
+  const data = (await res.json()) as Partial<RsvpDashboardData> & {
+    ok?: boolean;
+    error?: string;
+  };
+  if (!res.ok || !data.ok || !data.stats || !data.rsvps) {
+    throw new Error(data.error || `Failed to load RSVPs (${res.status}).`);
+  }
+
+  return {
+    slug: data.slug ?? normalized,
+    stats: data.stats,
+    rsvps: data.rsvps,
+  };
+}
+
+export async function deleteCloudRsvp(id: string, passcode: string): Promise<void> {
+  const res = await fetch(`/api/rsvp?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { 'x-studio-passcode': passcode.trim() },
+  });
+
+  if (!isJsonResponse(res)) {
+    throw new Error('Cloud API is unavailable in local Vite mode.');
+  }
+
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Delete failed (${res.status}).`);
+  }
+}
+
+export async function fetchOpenTrackingDashboard(
+  slug: string,
+  passcode: string
+): Promise<OpenTrackingDashboardData> {
+  const normalized = normalizeEventSlug(slug);
+  const res = await fetch(`/api/track?slug=${encodeURIComponent(normalized)}&_ts=${Date.now()}`, {
+    headers: { 'x-studio-passcode': passcode.trim() },
+    cache: 'no-store',
+  });
+
+  if (!isJsonResponse(res)) {
+    throw new Error('Open Tracking API only runs on Vercel (or `vercel dev`).');
+  }
+
+  const data = (await res.json()) as Partial<OpenTrackingDashboardData> & {
+    ok?: boolean;
+    error?: string;
+  };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Failed to load open tracking (${res.status}).`);
+  }
+
+  return {
+    slug: data.slug ?? normalized,
+    totalViews: data.totalViews ?? 0,
+    uniqueVisitors: data.uniqueVisitors ?? 0,
+    totalEnvelopeOpens: data.totalEnvelopeOpens ?? 0,
+    uniqueEnvelopeOpens: data.uniqueEnvelopeOpens ?? 0,
+    deviceCounts: data.deviceCounts ?? {},
+    personalizedGuests: data.personalizedGuests ?? [],
+    recentEvents: data.recentEvents ?? [],
+  };
+}
+
