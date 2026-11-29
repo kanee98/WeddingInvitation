@@ -71,23 +71,50 @@ function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | nu
   };
 }
 
+export type AppPortalMode = 'guest' | 'admin' | 'client';
+
 /**
- * Checks whether the current URL is the secret Designer/Host Studio URL.
- * Supported secret URLs:
- *   - https://yoursite.com/#/studio
- *   - https://yoursite.com/?studio=true  (or ?studio=1)
- * Regular guests visiting `/` NEVER see any studio UI or buttons.
+ * Checks whether the current URL is the secret Super Admin Studio URL.
+ * Supported URLs:
+ *   - https://yoursite.com/#/studio  (or #/admin)
+ *   - https://yoursite.com/?studio=true  (or ?admin=true)
  */
 export function checkIsStudioRoute(): boolean {
   const hash = window.location.hash.toLowerCase();
   const params = new URLSearchParams(window.location.search);
   const studioParam = params.get('studio')?.toLowerCase();
+  const adminParam = params.get('admin')?.toLowerCase();
   return (
     hash === '#/studio' ||
     hash.startsWith('#/studio?') ||
     hash === '#studio' ||
+    hash === '#/admin' ||
+    hash.startsWith('#/admin?') ||
+    hash === '#admin' ||
     studioParam === 'true' ||
-    studioParam === '1'
+    studioParam === '1' ||
+    adminParam === 'true' ||
+    adminParam === '1'
+  );
+}
+
+/**
+ * Checks whether the current URL is the private Client Login Portal.
+ * Supported URLs:
+ *   - https://yoursite.com/#/client  (or #/client?event=slug or #/portal)
+ *   - https://yoursite.com/?client=true
+ */
+export function checkIsClientPortalRoute(): boolean {
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const clientParam = params.get('client')?.toLowerCase();
+  return (
+    hash === '#/client' ||
+    hash.startsWith('#/client?') ||
+    hash === '#/portal' ||
+    hash.startsWith('#/portal?') ||
+    clientParam === 'true' ||
+    clientParam === '1'
   );
 }
 
@@ -133,6 +160,7 @@ function loadInitialConfig(initialSlug: string): EventConfig {
 export function useEventConfig() {
   const [slug, setSlug] = useState<string>(getActiveEventSlug);
   const [isStudioMode, setIsStudioMode] = useState<boolean>(checkIsStudioRoute);
+  const [isClientPortalMode, setIsClientPortalMode] = useState<boolean>(checkIsClientPortalRoute);
   const [config, setConfig] = useState<EventConfig>(() => loadInitialConfig(getActiveEventSlug()));
   const [guestName, setGuestName] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -216,10 +244,11 @@ export function useEventConfig() {
     void hydrateFromCloud(slug);
   }, [slug, hydrateFromCloud]);
 
-  // Listen for hash/popstate changes (toggling #/studio or changing ?event=...)
+  // Listen for hash/popstate changes (toggling #/studio, #/admin, #/client, or ?event=...)
   useEffect(() => {
     const onLocationChange = () => {
       setIsStudioMode(checkIsStudioRoute());
+      setIsClientPortalMode(checkIsClientPortalRoute());
       const urlSlug = getActiveEventSlug();
       if (urlSlug !== slug) {
         setSlug(urlSlug);
@@ -233,14 +262,27 @@ export function useEventConfig() {
     };
   }, [slug]);
 
-  // Sync CSS theme variables and document metadata whenever config changes
+  // Sync CSS theme variables, font pairings, design motif & metadata whenever config changes
   useEffect(() => {
     const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
     const root = document.documentElement;
     Object.entries(palette.vars).forEach(([key, value]) => {
       root.style.setProperty(key, value);
     });
+    root.style.setProperty(
+      '--font-serif',
+      palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif"
+    );
+    root.style.setProperty(
+      '--font-script',
+      palette.fonts?.script ?? "'Great Vibes', cursive"
+    );
+    root.style.setProperty(
+      '--font-sans',
+      palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif"
+    );
     root.dataset.themeMode = palette.mode;
+    root.dataset.designMotif = palette.motif ?? 'classic-editorial';
     document.title = config.meta.pageTitle || `${config.hero.primaryName} — Invitation`;
 
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -357,6 +399,16 @@ export function useEventConfig() {
     setIsStudioMode(false);
   }, []);
 
+  const exitClientPortal = useCallback(() => {
+    if (
+      window.location.hash.toLowerCase().startsWith('#/client') ||
+      window.location.hash.toLowerCase().startsWith('#/portal')
+    ) {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+    setIsClientPortalMode(false);
+  }, []);
+
   return {
     config,
     slug,
@@ -365,7 +417,9 @@ export function useEventConfig() {
     markCloudSaved,
     discardDraftAndReloadLive,
     isStudioMode,
+    isClientPortalMode,
     exitStudioPreview,
+    exitClientPortal,
     guestName,
     setGuestName,
     updateConfig,

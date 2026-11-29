@@ -1,10 +1,13 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Eye, Heart, Sliders, Sparkles } from 'lucide-react';
+import { Eye, Heart, Lock, Sliders, Sparkles } from 'lucide-react';
 import floralCorner from './assets/botanical-roses-corner.svg';
 import { DetailsSection } from './components/DetailsSection';
 
 const CustomizerDrawer = lazy(() =>
   import('./components/CustomizerDrawer').then((m) => ({ default: m.CustomizerDrawer }))
+);
+const ClientPortal = lazy(() =>
+  import('./components/ClientPortal').then((m) => ({ default: m.ClientPortal }))
 );
 import { EnvelopeIntro } from './components/EnvelopeIntro';
 import { FloatingNav } from './components/FloatingNav';
@@ -18,7 +21,7 @@ import { StorySection } from './components/StorySection';
 import { VenueSection } from './components/VenueSection';
 import { checkIsStudioRoute, useEventConfig } from './hooks/useEventConfig';
 import { ambientAudio } from './utils/ambientAudio';
-import { trackInvitationEvent } from './utils/supabaseClient';
+import { buildClientPortalUrl, trackInvitationEvent } from './utils/supabaseClient';
 
 export default function App() {
   const {
@@ -29,7 +32,9 @@ export default function App() {
     markCloudSaved,
     discardDraftAndReloadLive,
     isStudioMode,
+    isClientPortalMode,
     exitStudioPreview,
+    exitClientPortal,
     guestName,
     setGuestName,
     updateConfig,
@@ -79,12 +84,12 @@ export default function App() {
     }
   }, [config.envelope.enabled]);
 
-  // Track anonymous guest page views (skipped inside Studio mode)
+  // Track anonymous guest page views (skipped inside Super Admin & Client Portal)
   useEffect(() => {
-    if (!isStudioMode) {
+    if (!isStudioMode && !isClientPortalMode) {
       void trackInvitationEvent(slug, 'page_view', guestName);
     }
-  }, [isStudioMode, slug, guestName]);
+  }, [isStudioMode, isClientPortalMode, slug, guestName]);
 
   useEffect(() => {
     if (!config.music.enabled && musicPlaying) {
@@ -123,6 +128,14 @@ export default function App() {
     [config.music.enabled, config.music.audioUrl, isStudioMode, slug, guestName]
   );
 
+  if (isClientPortalMode && !isStudioMode) {
+    return (
+      <Suspense fallback={null}>
+        <ClientPortal initialSlug={slug} onExitPortal={exitClientPortal} />
+      </Suspense>
+    );
+  }
+
   return (
     <div
       className={`relative min-h-screen bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500 ${
@@ -151,7 +164,7 @@ export default function App() {
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
             <span className="font-medium tracking-wide truncate">
-              Studio Mode <span className="text-white/50 hidden sm:inline">({slug})</span>
+              Super Admin <span className="text-white/50 hidden sm:inline">({slug})</span>
             </span>
             {remoteState.hasLocalDraft && (
               <span className="hidden sm:inline-flex items-center rounded-full bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-medium text-amber-200">
@@ -202,6 +215,16 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={buildClientPortalUrl(slug)}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] hover:bg-white/15 transition-colors"
+              title="Open Client Login Portal for this invitation"
+            >
+              <Lock className="h-3 w-3 text-[#c9a46c]" />
+              <span>Client Portal</span>
+            </a>
             <button
               type="button"
               onClick={exitStudioPreview}

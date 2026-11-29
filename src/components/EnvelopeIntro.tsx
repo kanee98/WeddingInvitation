@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import floralCorner from '../assets/botanical-roses-corner.svg';
 import type { EventConfig } from '../types/event';
 import { EnvelopePetalBurst } from './FlowerPetals';
-import { BotanicalDivider } from './Ornament';
+import { BotanicalDivider, HeroBackdropMotif } from './Ornament';
 
 interface EnvelopeIntroProps {
   config: EventConfig;
@@ -126,6 +126,11 @@ export function EnvelopeIntro({
 
           {/* Outer Stationery Frame */}
           <div className="pointer-events-none absolute inset-4 sm:inset-7 border border-[var(--color-border)] rounded-sm" />
+
+          {/* Subtle Mandala / Lace Halo Behind Envelope */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+            <HeroBackdropMotif className="w-[420px] h-[420px] sm:w-[620px] sm:h-[620px] text-[var(--color-accent)]/15" />
+          </div>
 
           <div className="relative z-10 w-full max-w-xl flex flex-col items-center">
             {/* Personal Calligraphy Addressee */}

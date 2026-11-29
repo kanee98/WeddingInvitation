@@ -8,8 +8,12 @@ create table if not exists public.invitations (
   slug text primary key,
   title text,
   config jsonb not null,
+  client_passcode text not null default '',
   updated_at timestamptz not null default now()
 );
+
+alter table public.invitations
+  add column if not exists client_passcode text not null default '';
 
 alter table public.invitations enable row level security;
 
@@ -70,6 +74,7 @@ export interface SupabaseLoadResult {
   found: boolean;
   slug: string;
   title?: string | null;
+  clientPasscode?: string;
   config: Partial<EventConfig> | null;
   updatedAt?: string;
   localOnly?: boolean;
@@ -80,6 +85,17 @@ export interface InvitationSummary {
   slug: string;
   title: string | null;
   updated_at: string;
+  clientPasscode?: string;
+  themeId?: string;
+}
+
+export interface ClientPortalSession {
+  role: 'super-admin' | 'client';
+  slug: string;
+  title: string;
+  themeId: string;
+  displayDate?: string;
+  passcode: string;
 }
 
 export function normalizeEventSlug(raw?: string | null): string {
@@ -110,6 +126,16 @@ export function buildInvitationLiveUrl(slug: string, origin?: string): string {
   return `${baseOrigin}/?event=${encodeURIComponent(normalized)}`;
 }
 
+export function buildClientPortalUrl(slug: string, origin?: string): string {
+  const baseOrigin =
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
+  const normalized = normalizeEventSlug(slug);
+  if (normalized === 'main') {
+    return `${baseOrigin}/#/client`;
+  }
+  return `${baseOrigin}/#/client?event=${encodeURIComponent(normalized)}`;
+}
+
 export function loadSavedPasscode(): string {
   if (typeof window === 'undefined') return '';
   try {
@@ -137,12 +163,20 @@ function isJsonResponse(res: Response): boolean {
   return ct.includes('application/json');
 }
 
-export async function fetchLiveInvitation(slug: string): Promise<SupabaseLoadResult> {
+export async function fetchLiveInvitation(
+  slug: string,
+  studioPasscode?: string
+): Promise<SupabaseLoadResult> {
   const normalized = normalizeEventSlug(slug);
   try {
     const res = await fetch(
       `/api/invitation?slug=${encodeURIComponent(normalized)}&_ts=${Date.now()}`,
-      { cache: 'no-store' }
+      {
+        cache: 'no-store',
+        headers: studioPasscode?.trim()
+          ? { 'x-studio-passcode': studioPasscode.trim() }
+          : undefined,
+      }
     );
 
     if (!isJsonResponse(res)) {
@@ -160,6 +194,7 @@ export async function fetchLiveInvitation(slug: string): Promise<SupabaseLoadRes
       found?: boolean;
       slug?: string;
       title?: string | null;
+      clientPasscode?: string;
       config?: Partial<EventConfig> | null;
       updatedAt?: string;
       error?: string;
@@ -190,6 +225,7 @@ export async function fetchLiveInvitation(slug: string): Promise<SupabaseLoadRes
       found: Boolean(data.found && data.config),
       slug: data.slug ?? normalized,
       title: data.title ?? null,
+      clientPasscode: data.clientPasscode,
       config: data.config ?? null,
       updatedAt: data.updatedAt,
     };
@@ -204,8 +240,9 @@ export async function fetchLiveInvitation(slug: string): Promise<SupabaseLoadRes
   }
 }
 
-export async function listLiveInvitations(): Promise<{
+export async function listLiveInvitations(studioPasscode?: string): Promise<{
   configured: boolean;
+  isSuperAdmin?: boolean;
   invitations: InvitationSummary[];
   localOnly?: boolean;
   error?: string;
@@ -213,6 +250,9 @@ export async function listLiveInvitations(): Promise<{
   try {
     const res = await fetch(`/api/invitation?list=1&_ts=${Date.now()}`, {
       cache: 'no-store',
+      headers: studioPasscode?.trim()
+        ? { 'x-studio-passcode': studioPasscode.trim() }
+        : undefined,
     });
 
     if (!isJsonResponse(res)) {
@@ -221,6 +261,7 @@ export async function listLiveInvitations(): Promise<{
 
     const data = (await res.json()) as {
       configured?: boolean;
+      isSuperAdmin?: boolean;
       invitations?: InvitationSummary[];
       error?: string;
     };
@@ -235,6 +276,7 @@ export async function listLiveInvitations(): Promise<{
 
     return {
       configured: true,
+      isSuperAdmin: data.isSuperAdmin,
       invitations: data.invitations ?? [],
     };
   } catch (err) {
@@ -250,7 +292,8 @@ export async function saveLiveInvitation(
   slug: string,
   config: EventConfig,
   passcode: string,
-  title?: string
+  title?: string,
+  clientPasscode?: string
 ): Promise<{
   ok: boolean;
   slug: string;
@@ -267,6 +310,7 @@ export async function saveLiveInvitation(
     body: JSON.stringify({
       slug: normalized,
       title,
+      clientPasscode,
       config,
     }),
   });
@@ -652,6 +696,48 @@ export async function fetchOpenTrackingDashboard(
     deviceCounts: data.deviceCounts ?? {},
     personalizedGuests: data.personalizedGuests ?? [],
     recentEvents: data.recentEvents ?? [],
+  };
+}
+
+export async function loginToClientPortal(
+  slug: string,
+  passcode: string
+): Promise<ClientPortalSession> {
+  const normalized = normalizeEventSlug(slug);
+  const res = await fetch('/api/client-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      slug: normalized,
+      passcode: passcode.trim(),
+    }),
+  });
+
+  if (!isJsonResponse(res)) {
+    throw new Error('Client Login API only runs on Vercel (or `vercel dev`).');
+  }
+
+  const data = (await res.json()) as {
+    ok?: boolean;
+    role?: 'super-admin' | 'client';
+    slug?: string;
+    title?: string;
+    themeId?: string;
+    displayDate?: string;
+    error?: string;
+  };
+
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Login failed (${res.status}).`);
+  }
+
+  return {
+    role: data.role ?? 'client',
+    slug: data.slug ?? normalized,
+    title: data.title ?? normalized,
+    themeId: data.themeId ?? 'kandyan-royal',
+    displayDate: data.displayDate,
+    passcode: passcode.trim(),
   };
 }
 

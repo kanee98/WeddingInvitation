@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { THEME_PALETTES } from '../config/presets';
+import { DESIGN_TEMPLATE_STARTERS } from '../config/designTemplates';
 import type {
   EventConfig,
   EventType,
@@ -47,6 +48,7 @@ import { ambientAudio, isWebpageAudioUrl } from '../utils/ambientAudio';
 import type { CloudRemoteState } from '../hooks/useEventConfig';
 import {
   SUPABASE_SETUP_SQL,
+  buildClientPortalUrl,
   buildInvitationLiveUrl,
   deleteLiveInvitation,
   listLiveInvitations,
@@ -129,6 +131,10 @@ export function CustomizerDrawer({
 
   const [targetSlugInput, setTargetSlugInput] = useState(eventSlug);
   const [studioPasscode, setStudioPasscode] = useState(loadSavedPasscode);
+  const [clientPasscodeInput, setClientPasscodeInput] = useState('');
+  const [themeCategoryFilter, setThemeCategoryFilter] = useState<
+    'all' | 'cultural' | 'editorial' | 'gala'
+  >('all');
   const [savingLive, setSavingLive] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -143,9 +149,13 @@ export function CustomizerDrawer({
 
   const refreshLiveList = async () => {
     setLoadingList(true);
-    const res = await listLiveInvitations();
+    const res = await listLiveInvitations(studioPasscode);
     if (res.configured) {
       setLiveList(res.invitations);
+      const activeMatch = res.invitations.find((item) => item.slug === eventSlug);
+      if (activeMatch && typeof activeMatch.clientPasscode === 'string') {
+        setClientPasscodeInput(activeMatch.clientPasscode);
+      }
     }
     setLoadingList(false);
   };
@@ -154,11 +164,21 @@ export function CustomizerDrawer({
     if (isOpen && activeTab === 'publish') {
       void refreshLiveList();
     }
-  }, [isOpen, activeTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activeTab, eventSlug]);
 
   const updatePasscode = (next: string) => {
     setStudioPasscode(next);
     savePasscode(next);
+  };
+
+  const generateClientPin = () => {
+    const cleanPrefix = normalizeEventSlug(targetSlugInput || eventSlug)
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 4)
+      .toUpperCase();
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    setClientPasscodeInput(`${cleanPrefix || 'WED'}${rand}`);
   };
 
   const handleSaveLive = async () => {
@@ -166,7 +186,7 @@ export function CustomizerDrawer({
     setSavedLiveUrl('');
     const normalizedSlug = normalizeEventSlug(targetSlugInput || eventSlug);
     if (!studioPasscode.trim()) {
-      setSaveError('Enter your Studio Passcode (matches STUDIO_PASSCODE in Vercel).');
+      setSaveError('Enter your Super Admin Passcode (matches STUDIO_PASSCODE in Vercel).');
       return;
     }
 
@@ -180,11 +200,13 @@ export function CustomizerDrawer({
         (msg) => setSaveStatus(msg)
       );
 
-      setSaveStatus('Saving live invitation to Supabase...');
+      setSaveStatus('Saving live invitation & client portal settings to Supabase...');
       const result = await saveLiveInvitation(
         normalizedSlug,
         cleanedConfig,
-        studioPasscode
+        studioPasscode,
+        undefined,
+        clientPasscodeInput
       );
 
       onCloudSaved(cleanedConfig, result.slug, result.updatedAt);
@@ -388,10 +410,10 @@ export function CustomizerDrawer({
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-sm font-semibold text-[var(--color-ink)]">
-                      Private Invitation Studio
+                      Super Admin Studio
                     </h2>
                     <span className="rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                      Hidden URL
+                      Designer Mode
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--color-muted)]">
@@ -479,42 +501,108 @@ export function CustomizerDrawer({
                   </div>
 
                   <div>
-                    <label className={labelCls}>Stationery Color Palette</label>
-                    <div className="space-y-2 mt-1.5">
-                      {Object.values(THEME_PALETTES).map((palette) => {
-                        const selected = config.themeId === palette.id;
-                        return (
-                          <button
-                            key={palette.id}
-                            type="button"
-                            onClick={() => onSetTheme(palette.id)}
-                            className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${
-                              selected
-                                ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/40'
-                                : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-accent)]/50'
-                            }`}
-                          >
-                            <div>
-                              <div className="text-xs font-semibold text-[var(--color-ink)]">
-                                {palette.name}
-                              </div>
-                              <div className="text-[11px] text-[var(--color-muted)]">
-                                {palette.description}
-                              </div>
-                            </div>
-                            <div className="flex items-center -space-x-1.5 shrink-0">
-                              {palette.swatches.map((hex) => (
-                                <span
-                                  key={hex}
-                                  className="h-5 w-5 rounded-full border border-black/15"
-                                  style={{ backgroundColor: hex }}
-                                />
-                              ))}
-                            </div>
-                          </button>
-                        );
-                      })}
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label className={labelCls} style={{ marginBottom: 0 }}>
+                        Design Themes &amp; Signature Suites ({Object.keys(THEME_PALETTES).length})
+                      </label>
                     </div>
+
+                    {/* Design Category Filter */}
+                    <div className="flex flex-wrap gap-1.5 mb-2.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All Styles' },
+                          { id: 'cultural', label: 'Sri Lankan & Muhurtham' },
+                          { id: 'editorial', label: 'Floral & Editorial' },
+                          { id: 'gala', label: 'Dark Velvet & Gala' },
+                        ] as const
+                      ).map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setThemeCategoryFilter(cat.id)}
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold border transition-colors cursor-pointer ${
+                            themeCategoryFilter === cat.id
+                              ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                              : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                      {Object.values(THEME_PALETTES)
+                        .filter(
+                          (p) =>
+                            themeCategoryFilter === 'all' || p.category === themeCategoryFilter
+                        )
+                        .map((palette) => {
+                          const selected = config.themeId === palette.id;
+                          return (
+                            <button
+                              key={palette.id}
+                              type="button"
+                              onClick={() => onSetTheme(palette.id)}
+                              className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                                selected
+                                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/40 shadow-xs'
+                                  : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-accent)]/50'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-xs font-semibold text-[var(--color-ink)]">
+                                    {palette.name}
+                                  </span>
+                                  {palette.sourceLabel && (
+                                    <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--color-muted)]">
+                                      {palette.sourceLabel}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="mt-0.5 text-[11px] text-[var(--color-muted)]">
+                                  {palette.description}
+                                </div>
+                              </div>
+                              <div className="flex items-center -space-x-1.5 shrink-0">
+                                {palette.swatches.map((hex) => (
+                                  <span
+                                    key={hex}
+                                    className="h-5 w-5 rounded-full border border-black/15"
+                                    style={{ backgroundColor: hex }}
+                                  />
+                                ))}
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+
+                    {DESIGN_TEMPLATE_STARTERS[config.themeId] && (
+                      <div className="mt-2.5 rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent-soft)]/30 p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold text-[var(--color-ink)]">
+                            {DESIGN_TEMPLATE_STARTERS[config.themeId]!.label}
+                          </div>
+                          <div className="text-[10px] text-[var(--color-muted)]">
+                            {DESIGN_TEMPLATE_STARTERS[config.themeId]!.tagline}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateConfig((prev) =>
+                              DESIGN_TEMPLATE_STARTERS[config.themeId]!.applyStarter(prev)
+                            )
+                          }
+                          className="shrink-0 rounded-lg bg-[var(--color-ink)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
+                        >
+                          Load Wording
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -2151,7 +2239,7 @@ export function CustomizerDrawer({
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className={labelCls} style={{ marginBottom: 0 }}>
-                          Studio Passcode (matches <code>STUDIO_PASSCODE</code> on Vercel)
+                          Super Admin Passcode (matches <code>STUDIO_PASSCODE</code> on Vercel)
                         </label>
                         <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-accent)]" />
                       </div>
@@ -2159,9 +2247,67 @@ export function CustomizerDrawer({
                         type="password"
                         value={studioPasscode}
                         onChange={(e) => updatePasscode(e.target.value)}
-                        placeholder="Enter your secret Studio passcode"
+                        placeholder="Enter your secret Super Admin passcode"
                         className={inputCls}
                       />
+                    </div>
+
+                    {/* Client Portal Access PIN per event */}
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className={labelCls} style={{ marginBottom: 0 }}>
+                          Client Portal PIN (for couple&apos;s private login)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={generateClientPin}
+                          className="text-[10px] font-semibold text-[var(--color-accent)] hover:underline cursor-pointer"
+                        >
+                          Auto-Generate PIN
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={clientPasscodeInput}
+                          onChange={(e) => setClientPasscodeInput(e.target.value)}
+                          placeholder="e.g. KAVINDI27 (leave blank to keep disabled)"
+                          className={inputCls}
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const activeSlug = normalizeEventSlug(targetSlugInput || eventSlug);
+                            const portalUrl = buildClientPortalUrl(activeSlug);
+                            const info = `Client Portal Login\nURL: ${portalUrl}\nEvent Code: ${activeSlug}\nAccess PIN: ${clientPasscodeInput || '(not set yet)'}`;
+                            await navigator.clipboard.writeText(info);
+                            markCopied('client-portal-info');
+                          }}
+                          className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-[10px] font-medium hover:border-[var(--color-accent)] cursor-pointer"
+                        >
+                          {copiedKey === 'client-portal-info' ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" /> Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" /> Copy Login
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-[var(--color-muted)]">
+                        Give your client their Event Code + PIN to sign in at{' '}
+                        <a
+                          href={buildClientPortalUrl(normalizeEventSlug(targetSlugInput || eventSlug))}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline text-[var(--color-accent)]"
+                        >
+                          Client Portal (#/client)
+                        </a>{' '}
+                        and track RSVPs &amp; create guest links without editing your design.
+                      </p>
                     </div>
 
                     <button
@@ -2216,47 +2362,68 @@ export function CustomizerDrawer({
                       </p>
                     )}
 
-                    {/* Multi-Client Saved Invitations Switcher */}
+                    {/* Multi-Client Super Admin Directory */}
                     {liveList.length > 0 && (
-                      <div className="pt-2 border-t border-[var(--color-border)]/70 space-y-1.5">
+                      <div className="pt-2 border-t border-[var(--color-border)]/70 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                            Saved Cloud Invitations ({liveList.length})
+                            Client Directory ({liveList.length})
                           </span>
                           {loadingList && (
                             <span className="text-[10px] text-[var(--color-muted)]">Syncing...</span>
                           )}
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                           {liveList.map((item) => {
                             const active = item.slug === eventSlug;
                             return (
                               <div
                                 key={item.slug}
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] ${
+                                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] ${
                                   active
-                                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white font-semibold'
-                                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-ink)]'
+                                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/45'
+                                    : 'border-[var(--color-border)] bg-[var(--color-surface)]'
                                 }`}
                               >
                                 <button
                                   type="button"
                                   onClick={() => void handleSwitchTargetSlug(item.slug)}
-                                  className="cursor-pointer"
-                                  title={item.title || item.slug}
+                                  className="min-w-0 text-left flex-1 cursor-pointer"
                                 >
-                                  {item.slug}
+                                  <div className="font-semibold text-[var(--color-ink)] truncate">
+                                    {item.title || item.slug}
+                                  </div>
+                                  <div className="text-[10px] text-[var(--color-muted)] flex items-center gap-1.5 flex-wrap">
+                                    <code>{item.slug}</code>
+                                    {item.themeId && <span>• {item.themeId}</span>}
+                                    {item.clientPasscode && (
+                                      <span className="text-emerald-700 font-medium">
+                                        • PIN: {item.clientPasscode}
+                                      </span>
+                                    )}
+                                  </div>
                                 </button>
-                                {item.slug !== 'main' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleDeleteSlug(item.slug)}
-                                    className="opacity-70 hover:opacity-100 cursor-pointer"
-                                    title={`Delete ${item.slug}`}
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <a
+                                    href={buildClientPortalUrl(item.slug)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="rounded-md border border-[var(--color-border)] px-2 py-1 text-[10px] text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+                                    title="Open Client Portal"
                                   >
-                                    <X className="h-2.5 w-2.5" />
-                                  </button>
-                                )}
+                                    Portal
+                                  </a>
+                                  {item.slug !== 'main' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleDeleteSlug(item.slug)}
+                                      className="p-1 text-[var(--color-muted)] hover:text-red-500 cursor-pointer"
+                                      title={`Delete ${item.slug}`}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                             );
                           })}

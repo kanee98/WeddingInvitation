@@ -6,7 +6,7 @@ import {
   readJsonBody,
   sendJson,
   supabaseHeaders,
-  verifyStudioPasscode,
+  verifyDashboardPasscode,
   type ApiRequest,
 } from './_shared.js';
 
@@ -186,15 +186,15 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
       return;
     }
 
-    // Passcode-protected analytics dashboard read
+    // Passcode-protected analytics dashboard read (Super Admin or Client PIN)
     if (req.method === 'GET') {
-      const auth = verifyStudioPasscode(req, env.studioPasscode);
+      const slug = normalizeSlug(getQueryParam(req, 'slug'));
+      const auth = await verifyDashboardPasscode(req, env, slug);
       if (!auth.ok) {
         sendJson(res, auth.status, { ok: false, error: auth.error });
         return;
       }
 
-      const slug = normalizeSlug(getQueryParam(req, 'slug'));
       const queryRes = await fetch(
         `${env.url}/rest/v1/invitation_opens?slug=eq.${encodeURIComponent(
           slug

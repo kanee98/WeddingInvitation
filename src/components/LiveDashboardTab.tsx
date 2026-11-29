@@ -30,9 +30,11 @@ import { loadSavedRsvps } from './RsvpSection';
 interface LiveDashboardTabProps {
   eventSlug: string;
   passcode: string;
-  onPasscodeChange: (next: string) => void;
+  onPasscodeChange?: (next: string) => void;
   remoteState: CloudRemoteState;
-  onExportLocalCsv: () => void;
+  onExportLocalCsv?: () => void;
+  mode?: 'super-admin' | 'client';
+  hideUnlockControls?: boolean;
 }
 
 type SubView = 'rsvps' | 'opens';
@@ -60,6 +62,8 @@ export function LiveDashboardTab({
   onPasscodeChange,
   remoteState,
   onExportLocalCsv,
+  mode = 'super-admin',
+  hideUnlockControls = false,
 }: LiveDashboardTabProps) {
   const [subView, setSubView] = useState<SubView>('rsvps');
   const [filter, setFilter] = useState<RsvpFilter>('all');
@@ -188,24 +192,26 @@ export function LiveDashboardTab({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[var(--color-accent)] shrink-0" />
-          <input
-            type="password"
-            value={passcode}
-            onChange={(e) => onPasscodeChange(e.target.value)}
-            placeholder="Enter Studio Passcode to view live guest stats"
-            className={inputCls}
-          />
-          <button
-            type="button"
-            onClick={() => void loadDashboard()}
-            disabled={loading || !passcode.trim()}
-            className="shrink-0 rounded-lg bg-[var(--color-ink)] px-3.5 py-2 text-[11px] font-semibold text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white disabled:opacity-50 cursor-pointer"
-          >
-            Load
-          </button>
-        </div>
+        {!hideUnlockControls && (
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[var(--color-accent)] shrink-0" />
+            <input
+              type="password"
+              value={passcode}
+              onChange={(e) => onPasscodeChange?.(e.target.value)}
+              placeholder="Enter Studio Passcode to view live guest stats"
+              className={inputCls}
+            />
+            <button
+              type="button"
+              onClick={() => void loadDashboard()}
+              disabled={loading || !passcode.trim()}
+              className="shrink-0 rounded-lg bg-[var(--color-ink)] px-3.5 py-2 text-[11px] font-semibold text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white disabled:opacity-50 cursor-pointer"
+            >
+              Load
+            </button>
+          </div>
+        )}
 
         {error && (
           <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-700">
@@ -425,14 +431,16 @@ export function LiveDashboardTab({
                             {r.email && <span>• {r.email}</span>}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteRsvp(r.id)}
-                          className="p-1 text-[var(--color-muted)] hover:text-red-500 cursor-pointer"
-                          title="Delete RSVP entry"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {mode === 'super-admin' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteRsvp(r.id)}
+                            className="p-1 text-[var(--color-muted)] hover:text-red-500 cursor-pointer"
+                            title="Delete RSVP entry"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
 
                       {r.attending && (r.meal_preference || r.dietary_notes || r.song_request) && (
@@ -549,7 +557,7 @@ export function LiveDashboardTab({
       )}
 
       {/* Local Browser Backup Fallback */}
-      {localBackupCount > 0 && (
+      {mode === 'super-admin' && localBackupCount > 0 && onExportLocalCsv && (
         <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between text-[11px] text-[var(--color-muted)]">
           <span>This browser local backup: {localBackupCount} RSVP(s)</span>
           <button

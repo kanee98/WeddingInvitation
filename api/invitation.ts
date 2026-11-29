@@ -13,12 +13,14 @@ import {
 interface SavePayload {
   slug?: string;
   title?: string;
+  clientPasscode?: string;
   config?: Record<string, unknown>;
 }
 
 interface InvitationRow {
   slug: string;
   title: string | null;
+  client_passcode?: string | null;
   config?: Record<string, unknown>;
   updated_at: string;
 }
@@ -29,9 +31,12 @@ function extractTitle(config: Record<string, unknown>, explicitTitle?: string, s
   }
   const hero = config.hero as Record<string, unknown> | undefined;
   const meta = config.meta as Record<string, unknown> | undefined;
-  const coupleNames = typeof hero?.coupleNames === 'string' ? hero.coupleNames.trim() : '';
-  const metaTitle = typeof meta?.title === 'string' ? meta.title.trim() : '';
-  return (coupleNames || metaTitle || slug || 'main').slice(0, 120);
+  const primary = typeof hero?.primaryName === 'string' ? hero.primaryName.trim() : '';
+  const secondary = typeof hero?.secondaryName === 'string' ? hero.secondaryName.trim() : '';
+  const connector = typeof hero?.connector === 'string' ? hero.connector.trim() || '&' : '&';
+  const combined = primary && secondary ? `${primary} ${connector} ${secondary}` : primary;
+  const metaTitle = typeof meta?.pageTitle === 'string' ? meta.pageTitle.trim() : '';
+  return (combined || metaTitle || slug || 'main').slice(0, 120);
 }
 
 export default async function handler(req: ApiRequest, res: ServerResponse): Promise<void> {
@@ -57,8 +62,12 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
       const wantList = getQueryParam(req, 'list') === '1';
 
       if (wantList) {
+        const isSuperAdmin = verifyStudioPasscode(req, env.studioPasscode).ok;
+        const selectFields = isSuperAdmin
+          ? 'slug,title,client_passcode,config,updated_at'
+          : 'slug,title,updated_at';
         const listRes = await fetch(
-          `${env.url}/rest/v1/invitations?select=slug,title,updated_at&order=updated_at.desc`,
+          `${env.url}/rest/v1/invitations?select=${selectFields}&order=updated_at.desc`,
           { headers }
         );
 
@@ -72,13 +81,28 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
         }
 
         const rows = (await listRes.json()) as InvitationRow[];
-        sendJson(res, 200, { configured: true, invitations: rows });
+        const formatted = rows.map((r) => ({
+          slug: r.slug,
+          title: r.title,
+          updated_at: r.updated_at,
+          ...(isSuperAdmin
+            ? {
+                clientPasscode: r.client_passcode ?? '',
+                themeId: typeof r.config?.themeId === 'string' ? r.config.themeId : undefined,
+              }
+            : {}),
+        }));
+        sendJson(res, 200, { configured: true, isSuperAdmin, invitations: formatted });
         return;
       }
 
       const slug = normalizeSlug(getQueryParam(req, 'slug'));
+      const isSuperAdmin = verifyStudioPasscode(req, env.studioPasscode).ok;
+      const selectCols = isSuperAdmin
+        ? 'slug,title,client_passcode,config,updated_at'
+        : 'slug,title,config,updated_at';
       const queryRes = await fetch(
-        `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=slug,title,config,updated_at&limit=1`,
+        `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=${selectCols}&limit=1`,
         { headers }
       );
 
@@ -111,6 +135,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
         title: row.title,
         config: row.config ?? null,
         updatedAt: row.updated_at,
+        ...(isSuperAdmin ? { clientPasscode: row.client_passcode ?? '' } : {}),
       });
       return;
     }
@@ -132,20 +157,23 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
       const title = extractTitle(body.config, body.title, slug);
       const updatedAt = new Date().toISOString();
 
+      const upsertRow: Record<string, unknown> = {
+        slug,
+        title,
+        config: body.config,
+        updated_at: updatedAt,
+      };
+      if (typeof body.clientPasscode === 'string') {
+        upsertRow.client_passcode = body.clientPasscode.trim().slice(0, 64);
+      }
+
       const upsertRes = await fetch(`${env.url}/rest/v1/invitations?on_conflict=slug`, {
         method: 'POST',
         headers: {
           ...headers,
           Prefer: 'resolution=merge-duplicates,return=representation',
         },
-        body: JSON.stringify([
-          {
-            slug,
-            title,
-            config: body.config,
-            updated_at: updatedAt,
-          },
-        ]),
+        body: JSON.stringify([upsertRow]),
       });
 
       if (!upsertRes.ok) {

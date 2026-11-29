@@ -13,7 +13,8 @@ Built for designers and agencies delivering custom **Sri Lankan Udarata Royal We
 | **Pure Guest Invitation** | `https://yourdomain.com/` | Guests — loads live Supabase config with zero builder buttons |
 | **Multi-Client Event Slug** | `https://yourdomain.com/?event=couple-slug` | Separate client invitations hosted on one Vercel + Supabase project |
 | **Personalized Family/Guest Link** | `https://yourdomain.com/?guest=Priya%20%26%20Aarav` | Specific guest — addresses the 3D envelope & hero directly to them |
-| **Hidden Designer Studio** | `https://yourdomain.com/#/studio` *(or `/?studio=true`)* | **Only You** — unlocks Kandyan Royal / Western / Birthday presets, full editors, WhatsApp RSVP setup & instant Supabase sync |
+| **Client Login Portal** | `https://yourdomain.com/#/client` *(or `/#/client?event=slug`)* | **Your Client (Couple/Host)** — PIN login to track live RSVPs, open analytics, export CSV & generate single/batch WhatsApp guest links |
+| **Super Admin Studio** | `https://yourdomain.com/#/admin` *(or `/#/studio`)* | **Only You** — unlocks all 19 Cultural & Editorial Design Suites, client PIN setup, directory management & instant Supabase sync |
 
 ---
 

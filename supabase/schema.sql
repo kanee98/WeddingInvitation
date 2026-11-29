@@ -5,8 +5,12 @@ create table if not exists public.invitations (
   slug text primary key,
   title text,
   config jsonb not null,
+  client_passcode text not null default '',
   updated_at timestamptz not null default now()
 );
+
+alter table public.invitations
+  add column if not exists client_passcode text not null default '';
 
 alter table public.invitations enable row level security;
 

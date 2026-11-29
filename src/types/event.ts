@@ -2,11 +2,34 @@ export type EventType = 'kandyan-wedding' | 'wedding' | 'birthday';
 
 export type ThemeId =
   | 'kandyan-royal'
+  | 'lotus-mandala'
+  | 'kandyan-mural'
+  | 'golden-peony'
+  | 'beeralu-frame'
+  | 'muhurtham'
+  | 'royal-burgundy'
+  | 'terracotta-ivory'
+  | 'plum-orchid'
+  | 'sapphire-mint'
+  | 'champagne-olive'
+  | 'monochrome-minimal'
+  | 'emerald-peacock'
+  | 'midnight-sapphire'
   | 'ivory-gold'
   | 'sage-estate'
   | 'rose-velvet'
   | 'midnight-noir'
   | 'champagne-soiree';
+
+export type DesignMotif =
+  | 'lotus-mandala'
+  | 'kandyan-mural'
+  | 'golden-peony'
+  | 'beeralu-lace'
+  | 'muhurtham-temple'
+  | 'emerald-royal'
+  | 'minimalist-modern'
+  | 'classic-editorial';
 
 export type ScheduleIcon =
   | 'ceremony'
@@ -22,8 +45,16 @@ export interface ThemePalette {
   id: ThemeId;
   name: string;
   description: string;
+  category?: 'cultural' | 'editorial' | 'gala';
+  motif?: DesignMotif;
+  sourceLabel?: string;
   mode: 'light' | 'dark';
   swatches: [string, string, string];
+  fonts?: {
+    serif: string;
+    script: string;
+    sans: string;
+  };
   vars: {
     '--color-bg': string;
     '--color-surface': string;

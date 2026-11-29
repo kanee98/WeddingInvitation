@@ -57,6 +57,13 @@ export function sendJson(
   res.end(JSON.stringify(payload));
 }
 
+export function safeTokenEqual(aStr: string, bStr: string): boolean {
+  if (!aStr || !bStr) return false;
+  const a = Buffer.from(aStr, 'utf8');
+  const b = Buffer.from(bStr, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function verifyStudioPasscode(
   req: ApiRequest,
   expectedPasscode: string
@@ -73,16 +80,72 @@ export function verifyStudioPasscode(
   const provided = (Array.isArray(headerVal) ? headerVal[0] : headerVal ?? '').trim();
 
   if (!provided) {
-    return { ok: false, status: 401, error: 'Studio passcode is required to save live changes.' };
+    return { ok: false, status: 401, error: 'Super Admin passcode is required.' };
   }
 
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expectedPasscode, 'utf8');
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    return { ok: false, status: 401, error: 'Incorrect Studio passcode.' };
+  if (!safeTokenEqual(provided, expectedPasscode)) {
+    return { ok: false, status: 401, error: 'Incorrect Super Admin passcode.' };
   }
 
   return { ok: true };
+}
+
+export async function verifyDashboardPasscode(
+  req: ApiRequest,
+  env: SupabaseEnv,
+  slug: string,
+  overridePasscode?: string
+): Promise<
+  | { ok: true; role: 'super-admin' | 'client'; title?: string | null }
+  | { ok: false; status: number; error: string }
+> {
+  const studioHeader = req.headers['x-studio-passcode'];
+  const clientHeader = req.headers['x-client-passcode'];
+  const provided = (
+    overridePasscode ??
+    (Array.isArray(studioHeader) ? studioHeader[0] : studioHeader) ??
+    (Array.isArray(clientHeader) ? clientHeader[0] : clientHeader) ??
+    ''
+  ).trim();
+
+  if (!provided) {
+    return { ok: false, status: 401, error: 'Passcode is required.' };
+  }
+
+  if (env.studioPasscode && safeTokenEqual(provided, env.studioPasscode)) {
+    return { ok: true, role: 'super-admin' };
+  }
+
+  const cleanSlug = normalizeSlug(slug);
+  const res = await fetch(
+    `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(cleanSlug)}&select=title,client_passcode&limit=1`,
+    { headers: supabaseHeaders(env.serviceRoleKey) }
+  );
+
+  if (!res.ok) {
+    return { ok: false, status: 502, error: 'Failed to verify client credentials.' };
+  }
+
+  const rows = (await res.json()) as Array<{ title?: string | null; client_passcode?: string | null }>;
+  const row = rows[0];
+  if (!row) {
+    return { ok: false, status: 404, error: `No invitation found for event "${cleanSlug}".` };
+  }
+
+  const expectedClientPass = (row.client_passcode ?? '').trim();
+  if (!expectedClientPass) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Client portal login is not enabled for this event yet. Ask your designer to set a Client PIN.',
+    };
+  }
+
+  if (!safeTokenEqual(provided, expectedClientPass)) {
+    return { ok: false, status: 401, error: 'Incorrect event code or Client PIN.' };
+  }
+
+  return { ok: true, role: 'client', title: row.title ?? null };
 }
 
 export async function readJsonBody<T = Record<string, unknown>>(req: ApiRequest): Promise<T> {

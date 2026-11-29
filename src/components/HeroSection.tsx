@@ -4,7 +4,7 @@ import { Calendar, CalendarPlus, ChevronDown, Download } from 'lucide-react';
 import type { EventConfig } from '../types/event';
 import { useCountdown } from '../hooks/useCountdown';
 import { buildGoogleCalendarUrl, downloadIcsFile } from '../utils/calendar';
-import { BotanicalDivider, CornerFlourish } from './Ornament';
+import { BotanicalDivider, CornerFlourish, HeroBackdropMotif } from './Ornament';
 
 interface HeroSectionProps {
   config: EventConfig;
@@ -64,6 +64,11 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
           <CornerFlourish position="tr" />
           <CornerFlourish position="bl" />
           <CornerFlourish position="br" />
+        </div>
+
+        {/* Motif Mandala / Temple / Lace Halo Backdrop */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+          <HeroBackdropMotif className="w-[340px] h-[340px] sm:w-[540px] sm:h-[540px] text-[#ebd4b0]/22" />
         </div>
 
         {/* Invitation Suite Centerpiece */}
