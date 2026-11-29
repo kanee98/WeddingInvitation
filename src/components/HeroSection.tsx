@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { Calendar, CalendarPlus, ChevronDown, Download } from 'lucide-react';
 import { THEME_PALETTES } from '../config/presets';
+import { resolveThemeArtwork, THEME_CARD_TEXTURES } from '../config/themeArtworks';
 import type { EventConfig, LayoutVariant } from '../types/event';
 import { useCountdown } from '../hooks/useCountdown';
 import { buildGoogleCalendarUrl, downloadIcsFile } from '../utils/calendar';
@@ -200,6 +201,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
   const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
 
   const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
+  const artwork = resolveThemeArtwork(config);
   const layout: LayoutVariant =
     config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
 
@@ -218,88 +220,92 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
       config.hero.displayDate,
       config.hero.displayTime
     );
+    const frameTex = artwork.heroTextureUrl ?? THEME_CARD_TEXTURES.beeraluLaceFrame;
     return (
       <section id="top" className="relative">
-        <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <img
-            src={config.hero.backgroundImage}
-            alt=""
+        <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-12 sm:py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
+          {/* Blurred ambient lace flatlay behind card on desktop */}
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07] blur-[1px]"
+            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-30 blur-2xl"
+            style={{ backgroundImage: `url(${frameTex})` }}
           />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="relative z-10 w-full max-w-3xl bg-[var(--color-surface)]/96 backdrop-blur-xs p-7 sm:p-14 text-center shadow-2xl border-2 border-[var(--color-accent)]/40"
+            className="relative z-10 w-full max-w-[680px] rounded-2xl shadow-[0_32px_90px_-18px_rgba(32,24,18,0.28)] overflow-hidden text-center"
             style={{
-              outline: '2px dashed color-mix(in srgb, var(--color-accent) 45%, transparent)',
-              outlineOffset: '-14px',
+              backgroundImage: `url(${frameTex})`,
+              backgroundSize: '100% 100%',
+              backgroundPosition: 'center',
             }}
           >
-            {/* Monogram Emblem */}
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-[var(--color-accent)]/60 font-serif-display text-lg tracking-[0.18em] text-[var(--color-accent)]">
-              {config.footer.monogram}
-            </div>
-
-            {guestPill}
-
-            <p className="text-[11px] tracking-[0.3em] uppercase text-[var(--color-accent)]">
-              {config.hero.eyebrow}
-            </p>
-
-            {/* Portrait Oval Cameo */}
-            <div className="mx-auto my-6 w-36 h-44 sm:w-44 sm:h-52 rounded-full p-1.5 border border-[var(--color-accent)]/50 overflow-hidden shadow-md">
-              <img
-                src={config.hero.backgroundImage}
-                alt={config.meta.pageTitle}
-                className="h-full w-full rounded-full object-cover"
-              />
-            </div>
-
-            <h1 className="gold-foil-heading font-serif-display text-4xl sm:text-6xl font-light tracking-wide text-[var(--color-ink)]">
-              {config.hero.primaryName}
-              {config.hero.secondaryName && (
-                <>
-                  <span className="font-script mx-3 text-4xl sm:text-5xl text-[var(--color-accent)]">
-                    {config.hero.connector || '&'}
-                  </span>
-                  {config.hero.secondaryName}
-                </>
-              )}
-            </h1>
-
-            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-[var(--color-muted)]">
-              {config.hero.subtitle}
-            </p>
-
-            {/* Signature Split Calendar Date Grid */}
-            <div className="mx-auto mt-8 max-w-xl border-y border-[var(--color-border)] py-4 grid grid-cols-3 items-center divide-x divide-[var(--color-border)] text-[var(--color-ink)]">
-              <div className="px-2 text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase">
-                {seg.weekday}
+            {/* Letterpress text sits well inside the handmade cotton mat inside the Beeralu lace rim */}
+            <div className="px-[15%] sm:px-[16.5%] py-20 sm:py-24">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-accent)]/60 bg-[#faf7f2]/85 font-serif-display text-base tracking-[0.18em] text-[var(--color-accent)] shadow-xs">
+                {config.footer.monogram}
               </div>
-              <div className="px-2">
-                <div className="text-[10px] tracking-[0.26em] uppercase text-[var(--color-accent)]">
-                  {seg.month}
+
+              {guestPill}
+
+              <p className="text-[11px] tracking-[0.3em] uppercase text-[var(--color-accent)] font-semibold">
+                {config.hero.eyebrow}
+              </p>
+
+              {/* Portrait Oval Cameo */}
+              <div className="mx-auto my-5 w-32 h-40 sm:w-40 sm:h-48 rounded-full p-1.5 border border-[var(--color-accent)]/55 bg-[#faf7f2] overflow-hidden shadow-md">
+                <img
+                  src={config.hero.backgroundImage}
+                  alt={config.meta.pageTitle}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </div>
+
+              <h1 className="gold-foil-heading font-serif-display text-4xl sm:text-5xl font-light tracking-wide text-[var(--color-ink)]">
+                {config.hero.primaryName}
+                {config.hero.secondaryName && (
+                  <>
+                    <span className="font-script mx-2.5 text-3xl sm:text-5xl text-[var(--color-accent)]">
+                      {config.hero.connector || '&'}
+                    </span>
+                    {config.hero.secondaryName}
+                  </>
+                )}
+              </h1>
+
+              <p className="mx-auto mt-3.5 max-w-md text-xs sm:text-sm leading-relaxed text-[var(--color-muted)]">
+                {config.hero.subtitle}
+              </p>
+
+              {/* Signature Split Calendar Date Grid */}
+              <div className="mx-auto mt-7 max-w-md border-y border-[var(--color-border)] py-3.5 grid grid-cols-3 items-center divide-x divide-[var(--color-border)] text-[var(--color-ink)]">
+                <div className="px-2 text-[10px] sm:text-xs font-semibold tracking-[0.2em] uppercase">
+                  {seg.weekday}
                 </div>
-                <div className="font-serif-display text-3xl sm:text-5xl font-semibold leading-none my-0.5">
-                  {seg.dayNum}
+                <div className="px-2">
+                  <div className="text-[9px] sm:text-[10px] tracking-[0.24em] uppercase text-[var(--color-accent)]">
+                    {seg.month}
+                  </div>
+                  <div className="font-serif-display text-3xl sm:text-4xl font-semibold leading-none my-0.5">
+                    {seg.dayNum}
+                  </div>
+                  <div className="text-[9px] sm:text-[10px] tracking-[0.24em] text-[var(--color-muted)]">
+                    {seg.year}
+                  </div>
                 </div>
-                <div className="text-[10px] tracking-[0.26em] text-[var(--color-muted)]">
-                  {seg.year}
+                <div className="px-2 text-[10px] sm:text-xs font-semibold tracking-[0.18em] uppercase">
+                  {seg.time}
                 </div>
               </div>
-              <div className="px-2 text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase">
-                {seg.time}
-              </div>
+
+              <p className="mt-4 text-[11px] tracking-[0.2em] uppercase text-[var(--color-muted)]">
+                {config.venue.name} · {config.hero.locationShort}
+              </p>
+
+              <CountdownAndActions config={config} variant="surface" />
             </div>
-
-            <p className="mt-4 text-xs tracking-[0.22em] uppercase text-[var(--color-muted)]">
-              {config.venue.name} · {config.hero.locationShort}
-            </p>
-
-            <CountdownAndActions config={config} variant="surface" />
           </motion.div>
         </div>
         <EpigraphBlock config={config} />
@@ -309,73 +315,96 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
 
   /* ==================== 2. LOTUS MANDALA / GOLDEN PEONY STATIONERY ==================== */
   if (layout === 'lotus-mandala') {
+    const sheetTex =
+      artwork.heroTextureUrl ??
+      (artwork.isPeony
+        ? THEME_CARD_TEXTURES.goldenPeony
+        : THEME_CARD_TEXTURES.lotusMandala);
     return (
       <section id="top" className="relative">
-        <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <img
-            src={config.hero.backgroundImage}
-            alt=""
+        <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-12 sm:py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-[1px]"
+            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-30 blur-2xl"
+            style={{ backgroundImage: `url(${sheetTex})` }}
           />
-          <div className="pointer-events-none absolute inset-4 sm:inset-8 border border-[var(--color-accent)]/30" />
-          <div className="pointer-events-none absolute inset-6 sm:inset-10 border border-[var(--color-accent)]/15" />
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className="relative z-10 mx-auto max-w-3xl text-center py-8 px-4"
+            className="relative z-10 mx-auto max-w-[660px] w-full rounded-2xl shadow-[0_32px_90px_-18px_rgba(32,24,18,0.28)] border border-[var(--color-accent)]/35 overflow-hidden text-center"
+            style={{
+              backgroundImage: `url(${sheetTex})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
           >
-            <div className="mx-auto mb-5 inline-flex flex-col items-center">
-              <span className="font-serif-display text-sm tracking-[0.3em] text-[var(--color-accent)]">
-                {config.footer.monogram}
-              </span>
-              <span className="mt-2 h-4 w-px bg-[var(--color-accent)]/40" />
-            </div>
+            {/* Delicate radial reading scrim keeps champagne borders/peonies crisp around center */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: artwork.isDarkSurface
+                  ? 'radial-gradient(circle at 50% 52%, rgba(12,16,18,0.52) 0%, rgba(12,16,18,0.22) 72%)'
+                  : 'radial-gradient(circle at 50% 52%, rgba(255,252,246,0.82) 0%, rgba(255,252,246,0.48) 58%, transparent 86%)',
+              }}
+            />
 
-            {guestPill}
-
-            <p className="text-[11px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
-              {config.hero.eyebrow}
-            </p>
-
-            <h1 className="gold-foil-heading mt-4 font-serif-display text-5xl sm:text-7xl font-light text-[var(--color-ink)] leading-[1.06]">
-              {config.hero.primaryName}
-              {config.hero.secondaryName && (
-                <>
-                  <span className="font-script block sm:inline mx-3 text-4xl sm:text-6xl text-[var(--color-accent)]">
-                    {config.hero.connector || '&'}
-                  </span>
-                  {config.hero.secondaryName}
-                </>
-              )}
-            </h1>
-
-            <BotanicalDivider className="my-6" />
-
-            {/* Framed Cathedral Arch Cameo Portrait */}
-            <div className="relative mx-auto my-6 w-60 sm:w-72 aspect-[3/4] rounded-t-full border-2 border-[var(--color-accent)]/45 p-2.5 bg-[var(--color-surface)] shadow-xl">
-              <div className="h-full w-full rounded-t-full overflow-hidden border border-[var(--color-accent)]/25">
-                <img
-                  src={config.hero.backgroundImage}
-                  alt={config.meta.pageTitle}
-                  className="h-full w-full object-cover"
-                />
+            <div className="relative z-10 px-6 sm:px-14 py-14 sm:py-20">
+              <div className="mx-auto mb-4 inline-flex flex-col items-center">
+                <span className="font-serif-display text-sm tracking-[0.3em] text-[var(--color-accent)] font-semibold">
+                  {config.footer.monogram}
+                </span>
+                <span className="mt-2 h-4 w-px bg-[var(--color-accent)]/45" />
               </div>
+
+              {guestPill}
+
+              <p className="text-[11px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
+                {config.hero.eyebrow}
+              </p>
+
+              <h1 className="gold-foil-heading mt-3.5 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)] leading-[1.06]">
+                {config.hero.primaryName}
+                {config.hero.secondaryName && (
+                  <>
+                    <span className="font-script block sm:inline mx-2.5 text-4xl sm:text-5xl text-[var(--color-accent)]">
+                      {config.hero.connector || '&'}
+                    </span>
+                    {config.hero.secondaryName}
+                  </>
+                )}
+              </h1>
+
+              <BotanicalDivider className="my-5" />
+
+              {/* Framed Cathedral Arch Cameo Portrait */}
+              <div className="relative mx-auto my-5 w-48 sm:w-56 aspect-[3/4] rounded-t-full border-2 border-[var(--color-accent)]/55 p-2 bg-[var(--color-surface)]/95 shadow-xl">
+                <div className="h-full w-full rounded-t-full overflow-hidden border border-[var(--color-accent)]/25">
+                  <img
+                    src={config.hero.backgroundImage}
+                    alt={config.meta.pageTitle}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+
+              <p className="mx-auto mt-4 max-w-lg font-serif-display italic text-base sm:text-xl text-[var(--color-ink)]/85">
+                {config.hero.subtitle}
+              </p>
+
+              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-6 py-2 text-xs tracking-[0.22em] uppercase text-[var(--color-ink)] shadow-xs">
+                <span>{config.hero.displayDate}</span>
+                <span className="h-1 w-1 rounded-full bg-[var(--color-accent)]" />
+                <span>{config.hero.locationShort}</span>
+              </div>
+
+              <CountdownAndActions
+                config={config}
+                variant={artwork.isDarkSurface ? 'glass-dark' : 'surface'}
+              />
             </div>
-
-            <p className="mx-auto mt-4 max-w-xl font-serif-display italic text-lg sm:text-xl text-[var(--color-muted)]">
-              {config.hero.subtitle}
-            </p>
-
-            <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-2 text-xs tracking-[0.24em] uppercase text-[var(--color-ink)]">
-              <span>{config.hero.displayDate}</span>
-              <span className="h-1 w-1 rounded-full bg-[var(--color-accent)]" />
-              <span>{config.hero.locationShort}</span>
-            </div>
-
-            <CountdownAndActions config={config} variant="surface" />
           </motion.div>
         </div>
         <EpigraphBlock config={config} />
@@ -383,66 +412,102 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     );
   }
 
-  /* ==================== 3. HERITAGE MURAL / MUHURTHAM TEMPLE ARCH ==================== */
+  /* ==================== 3. MUHURTHAM / HERITAGE MURAL STORY SCROLL (INVITATION.LK INSPIRED) ==================== */
   if (layout === 'heritage-mural') {
+    const gopuramScene = artwork.heroTextureUrl ?? THEME_CARD_TEXTURES.muhurthamGopuram;
     return (
       <section id="top" className="relative">
-        <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-14 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <img
-            src={config.hero.backgroundImage}
-            alt=""
+        <div className="relative min-h-[100svh] flex items-center justify-center px-2 sm:px-6 py-10 sm:py-14 bg-[#f5e7d2] overflow-hidden">
+          {/* Desktop blurred ambient surround matching Muhurtham scene palette */}
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07] blur-[1px]"
+            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-55 blur-2xl"
+            style={{ backgroundImage: `url(${gopuramScene})` }}
           />
 
+          {/* Centered Story Scroll Card */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.95, ease: EASE_EDITORIAL }}
-            className="relative z-10 mx-auto max-w-3xl w-full stationery-card rounded-t-[11rem] rounded-b-3xl border border-[var(--color-accent)]/40 px-6 sm:px-14 pt-14 pb-12 text-center shadow-2xl"
+            className="relative z-10 mx-auto w-full md:w-[min(640px,92vw)] min-h-[82svh] rounded-3xl overflow-hidden border border-[#d6b372]/55 shadow-[0_36px_96px_-18px_rgba(62,36,12,0.42)] flex flex-col justify-end text-center"
+            style={{
+              backgroundImage: `url(${gopuramScene})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'top center',
+            }}
           >
-            {guestPill}
+            {/* Soft golden parchment scrim blending lower gopuram mist cleanly for razor-sharp serif typography */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(253, 248, 238, 0.96) 28%, rgba(253, 248, 238, 0.86) 52%, rgba(253, 248, 238, 0.25) 72%, rgba(253, 248, 238, 0.04) 100%)',
+              }}
+            />
 
-            <p className="text-[11px] font-semibold tracking-[0.34em] uppercase text-[var(--color-accent)]">
-              {config.hero.eyebrow}
-            </p>
+            {/* Traditional Flanking Kuthu Vilakku Oil Lamps */}
+            <img
+              src={THEME_CARD_TEXTURES.muhurthamVilakku}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 left-1 sm:left-3 w-14 sm:w-20 opacity-95 drop-shadow-[0_10px_18px_rgba(60,30,10,0.3)] select-none z-20"
+            />
+            <img
+              src={THEME_CARD_TEXTURES.muhurthamVilakku}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 right-1 sm:right-3 w-14 sm:w-20 opacity-95 -scale-x-100 drop-shadow-[0_10px_18px_rgba(60,30,10,0.3)] select-none z-20"
+            />
 
-            <h1 className="gold-foil-heading mt-4 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)]">
-              {config.hero.primaryName}
-              {config.hero.secondaryName && (
-                <>
-                  <span className="font-script mx-3 text-4xl sm:text-6xl text-[var(--color-accent)]">
-                    {config.hero.connector || '&'}
-                  </span>
-                  {config.hero.secondaryName}
-                </>
-              )}
-            </h1>
+            {/* Typography Overlay in the Open Morning Mist */}
+            <div className="relative z-10 px-6 sm:px-14 pt-48 sm:pt-56 pb-10 sm:pb-12">
+              {guestPill}
 
-            <BotanicalDivider className="my-5" />
+              <p className="text-[11px] font-semibold tracking-[0.34em] uppercase text-[var(--color-accent)]">
+                {config.hero.eyebrow}
+              </p>
 
-            {/* Mural Arch Photo Frame */}
-            <div className="mx-auto my-6 max-w-md aspect-[16/11] rounded-t-[8rem] rounded-b-2xl overflow-hidden border-2 border-[var(--color-accent)]/45 p-1.5 bg-[var(--color-surface-alt)] shadow-lg">
-              <img
-                src={config.hero.backgroundImage}
-                alt={config.meta.pageTitle}
-                className="h-full w-full rounded-t-[7.5rem] rounded-b-xl object-cover"
-              />
+              {/* Subtle Medallion Portrait Badge */}
+              <div className="mx-auto my-4 h-24 w-24 sm:h-28 sm:w-28 rounded-full overflow-hidden border-2 border-[#d1a453] p-1 bg-[#fdf8ee] shadow-lg">
+                <img
+                  src={config.hero.backgroundImage}
+                  alt={config.meta.pageTitle}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </div>
+
+              <h1 className="gold-foil-heading mt-2 font-serif-display text-4xl sm:text-5xl font-light text-[var(--color-ink)]">
+                {config.hero.primaryName}
+                {config.hero.secondaryName && (
+                  <>
+                    <span className="font-script mx-2.5 text-4xl sm:text-5xl text-[var(--color-accent)]">
+                      {config.hero.connector || '&'}
+                    </span>
+                    {config.hero.secondaryName}
+                  </>
+                )}
+              </h1>
+
+              <BotanicalDivider className="my-4" />
+
+              <p className="mx-auto max-w-md font-serif-display italic text-base sm:text-lg text-[var(--color-muted)]">
+                {config.hero.subtitle}
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[var(--color-ink)] font-semibold">
+                <span>{config.hero.displayDate}</span>
+                <span>·</span>
+                <span>{config.hero.displayTime}</span>
+                <span>·</span>
+                <span>{config.hero.locationShort}</span>
+              </div>
+
+              <div className="px-6 sm:px-12">
+                <CountdownAndActions config={config} variant="surface" />
+              </div>
             </div>
-
-            <p className="mx-auto max-w-xl font-serif-display italic text-lg sm:text-xl text-[var(--color-muted)]">
-              {config.hero.subtitle}
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-xs tracking-[0.26em] uppercase text-[var(--color-ink)] font-medium">
-              <span>{config.hero.displayDate}</span>
-              <span>·</span>
-              <span>{config.hero.displayTime}</span>
-              <span>·</span>
-              <span>{config.hero.locationShort}</span>
-            </div>
-
-            <CountdownAndActions config={config} variant="surface" />
           </motion.div>
         </div>
         <EpigraphBlock config={config} />
@@ -450,29 +515,58 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     );
   }
 
-  /* ==================== 4. SPLIT CATHEDRAL ARCH (NIMMI & RISHAN / HASHMI & ZERLIN / VISHAN & NATHASHA) ==================== */
+  /* ==================== 4. ROYAL SILK / FLORENTINE VELVET ARCH SPLIT ==================== */
   if (layout === 'cathedral-arch' || layout === 'royal-split') {
     const isDark = palette.mode === 'dark';
     const isPill = palette.cardShape === 'pill';
+    const richTexture = artwork.heroTextureUrl;
     return (
       <section id="top" className="relative">
-        <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <img
-            src={config.hero.backgroundImage}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-[1px]"
-          />
+        <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-14 bg-[var(--color-bg)] paper-grain overflow-hidden">
+          {richTexture ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-35 blur-2xl"
+              style={{ backgroundImage: `url(${richTexture})` }}
+            />
+          ) : (
+            <img
+              src={config.hero.backgroundImage}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-[1px]"
+            />
+          )}
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE_EDITORIAL }}
-            className={`relative z-10 mx-auto max-w-5xl w-full stationery-card p-6 sm:p-12 ${
-              isPill ? 'rounded-[3rem]' : ''
+            className={`relative z-10 mx-auto max-w-5xl w-full stationery-card p-8 sm:p-14 overflow-hidden shadow-[0_34px_95px_-20px_rgba(0,0,0,0.55)] ${
+              isPill ? 'rounded-[3rem]' : 'rounded-2xl'
             }`}
+            style={
+              richTexture
+                ? {
+                    backgroundImage: `url(${richTexture})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }
+                : undefined
+            }
           >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {richTexture && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: isDark
+                    ? 'radial-gradient(circle at 45% 50%, rgba(10,12,16,0.48), rgba(8,10,14,0.28))'
+                    : 'radial-gradient(circle at 45% 50%, rgba(255,252,246,0.72), rgba(255,252,246,0.42))',
+                }}
+              />
+            )}
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
               {/* Typographic Column */}
               <div className="lg:col-span-6 text-center lg:text-left space-y-4">
                 {guestPill}
@@ -574,59 +668,80 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
     );
   }
 
-  /* ==================== 5. VELVET CURTAIN ROYAL STAGE (VIMUKTHI & PIUMI) ==================== */
+  /* ==================== 5. VELVET CURTAIN ROYAL STAGE (EMBOSSED COUTURE VELVET) ==================== */
   if (layout === 'velvet-curtain') {
     const initials = [config.hero.primaryName[0], config.hero.secondaryName[0]]
       .filter(Boolean)
       .join(' ✦ ');
+    const velvetTex = artwork.heroTextureUrl ?? THEME_CARD_TEXTURES.burgundyVelvet;
     return (
       <section id="top" className="relative">
-        <div className="relative min-h-[100svh] flex items-center justify-center px-4 sm:px-8 py-16 bg-[var(--color-bg)] paper-grain overflow-hidden">
-          <div className="pointer-events-none absolute inset-4 sm:inset-8 border border-[var(--color-accent)]/35" />
+        <div className="relative min-h-[100svh] flex items-center justify-center px-3 sm:px-8 py-14 bg-[var(--color-bg)] overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden md:block absolute inset-0 bg-cover bg-center scale-110 opacity-40 blur-2xl"
+            style={{ backgroundImage: `url(${velvetTex})` }}
+          />
 
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, ease: EASE_EDITORIAL }}
-            className="relative z-10 mx-auto max-w-3xl text-center text-[var(--color-ink)]"
+            className="relative z-10 mx-auto max-w-[680px] w-full rounded-2xl border border-[var(--color-accent)]/40 px-6 sm:px-14 py-14 sm:py-18 text-center text-[var(--color-ink)] shadow-[0_36px_96px_-18px_rgba(0,0,0,0.65)] overflow-hidden"
+            style={{
+              backgroundImage: `url(${velvetTex})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
           >
-            <div className="mb-4 text-xs tracking-[0.42em] uppercase text-[var(--color-accent)] font-semibold">
-              {initials || config.footer.monogram}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 50%, rgba(12,6,10,0.42), rgba(8,4,8,0.22))',
+              }}
+            />
+
+            <div className="relative z-10">
+              <div className="mb-4 text-xs tracking-[0.42em] uppercase text-[var(--color-accent)] font-semibold">
+                {initials || config.footer.monogram}
+              </div>
+              {guestPill}
+              <p className="text-[11px] tracking-[0.36em] uppercase text-[var(--color-muted)]">
+                {config.hero.eyebrow}
+              </p>
+
+              <h1 className="gold-foil-heading mt-4 font-serif-display text-4xl sm:text-6xl font-light tracking-wider uppercase">
+                {config.hero.primaryName}
+                {config.hero.secondaryName && (
+                  <>
+                    <span className="font-script block sm:inline normal-case mx-3 text-4xl sm:text-5xl text-[var(--color-accent)]">
+                      {config.hero.connector || '&'}
+                    </span>
+                    {config.hero.secondaryName}
+                  </>
+                )}
+              </h1>
+
+              <div className="mx-auto my-7 w-56 sm:w-64 aspect-[4/5] rounded-t-full border-2 border-[var(--color-accent)]/60 p-2 bg-[var(--color-surface)] shadow-2xl">
+                <img
+                  src={config.hero.backgroundImage}
+                  alt={config.meta.pageTitle}
+                  className="h-full w-full rounded-t-full object-cover"
+                />
+              </div>
+
+              <p className="mx-auto max-w-lg font-serif-display italic text-lg sm:text-xl text-[var(--color-muted)]">
+                {config.hero.subtitle}
+              </p>
+
+              <p className="mt-4 text-xs tracking-[0.28em] uppercase text-[var(--color-accent)]">
+                {config.hero.displayDate} · {config.hero.locationShort}
+              </p>
+
+              <CountdownAndActions config={config} variant="glass-dark" />
             </div>
-            {guestPill}
-            <p className="text-[11px] tracking-[0.36em] uppercase text-[var(--color-muted)]">
-              {config.hero.eyebrow}
-            </p>
-
-            <h1 className="gold-foil-heading mt-4 font-serif-display text-5xl sm:text-7xl font-light tracking-wider uppercase">
-              {config.hero.primaryName}
-              {config.hero.secondaryName && (
-                <>
-                  <span className="font-script block sm:inline normal-case mx-3 text-5xl text-[var(--color-accent)]">
-                    {config.hero.connector || '&'}
-                  </span>
-                  {config.hero.secondaryName}
-                </>
-              )}
-            </h1>
-
-            <div className="mx-auto my-7 w-64 sm:w-80 aspect-[4/5] rounded-t-full border-2 border-[var(--color-accent)]/60 p-2 bg-[var(--color-surface)] shadow-2xl">
-              <img
-                src={config.hero.backgroundImage}
-                alt={config.meta.pageTitle}
-                className="h-full w-full rounded-t-full object-cover"
-              />
-            </div>
-
-            <p className="mx-auto max-w-lg font-serif-display italic text-lg sm:text-xl text-[var(--color-muted)]">
-              {config.hero.subtitle}
-            </p>
-
-            <p className="mt-4 text-xs tracking-[0.28em] uppercase text-[var(--color-accent)]">
-              {config.hero.displayDate} · {config.hero.locationShort}
-            </p>
-
-            <CountdownAndActions config={config} variant="glass-dark" />
           </motion.div>
         </div>
         <EpigraphBlock config={config} />

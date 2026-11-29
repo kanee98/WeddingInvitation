@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { THEME_PALETTES } from '../config/presets';
+import { resolveThemeArtwork } from '../config/themeArtworks';
 import { DESIGN_TEMPLATE_STARTERS } from '../config/designTemplates';
 import type {
   EventConfig,
@@ -565,6 +566,11 @@ export function CustomizerDrawer({
                         )
                         .map((palette) => {
                           const selected = config.themeId === palette.id;
+                          const thumbArtwork = resolveThemeArtwork({
+                            themeId: palette.id,
+                            motif: palette.motif,
+                            layoutVariant: palette.layoutVariant,
+                          });
                           return (
                             <button
                               key={palette.id}
@@ -576,19 +582,30 @@ export function CustomizerDrawer({
                                   : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-accent)]/50'
                               }`}
                             >
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-xs font-semibold text-[var(--color-ink)]">
-                                    {palette.name}
-                                  </span>
-                                  {palette.sourceLabel && (
-                                    <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--color-muted)]">
-                                      {palette.sourceLabel}
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className="h-12 w-9 shrink-0 rounded-md border border-black/15 bg-cover bg-center shadow-xs"
+                                  style={{
+                                    backgroundColor: palette.swatches[0],
+                                    backgroundImage: thumbArtwork.heroTextureUrl
+                                      ? `url(${thumbArtwork.heroTextureUrl})`
+                                      : `url(${thumbArtwork.cardTextureUrl})`,
+                                  }}
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs font-semibold text-[var(--color-ink)]">
+                                      {palette.name}
                                     </span>
-                                  )}
-                                </div>
-                                <div className="mt-0.5 text-[11px] text-[var(--color-muted)]">
-                                  {palette.description}
+                                    {palette.sourceLabel && (
+                                      <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--color-muted)]">
+                                        {palette.sourceLabel}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="mt-0.5 text-[11px] text-[var(--color-muted)]">
+                                    {palette.description}
+                                  </div>
                                 </div>
                               </div>
                               <div className="flex items-center -space-x-1.5 shrink-0">

@@ -10,6 +10,7 @@ import {
   Utensils,
   Wine,
 } from 'lucide-react';
+import { resolveThemeArtwork, THEME_CARD_TEXTURES } from '../config/themeArtworks';
 import type { EventConfig, ScheduleIcon } from '../types/event';
 import { BotanicalDivider } from './Ornament';
 
@@ -46,6 +47,8 @@ export function ScheduleSection({ config }: ScheduleSectionProps) {
   });
   const lineHeight = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
 
+  const artwork = resolveThemeArtwork(config);
+
   if (!config.schedule.enabled || config.schedule.items.length === 0) return null;
 
   return (
@@ -53,7 +56,67 @@ export function ScheduleSection({ config }: ScheduleSectionProps) {
       id="schedule"
       className="py-24 sm:py-36 px-4 sm:px-6 bg-[var(--color-surface-alt)]/55 border-y border-[var(--color-border)] paper-grain"
     >
-      <div className="mx-auto max-w-4xl stationery-card rounded-3xl px-6 py-16 sm:px-14 sm:py-22">
+      <div
+        className="relative mx-auto max-w-4xl stationery-card rounded-3xl px-6 py-16 sm:px-14 sm:py-22 overflow-hidden"
+        style={
+          !artwork.isMuhurtham && artwork.scheduleTextureUrl
+            ? {
+                backgroundImage: `url(${artwork.scheduleTextureUrl})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : undefined
+        }
+      >
+        {!artwork.isMuhurtham && artwork.scheduleTextureUrl && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: artwork.isDarkSurface
+                ? 'rgba(10, 12, 16, 0.56)'
+                : 'rgba(255, 252, 246, 0.82)',
+            }}
+          />
+        )}
+
+        {/* Muhurtham Mandapam Panoramic Illustrated Header Scene */}
+        {artwork.isMuhurtham && (
+          <div className="relative -mx-6 -mt-16 sm:-mx-14 sm:-mt-22 mb-12 h-64 sm:h-80 overflow-hidden">
+            <img
+              src={THEME_CARD_TEXTURES.muhurthamMandapam}
+              alt="Sacred Outdoor Wedding Mandapam"
+              className="h-full w-full object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to top, var(--color-surface) 4%, color-mix(in srgb, var(--color-surface) 45%, transparent) 38%, transparent 82%)',
+              }}
+            />
+          </div>
+        )}
+
+        {artwork.showFlankingLamps && (
+          <>
+            <img
+              src={THEME_CARD_TEXTURES.muhurthamVilakku}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute bottom-3 left-3 w-16 opacity-90 drop-shadow-md select-none z-10"
+            />
+            <img
+              src={THEME_CARD_TEXTURES.muhurthamVilakku}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute bottom-3 right-3 w-16 opacity-90 -scale-x-100 drop-shadow-md select-none z-10"
+            />
+          </>
+        )}
+
+        <div className="relative z-10">
         {/* Letterpress Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -135,6 +198,7 @@ export function ScheduleSection({ config }: ScheduleSectionProps) {
               );
             })}
           </div>
+        </div>
         </div>
       </div>
     </section>

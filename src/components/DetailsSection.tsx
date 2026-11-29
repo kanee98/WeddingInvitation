@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { resolveThemeArtwork } from '../config/themeArtworks';
 import type { EventConfig } from '../types/event';
 import { BotanicalDivider } from './Ornament';
 
@@ -10,6 +11,7 @@ interface DetailsSectionProps {
 
 export function DetailsSection({ config }: DetailsSectionProps) {
   const [openFaqId, setOpenFaqId] = useState<string | null>(config.faq.items[0]?.id ?? null);
+  const artwork = resolveThemeArtwork(config);
 
   if (!config.dressCode.enabled && !config.registry.enabled && !config.faq.enabled) {
     return null;
@@ -25,8 +27,23 @@ export function DetailsSection({ config }: DetailsSectionProps) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="stationery-card rounded-3xl p-8 sm:p-14 text-center"
+            className="relative stationery-card rounded-3xl p-8 sm:p-14 text-center overflow-hidden"
+            style={{
+              backgroundImage: `url(${artwork.heroTextureUrl ?? artwork.cardTextureUrl})`,
+              backgroundSize: artwork.heroTextureUrl ? 'cover' : '280px 280px',
+              backgroundPosition: 'center',
+            }}
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: artwork.isDarkSurface
+                  ? 'rgba(10, 12, 16, 0.52)'
+                  : 'rgba(255, 252, 246, 0.84)',
+              }}
+            />
+            <div className="relative z-10">
             <p className="text-[11px] tracking-[0.34em] uppercase text-[var(--color-accent)]">
               {config.dressCode.eyebrow}
             </p>
@@ -61,6 +78,7 @@ export function DetailsSection({ config }: DetailsSectionProps) {
                 {config.dressCode.note}
               </p>
             )}
+            </div>
           </motion.div>
         )}
 

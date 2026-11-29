@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import type { EventType, ParticleStyle } from '../types/event';
+import { PETAL_SPRITE_URLS } from '../config/themeArtworks';
 
 interface FlowerPetalsProps {
   active: boolean;
@@ -59,49 +60,40 @@ const ENVELOPE_BURST_PETALS = [
   { id: 'b14', x: 55, yPeak: -215, yEnd: 380, size: 17, rot: -120, delay: 0.11, variant: 3 as const },
 ];
 
-function getPetalColors(
+function getPetalSpriteUrl(
   eventType: EventType,
   variant: 0 | 1 | 2 | 3,
   particleStyle: ParticleStyle = 'rose-lotus'
-) {
+): string {
   if (particleStyle === 'gold-dust') {
-    const sets = [
-      { light: '#FFFDF2', mid: '#F2D584', edge: '#B98A2F' },
-      { light: '#FFF9DF', mid: '#E8C56E', edge: '#9E7120' },
-      { light: '#FFFFFF', mid: '#F5E4AE', edge: '#C79A3A' },
-      { light: '#FFF5D6', mid: '#DFB65D', edge: '#8C6420' },
-    ];
-    return sets[variant];
+    return PETAL_SPRITE_URLS.gold;
   }
-
   if (particleStyle === 'jasmine-white') {
-    const sets = [
-      { light: '#FFFFFF', mid: '#FAF7EF', edge: '#E2D8C4' },
-      { light: '#FFFDF8', mid: '#F3EEE3', edge: '#D4C7AF' },
-      { light: '#FFFFFF', mid: '#F8F4EC', edge: '#DFD4BE' },
-      { light: '#FEFDF9', mid: '#EFE9DB', edge: '#C9B99A' },
-    ];
-    return sets[variant];
+    const jasmineMix = [
+      PETAL_SPRITE_URLS.jasmine,
+      PETAL_SPRITE_URLS.jasmine,
+      PETAL_SPRITE_URLS.lotus,
+      PETAL_SPRITE_URLS.gold,
+    ] as const;
+    return jasmineMix[variant];
   }
-
   if (eventType === 'birthday') {
-    const sets = [
-      { light: '#FFF9EE', mid: '#F4DFC0', edge: '#D4A86E' }, // Champagne
-      { light: '#FDECE8', mid: '#EAB7A8', edge: '#C77A6A' }, // Soft Peach Rose
-      { light: '#FFFDF8', mid: '#EFE3CF', edge: '#C7AE88' }, // Ivory Cream
-      { light: '#FBE4C8', mid: '#E6AF74', edge: '#B6763A' }, // Amber Gold
-    ];
-    return sets[variant];
+    const birthdayMix = [
+      PETAL_SPRITE_URLS.gold,
+      PETAL_SPRITE_URLS.lotus,
+      PETAL_SPRITE_URLS.jasmine,
+      PETAL_SPRITE_URLS.crimson,
+    ] as const;
+    return birthdayMix[variant];
   }
-
-  // Kandyan Royal & Classic Wedding (Jasmine Cream, Blush Nelum Lotus, Crimson Rose & Sovereign Gold)
-  const sets = [
-    { light: '#FFFDF8', mid: '#F6EBD8', edge: '#DEC49C' }, // Pichcha Jasmine Ivory
-    { light: '#FCE3E6', mid: '#EAA8B0', edge: '#C46874' }, // Nelum Pink Lotus
-    { light: '#E68C8A', mid: '#A82E3B', edge: '#6E1420' }, // Udarata Crimson Rose
-    { light: '#FFF7DF', mid: '#EAD19A', edge: '#B98C3C' }, // Champagne Gold Petal
-  ];
-  return sets[variant];
+  // Royal Wedding & Heritage mix: Jasmine Pichcha blossom, Blush Lotus petal, Crimson Velvet Rose & Gold Leaf
+  const royalMix = [
+    PETAL_SPRITE_URLS.jasmine,
+    PETAL_SPRITE_URLS.lotus,
+    PETAL_SPRITE_URLS.crimson,
+    PETAL_SPRITE_URLS.gold,
+  ] as const;
+  return royalMix[variant];
 }
 
 function PetalShape({
@@ -115,8 +107,7 @@ function PetalShape({
   variant: 0 | 1 | 2 | 3;
   particleStyle?: ParticleStyle;
 }) {
-  const { light, mid, edge } = getPetalColors(eventType, variant, particleStyle);
-  if (particleStyle === 'gold-dust') {
+  if (particleStyle === 'gold-dust' && variant % 2 === 1) {
     const speckSize = Math.max(5, Math.round(size * 0.45));
     return (
       <span
@@ -124,42 +115,31 @@ function PetalShape({
         style={{
           width: speckSize,
           height: speckSize,
-          background: `radial-gradient(circle at 30% 30%, ${light}, ${mid} 60%, ${edge})`,
-          boxShadow: `0 0 ${speckSize + 4}px ${mid}`,
+          background: 'radial-gradient(circle at 30% 30%, #FFFDF2, #F2D584 60%, #B98A2F)',
+          boxShadow: `0 0 ${speckSize + 5}px rgba(242, 213, 132, 0.85)`,
         }}
       />
     );
   }
-  const gradId = `petalGrad-${eventType}-${particleStyle}-${variant}`;
+
+  const spriteUrl = getPetalSpriteUrl(eventType, variant, particleStyle);
+  const renderPx = Math.max(16, Math.round(size * 1.48));
 
   return (
-    <svg
-      width={size}
-      height={size * 1.28}
-      viewBox="0 0 24 30"
-      fill="none"
-      style={{ filter: 'drop-shadow(0 2px 3px rgba(55, 30, 20, 0.15))' }}
-    >
-      <defs>
-        <radialGradient id={gradId} cx="35%" cy="28%" r="72%">
-          <stop offset="0%" stopColor={light} />
-          <stop offset="62%" stopColor={mid} />
-          <stop offset="100%" stopColor={edge} />
-        </radialGradient>
-      </defs>
-      {/* Organic curled rose / lotus petal silhouette */}
-      <path
-        d="M12 2 C18 4, 22 11, 20 19 C18.5 25, 14.5 28.5, 12 28.5 C9.5 28.5, 5.5 25, 4 19 C2 11, 6 4, 12 2 Z"
-        fill={`url(#${gradId})`}
-      />
-      {/* Delicate central petal vein highlight */}
-      <path
-        d="M12 5 C11 11, 11.5 19, 12 25"
-        stroke="rgba(255,255,255,0.42)"
-        strokeWidth="0.8"
-        strokeLinecap="round"
-      />
-    </svg>
+    <img
+      src={spriteUrl}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      width={renderPx}
+      height={renderPx}
+      className="block pointer-events-none select-none object-contain"
+      style={{
+        width: renderPx,
+        height: renderPx,
+        filter: 'drop-shadow(0 3px 5px rgba(28, 16, 12, 0.22))',
+      }}
+    />
   );
 }
 

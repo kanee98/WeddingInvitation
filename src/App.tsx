@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import floralCorner from './assets/botanical-roses-corner.svg';
 import { DetailsSection } from './components/DetailsSection';
+import { resolveThemeArtwork } from './config/themeArtworks';
 
 const SuperAdminDashboard = lazy(() =>
   import('./components/SuperAdminDashboard').then((m) => ({ default: m.SuperAdminDashboard }))
@@ -157,21 +158,27 @@ export default function App() {
     );
   }
 
+  const artwork = resolveThemeArtwork(config);
+
   // Pure Guest Invitation View (zero admin/dashboard chrome loaded)
   return (
     <InvitationCanvasShell config={config}>
-      <img
-        src={floralCorner}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-10 -right-10 w-44 sm:w-64 opacity-25 rotate-180 z-0 select-none"
-      />
-      <img
-        src={floralCorner}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none fixed -bottom-10 -left-10 w-44 sm:w-64 opacity-25 z-0 select-none"
-      />
+      {artwork.preserveEditorialHero && (
+        <>
+          <img
+            src={floralCorner}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none fixed -top-10 -right-10 w-44 sm:w-64 opacity-25 rotate-180 z-0 select-none"
+          />
+          <img
+            src={floralCorner}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none fixed -bottom-10 -left-10 w-44 sm:w-64 opacity-25 z-0 select-none"
+          />
+        </>
+      )}
 
       <FlowerPetals
         active={petalsActive}

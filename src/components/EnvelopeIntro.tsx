@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX } from 'lucide-react';
 import floralCorner from '../assets/botanical-roses-corner.svg';
 import { THEME_PALETTES } from '../config/presets';
+import { resolveThemeArtwork, THEME_CARD_TEXTURES } from '../config/themeArtworks';
 import type { EventConfig, IntroStyle } from '../types/event';
 import { EnvelopePetalBurst } from './FlowerPetals';
 import { BotanicalDivider } from './Ornament';
@@ -37,7 +38,14 @@ export function EnvelopeIntro({
 
   const recipient = guestName || config.envelope.recipientDefault;
   const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
+  const artwork = resolveThemeArtwork(config);
   const introStyle: IntroStyle = config.introStyle ?? palette.introStyle ?? 'envelope';
+
+  const texturedSurfaceStyle = {
+    backgroundImage: `url(${artwork.cardTextureUrl})`,
+    backgroundSize: artwork.isDarkSurface ? 'cover' : '280px 280px',
+    backgroundPosition: 'center',
+  } as const;
 
   const handleTriggerOpen = () => {
     if (stage !== 'idle') return;
@@ -158,26 +166,32 @@ export function EnvelopeIntro({
         scale: stage !== 'idle' ? 0.72 : 1,
       }}
       transition={{ duration: 0.32 }}
-      className="relative flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full shadow-[0_14px_30px_rgba(0,0,0,0.34)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
-      style={{
-        background:
-          'radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--color-seal) 76%, white 24%), var(--color-seal) 62%, color-mix(in srgb, var(--color-seal) 70%, black 30%))',
-      }}
+      className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
       aria-label={config.envelope.buttonLabel}
     >
       <motion.span
         animate={{ scale: [1, 1.38], opacity: [0.6, 0] }}
         transition={{ duration: 2.3, repeat: Infinity, ease: 'easeOut' }}
-        className="pointer-events-none absolute inset-0 rounded-full border border-[#edd29b]"
+        className="pointer-events-none absolute inset-2 rounded-full border border-[#edd29b]"
       />
       <motion.span
         animate={{ scale: [1, 1.56], opacity: [0.38, 0] }}
         transition={{ duration: 2.3, delay: 0.65, repeat: Infinity, ease: 'easeOut' }}
-        className="pointer-events-none absolute inset-0 rounded-full border border-[#edd29b]/70"
+        className="pointer-events-none absolute inset-2 rounded-full border border-[#edd29b]/70"
       />
-      <span className="flex h-[82%] w-[82%] items-center justify-center rounded-full border border-white/35 shadow-inner font-serif-display text-sm sm:text-base tracking-[0.16em] text-white/95">
-        {config.envelope.sealMonogram}
-      </span>
+      <img
+        src={artwork.waxSealUrl}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="h-full w-full object-contain pointer-events-none select-none"
+        style={{ filter: 'drop-shadow(0 14px 24px rgba(18, 12, 8, 0.42))' }}
+      />
+      {config.envelope.sealMonogram && (
+        <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#edd29b]/70 bg-[#1a130f]/85 px-2.5 py-0.5 font-serif-display text-[10px] tracking-[0.2em] text-[#f7e7c4] shadow-md backdrop-blur-xs">
+          {config.envelope.sealMonogram}
+        </span>
+      )}
     </motion.button>
   );
 
@@ -199,7 +213,7 @@ export function EnvelopeIntro({
           aria-modal="true"
           aria-label="Personal Invitation Envelope"
         >
-          {/* Warm ambient spotlight */}
+          {/* Warm ambient theme backdrop wash */}
           <div
             className="pointer-events-none absolute inset-0 opacity-80"
             style={{
@@ -208,39 +222,47 @@ export function EnvelopeIntro({
             }}
           />
 
-          {/* Ghosted Botanical Watermark Accents (Top-Left & Bottom-Right) */}
-          <img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-12 -left-12 w-56 sm:w-80 opacity-[0.12] -rotate-12 grayscale-[30%]"
-          />
-          <img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-14 -right-14 w-60 sm:w-80 opacity-[0.12] rotate-165 grayscale-[30%]"
-          />
-
-          {/* Garden Rose Corner Bouquets (Top-Right & Bottom-Left) */}
-          <motion.img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
-            transition={{ duration: 0.9 }}
-            className="pointer-events-none absolute -top-6 -right-6 sm:-top-4 sm:-right-4 w-44 sm:w-64 md:w-76 rotate-180 select-none"
-          />
-          <motion.img
-            src={floralCorner}
-            alt=""
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
-            transition={{ duration: 0.9 }}
-            className="pointer-events-none absolute -bottom-6 -left-6 sm:-bottom-4 sm:-left-4 w-44 sm:w-64 md:w-76 select-none"
-          />
+          {/* Theme-matched bespoke PNG ambiance OR soft garden rose corners for classic themes */}
+          {artwork.heroTextureUrl ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-cover bg-center scale-105 opacity-25 blur-sm select-none"
+              style={{ backgroundImage: `url(${artwork.heroTextureUrl})` }}
+            />
+          ) : (
+            <>
+              <img
+                src={floralCorner}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-12 -left-12 w-56 sm:w-80 opacity-[0.12] -rotate-12 grayscale-[30%]"
+              />
+              <img
+                src={floralCorner}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-14 -right-14 w-60 sm:w-80 opacity-[0.12] rotate-165 grayscale-[30%]"
+              />
+              <motion.img
+                src={floralCorner}
+                alt=""
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
+                transition={{ duration: 0.9 }}
+                className="pointer-events-none absolute -top-6 -right-6 sm:-top-4 sm:-right-4 w-44 sm:w-64 md:w-76 rotate-180 select-none"
+              />
+              <motion.img
+                src={floralCorner}
+                alt=""
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: stage !== 'idle' ? 0.35 : 0.94, scale: 1 }}
+                transition={{ duration: 0.9 }}
+                className="pointer-events-none absolute -bottom-6 -left-6 sm:-bottom-4 sm:-left-4 w-44 sm:w-64 md:w-76 select-none"
+              />
+            </>
+          )}
 
           {/* Subtle floating light motes */}
           {DUST_MOTES.map((mote, idx) => (
@@ -371,7 +393,23 @@ export function EnvelopeIntro({
                 </p>
               </motion.div>
 
-              <div className="relative w-full max-w-[440px] stationery-card rounded-2xl p-8 sm:p-11 shadow-2xl overflow-hidden">
+              <div
+                className="relative w-full max-w-[440px] stationery-card rounded-2xl p-8 sm:p-11 shadow-2xl overflow-hidden"
+                style={{
+                  backgroundImage: `url(${artwork.heroTextureUrl ?? artwork.cardTextureUrl})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background: artwork.isDarkSurface
+                      ? 'rgba(10, 12, 16, 0.38)'
+                      : 'rgba(255, 252, 246, 0.56)',
+                  }}
+                />
                 {haloAuraAndBurst}
 
                 {/* Horizontal Silk Satin Ribbons Parting Left & Right */}
@@ -437,47 +475,81 @@ export function EnvelopeIntro({
             </div>
           )}
 
-          {/* ==================== LOTUS SUNBURST GATE (SACRED LOTUS MANDALA) ==================== */}
+          {/* ==================== LOTUS SUNBURST GATE (SACRED LOTUS MANDALA / MUHURTHAM) ==================== */}
           {introStyle === 'lotus-sunburst' && (
             <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
-              <div className="relative w-full stationery-card rounded-t-full rounded-b-3xl px-8 pt-14 pb-10 border border-[var(--color-accent)]/40 shadow-2xl space-y-5">
-                {haloAuraAndBurst}
-                <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
-                  {config.hero.eyebrow}
-                </p>
-                <p className="font-serif-display italic text-2xl sm:text-3xl text-[var(--color-ink)]">
-                  {recipient}
-                </p>
-                <BotanicalDivider />
-                <div className="py-3 flex justify-center">{waxSealButton}</div>
-                <p className="font-serif-display text-lg text-[var(--color-muted)]">
-                  {config.hero.primaryName}
-                  {config.hero.secondaryName && (
-                    <>
-                      <span className="font-script mx-2 text-2xl text-[var(--color-accent)]">
-                        {config.hero.connector || '&'}
-                      </span>
-                      {config.hero.secondaryName}
-                    </>
-                  )}
-                </p>
-                <p className="text-[11px] tracking-[0.26em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent)]">
-                  Tap Mandala Seal to Unfold
-                </p>
-                {config.music.enabled && (
-                  <button
-                    type="button"
-                    onClick={() => setEnableSound((s) => !s)}
-                    className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-muted)] cursor-pointer"
-                  >
-                    {enableSound ? (
-                      <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                    ) : (
-                      <VolumeX className="h-3.5 w-3.5" />
-                    )}
-                    <span>{enableSound ? 'With musical accompaniment' : 'Muted'}</span>
-                  </button>
+              <div
+                className="relative w-full stationery-card rounded-t-full rounded-b-3xl px-8 pt-16 pb-10 border border-[var(--color-accent)]/40 shadow-2xl space-y-5 overflow-hidden"
+                style={{
+                  backgroundImage: `url(${artwork.heroTextureUrl ?? THEME_CARD_TEXTURES.lotusMandala})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background: artwork.isDarkSurface
+                      ? 'radial-gradient(circle at 50% 55%, rgba(12,12,16,0.45), rgba(12,12,16,0.68))'
+                      : 'radial-gradient(circle at 50% 55%, rgba(255,252,246,0.82), rgba(255,250,240,0.45))',
+                  }}
+                />
+                {artwork.showFlankingLamps && (
+                  <>
+                    <img
+                      src={THEME_CARD_TEXTURES.muhurthamVilakku}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-1 left-2 w-12 sm:w-14 opacity-90 drop-shadow-md select-none"
+                    />
+                    <img
+                      src={THEME_CARD_TEXTURES.muhurthamVilakku}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-1 right-2 w-12 sm:w-14 opacity-90 -scale-x-100 drop-shadow-md select-none"
+                    />
+                  </>
                 )}
+                <div className="relative z-10 space-y-4">
+                  {haloAuraAndBurst}
+                  <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
+                    {config.hero.eyebrow}
+                  </p>
+                  <p className="font-serif-display italic text-2xl sm:text-3xl text-[var(--color-ink)]">
+                    {recipient}
+                  </p>
+                  <BotanicalDivider />
+                  <div className="py-3 flex justify-center">{waxSealButton}</div>
+                  <p className="font-serif-display text-lg text-[var(--color-ink)]/90">
+                    {config.hero.primaryName}
+                    {config.hero.secondaryName && (
+                      <>
+                        <span className="font-script mx-2 text-2xl text-[var(--color-accent)]">
+                          {config.hero.connector || '&'}
+                        </span>
+                        {config.hero.secondaryName}
+                      </>
+                    )}
+                  </p>
+                  <p className="text-[11px] tracking-[0.26em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent)]">
+                    Tap Seal to Open Invitation
+                  </p>
+                  {config.music.enabled && (
+                    <button
+                      type="button"
+                      onClick={() => setEnableSound((s) => !s)}
+                      className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-muted)] cursor-pointer"
+                    >
+                      {enableSound ? (
+                        <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                      ) : (
+                        <VolumeX className="h-3.5 w-3.5" />
+                      )}
+                      <span>{enableSound ? 'With musical accompaniment' : 'Muted'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -544,6 +616,8 @@ export function EnvelopeIntro({
                       className="absolute inset-0 rounded-t-xl shadow-md envelope-flap-emboss"
                       style={{
                         clipPath: 'polygon(0 0, 100% 0, 50% 58%)',
+                        ...texturedSurfaceStyle,
+                        backgroundBlendMode: 'soft-light',
                       }}
                     />
                   </motion.div>
@@ -602,6 +676,8 @@ export function EnvelopeIntro({
                       style={{
                         clipPath: 'polygon(0 0, 52% 54%, 0 100%)',
                         filter: 'brightness(0.97)',
+                        ...texturedSurfaceStyle,
+                        backgroundBlendMode: 'soft-light',
                       }}
                     />
                     <div
@@ -609,6 +685,8 @@ export function EnvelopeIntro({
                       style={{
                         clipPath: 'polygon(100% 0, 48% 54%, 100% 100%)',
                         filter: 'brightness(0.95)',
+                        ...texturedSurfaceStyle,
+                        backgroundBlendMode: 'soft-light',
                       }}
                     />
 
@@ -618,6 +696,8 @@ export function EnvelopeIntro({
                       style={{
                         clipPath: 'polygon(0 100%, 50% 48%, 100% 100%)',
                         boxShadow: 'inset 0 2px 12px rgba(0,0,0,0.08)',
+                        ...texturedSurfaceStyle,
+                        backgroundBlendMode: 'soft-light',
                       }}
                     />
                     {/* Fine gold edge crease along bottom pocket */}
