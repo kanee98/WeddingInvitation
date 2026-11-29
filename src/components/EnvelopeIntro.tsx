@@ -136,7 +136,11 @@ export function EnvelopeIntro({
         )}
       </AnimatePresence>
 
-      <EnvelopePetalBurst active={stage !== 'idle'} eventType={config.eventType} />
+      <EnvelopePetalBurst
+        active={stage !== 'idle'}
+        eventType={config.eventType}
+        particleStyle={config.particleStyle}
+      />
     </>
   );
 
@@ -339,6 +343,132 @@ export function EnvelopeIntro({
                     type="button"
                     onClick={() => setEnableSound((s) => !s)}
                     className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                  >
+                    {enableSound ? (
+                      <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    )}
+                    <span>{enableSound ? 'With musical accompaniment' : 'Muted'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== SILK RIBBON & SEAL UNWRAP (GOLDEN PEONY / MIDNIGHT SILK) ==================== */}
+          {introStyle === 'silk-ribbon' && (
+            <div className="relative z-10 w-full max-w-lg flex flex-col items-center text-center">
+              <motion.div
+                animate={{ opacity: stage !== 'idle' ? 0 : 1, y: stage !== 'idle' ? -10 : 0 }}
+                className="mb-6"
+              >
+                <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-muted)]">
+                  Exclusively Prepared For
+                </p>
+                <p className="mt-1.5 font-serif-display italic text-2xl sm:text-3xl text-[var(--color-ink)]">
+                  {recipient}
+                </p>
+              </motion.div>
+
+              <div className="relative w-full max-w-[440px] stationery-card rounded-2xl p-8 sm:p-11 shadow-2xl overflow-hidden">
+                {haloAuraAndBurst}
+
+                {/* Horizontal Silk Satin Ribbons Parting Left & Right */}
+                <motion.div
+                  animate={{ x: stage !== 'idle' ? '-115%' : '0%', opacity: stage === 'rising' ? 0 : 1 }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-1/2 h-8 bg-gradient-to-r from-[var(--color-accent)]/75 via-[var(--color-accent)]/90 to-[var(--color-seal)] shadow-md border-y border-white/30 z-20"
+                />
+                <motion.div
+                  animate={{ x: stage !== 'idle' ? '115%' : '0%', opacity: stage === 'rising' ? 0 : 1 }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-8 bg-gradient-to-l from-[var(--color-accent)]/75 via-[var(--color-accent)]/90 to-[var(--color-seal)] shadow-md border-y border-white/30 z-20"
+                />
+
+                <div className="relative z-10 space-y-4">
+                  <p className="text-[10px] tracking-[0.32em] uppercase text-[var(--color-accent)]">
+                    {config.envelope.headline}
+                  </p>
+                  <h1 className="gold-foil-heading font-serif-display text-3xl sm:text-4xl font-light text-[var(--color-ink)]">
+                    {config.hero.primaryName}
+                    {config.hero.secondaryName && (
+                      <>
+                        <span className="font-script mx-2 text-3xl text-[var(--color-accent)]">
+                          {config.hero.connector || '&'}
+                        </span>
+                        {config.hero.secondaryName}
+                      </>
+                    )}
+                  </h1>
+                  <div className="relative py-3 flex justify-center z-30">{waxSealButton}</div>
+                  <p className="text-xs text-[var(--color-muted)] max-w-xs mx-auto leading-relaxed">
+                    {config.envelope.subline}
+                  </p>
+                </div>
+              </div>
+
+              <motion.div
+                animate={{ opacity: stage !== 'idle' ? 0 : 1 }}
+                className="mt-7 flex flex-col items-center gap-2.5"
+              >
+                <button
+                  type="button"
+                  onClick={handleTriggerOpen}
+                  className="text-[11px] font-medium tracking-[0.28em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent)] cursor-pointer"
+                >
+                  Tap Seal to Unwrap Ribbon
+                </button>
+                {config.music.enabled && (
+                  <button
+                    type="button"
+                    onClick={() => setEnableSound((s) => !s)}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-muted)] cursor-pointer"
+                  >
+                    {enableSound ? (
+                      <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    )}
+                    <span>{enableSound ? 'With musical accompaniment' : 'Muted'}</span>
+                  </button>
+                )}
+              </motion.div>
+            </div>
+          )}
+
+          {/* ==================== LOTUS SUNBURST GATE (SACRED LOTUS MANDALA) ==================== */}
+          {introStyle === 'lotus-sunburst' && (
+            <div className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
+              <div className="relative w-full stationery-card rounded-t-full rounded-b-3xl px-8 pt-14 pb-10 border border-[var(--color-accent)]/40 shadow-2xl space-y-5">
+                {haloAuraAndBurst}
+                <p className="text-[10px] tracking-[0.34em] uppercase text-[var(--color-accent)] font-semibold">
+                  {config.hero.eyebrow}
+                </p>
+                <p className="font-serif-display italic text-2xl sm:text-3xl text-[var(--color-ink)]">
+                  {recipient}
+                </p>
+                <BotanicalDivider />
+                <div className="py-3 flex justify-center">{waxSealButton}</div>
+                <p className="font-serif-display text-lg text-[var(--color-muted)]">
+                  {config.hero.primaryName}
+                  {config.hero.secondaryName && (
+                    <>
+                      <span className="font-script mx-2 text-2xl text-[var(--color-accent)]">
+                        {config.hero.connector || '&'}
+                      </span>
+                      {config.hero.secondaryName}
+                    </>
+                  )}
+                </p>
+                <p className="text-[11px] tracking-[0.26em] uppercase text-[var(--color-ink)] hover:text-[var(--color-accent)]">
+                  Tap Mandala Seal to Unfold
+                </p>
+                {config.music.enabled && (
+                  <button
+                    type="button"
+                    onClick={() => setEnableSound((s) => !s)}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-muted)] cursor-pointer"
                   >
                     {enableSound ? (
                       <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />

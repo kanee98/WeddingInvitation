@@ -501,7 +501,37 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
                 <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3 text-xs tracking-[0.24em] uppercase text-[var(--color-ink)]">
                   <span>{config.hero.displayDate}</span>
                   <span className="h-1 w-1 rounded-full bg-[var(--color-accent)]" />
+                  <span>{config.hero.displayTime}</span>
+                  <span className="h-1 w-1 rounded-full bg-[var(--color-accent)]" />
                   <span>{config.hero.locationShort}</span>
+                </div>
+
+                {/* Signature Three-Column Triptych Bar (The Date | The Time | Forever) */}
+                <div className="mt-4 grid grid-cols-3 border-y border-[var(--color-border)] py-3 text-center">
+                  <div className="px-2">
+                    <div className="text-[9px] tracking-[0.22em] uppercase text-[var(--color-accent)]">
+                      The Date
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[var(--color-ink)] truncate">
+                      {config.hero.displayDate}
+                    </div>
+                  </div>
+                  <div className="px-2 border-x border-[var(--color-border)]">
+                    <div className="text-[9px] tracking-[0.22em] uppercase text-[var(--color-accent)]">
+                      The Time
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[var(--color-ink)] truncate">
+                      {config.hero.displayTime || 'Ceremony'}
+                    </div>
+                  </div>
+                  <div className="px-2">
+                    <div className="text-[9px] tracking-[0.22em] uppercase text-[var(--color-accent)]">
+                      Forever
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-[var(--color-ink)] truncate">
+                      {config.hero.locationShort}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="lg:text-left text-center">

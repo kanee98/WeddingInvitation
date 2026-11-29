@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { eventConfig as defaultConfig } from '../config/event';
 import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
-import type { ClientPermissions, EventConfig, EventType, ThemeId } from '../types/event';
+import { SIGNATURE_TEMPLATES } from '../config/designTemplates';
+import type {
+  ClientPermissions,
+  CustomThemeColors,
+  EventConfig,
+  EventType,
+  ThemeId,
+} from '../types/event';
 import { parseConfigFromUrlHash } from '../utils/configExport';
 import {
   fetchLiveInvitation,
@@ -10,10 +17,25 @@ import {
   normalizeEventSlug,
 } from '../utils/supabaseClient';
 
-export function getThemeCssProperties(themeId: ThemeId): CSSProperties {
+export function getThemeCssProperties(
+  themeId: ThemeId,
+  customColors?: CustomThemeColors
+): CSSProperties {
   const palette = THEME_PALETTES[themeId] ?? THEME_PALETTES['ivory-gold'];
-  return {
+  const mergedVars: Record<string, string> = {
     ...(palette.vars as Record<string, string>),
+  };
+  if (customColors?.bg) mergedVars['--color-bg'] = customColors.bg;
+  if (customColors?.surface) mergedVars['--color-surface'] = customColors.surface;
+  if (customColors?.accent) {
+    mergedVars['--color-accent'] = customColors.accent;
+    mergedVars['--color-accent-soft'] = `color-mix(in srgb, ${customColors.accent} 18%, ${mergedVars['--color-bg']})`;
+  }
+  if (customColors?.ink) mergedVars['--color-ink'] = customColors.ink;
+  if (customColors?.seal) mergedVars['--color-seal'] = customColors.seal;
+
+  return {
+    ...mergedVars,
     '--font-serif': palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif",
     '--font-script': palette.fonts?.script ?? "'Great Vibes', cursive",
     '--font-sans': palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif",
@@ -300,28 +322,16 @@ export function useEventConfig() {
     const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
     const root = document.documentElement;
     if (!isStudioMode && !isClientPortalMode) {
-      Object.entries(palette.vars).forEach(([key, value]) => {
-        root.style.setProperty(key, value);
+      const resolved = getThemeCssProperties(config.themeId, config.customColors);
+      Object.entries(resolved as Record<string, string>).forEach(([key, value]) => {
+        if (value) root.style.setProperty(key, value);
       });
-      root.style.setProperty(
-        '--font-serif',
-        palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif"
-      );
-      root.style.setProperty(
-        '--font-script',
-        palette.fonts?.script ?? "'Great Vibes', cursive"
-      );
-      root.style.setProperty(
-        '--font-sans',
-        palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif"
-      );
       root.dataset.themeMode = palette.mode;
       root.dataset.designMotif = palette.motif ?? 'classic-editorial';
       root.dataset.layoutVariant =
         config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
       root.dataset.cardShape = palette.cardShape ?? 'classic';
     } else if (isStudioMode) {
-      // Restore neutral tokens on :root so Super Admin workspace stays crisp
       Object.keys(palette.vars).forEach((key) => root.style.removeProperty(key));
       root.style.removeProperty('--font-serif');
       root.style.removeProperty('--font-script');
@@ -348,6 +358,7 @@ export function useEventConfig() {
     slug,
     config.themeId,
     config.layoutVariant,
+    config.customColors,
     config.meta.pageTitle,
     config.meta.description,
     config.hero.primaryName,
@@ -388,11 +399,14 @@ export function useEventConfig() {
   const setTheme = useCallback(
     (themeId: ThemeId) => {
       const palette = THEME_PALETTES[themeId];
+      const tpl = SIGNATURE_TEMPLATES.find((t) => t.id === themeId);
       updateConfig((prev) => ({
         ...prev,
         themeId,
-        layoutVariant: palette?.layoutVariant ?? 'classic-editorial',
-        introStyle: palette?.introStyle ?? 'envelope',
+        layoutVariant: tpl?.layoutVariant ?? palette?.layoutVariant ?? 'classic-editorial',
+        introStyle: tpl?.introStyle ?? palette?.introStyle ?? 'envelope',
+        particleStyle: tpl?.particleStyle ?? 'rose-lotus',
+        customColors: undefined,
       }));
     },
     [updateConfig]

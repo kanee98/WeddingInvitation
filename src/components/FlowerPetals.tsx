@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion';
-import type { EventType } from '../types/event';
+import type { EventType, ParticleStyle } from '../types/event';
 
 interface FlowerPetalsProps {
   active: boolean;
   eventType: EventType;
+  particleStyle?: ParticleStyle;
+  contained?: boolean;
 }
 
 interface PetalSpec {
@@ -57,7 +59,31 @@ const ENVELOPE_BURST_PETALS = [
   { id: 'b14', x: 55, yPeak: -215, yEnd: 380, size: 17, rot: -120, delay: 0.11, variant: 3 as const },
 ];
 
-function getPetalColors(eventType: EventType, variant: 0 | 1 | 2 | 3) {
+function getPetalColors(
+  eventType: EventType,
+  variant: 0 | 1 | 2 | 3,
+  particleStyle: ParticleStyle = 'rose-lotus'
+) {
+  if (particleStyle === 'gold-dust') {
+    const sets = [
+      { light: '#FFFDF2', mid: '#F2D584', edge: '#B98A2F' },
+      { light: '#FFF9DF', mid: '#E8C56E', edge: '#9E7120' },
+      { light: '#FFFFFF', mid: '#F5E4AE', edge: '#C79A3A' },
+      { light: '#FFF5D6', mid: '#DFB65D', edge: '#8C6420' },
+    ];
+    return sets[variant];
+  }
+
+  if (particleStyle === 'jasmine-white') {
+    const sets = [
+      { light: '#FFFFFF', mid: '#FAF7EF', edge: '#E2D8C4' },
+      { light: '#FFFDF8', mid: '#F3EEE3', edge: '#D4C7AF' },
+      { light: '#FFFFFF', mid: '#F8F4EC', edge: '#DFD4BE' },
+      { light: '#FEFDF9', mid: '#EFE9DB', edge: '#C9B99A' },
+    ];
+    return sets[variant];
+  }
+
   if (eventType === 'birthday') {
     const sets = [
       { light: '#FFF9EE', mid: '#F4DFC0', edge: '#D4A86E' }, // Champagne
@@ -82,13 +108,29 @@ function PetalShape({
   size,
   eventType,
   variant,
+  particleStyle = 'rose-lotus',
 }: {
   size: number;
   eventType: EventType;
   variant: 0 | 1 | 2 | 3;
+  particleStyle?: ParticleStyle;
 }) {
-  const { light, mid, edge } = getPetalColors(eventType, variant);
-  const gradId = `petalGrad-${eventType}-${variant}`;
+  const { light, mid, edge } = getPetalColors(eventType, variant, particleStyle);
+  if (particleStyle === 'gold-dust') {
+    const speckSize = Math.max(5, Math.round(size * 0.45));
+    return (
+      <span
+        className="block rounded-full"
+        style={{
+          width: speckSize,
+          height: speckSize,
+          background: `radial-gradient(circle at 30% 30%, ${light}, ${mid} 60%, ${edge})`,
+          boxShadow: `0 0 ${speckSize + 4}px ${mid}`,
+        }}
+      />
+    );
+  }
+  const gradId = `petalGrad-${eventType}-${particleStyle}-${variant}`;
 
   return (
     <svg
@@ -125,13 +167,18 @@ function PetalShape({
  * Continuous gentle flower petal rain across the invitation screen.
  * Starts smoothly once the envelope has been clicked.
  */
-export function FlowerPetals({ active, eventType }: FlowerPetalsProps) {
-  if (!active) return null;
+export function FlowerPetals({
+  active,
+  eventType,
+  particleStyle = 'rose-lotus',
+  contained = false,
+}: FlowerPetalsProps) {
+  if (!active || particleStyle === 'none') return null;
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
+      className={`pointer-events-none ${contained ? 'absolute' : 'fixed'} inset-0 z-30 overflow-hidden`}
     >
       {CONTINUOUS_PETALS.map((petal) => (
         <div
@@ -155,6 +202,7 @@ export function FlowerPetals({ active, eventType }: FlowerPetalsProps) {
               size={petal.size}
               eventType={eventType}
               variant={petal.variant}
+              particleStyle={particleStyle}
             />
           </div>
         </div>
@@ -170,11 +218,13 @@ export function FlowerPetals({ active, eventType }: FlowerPetalsProps) {
 export function EnvelopePetalBurst({
   active,
   eventType,
+  particleStyle = 'rose-lotus',
 }: {
   active: boolean;
   eventType: EventType;
+  particleStyle?: ParticleStyle;
 }) {
-  if (!active) return null;
+  if (!active || particleStyle === 'none') return null;
 
   return (
     <div
@@ -200,7 +250,12 @@ export function EnvelopePetalBurst({
           }}
           className="absolute -translate-x-1/2 -translate-y-1/2"
         >
-          <PetalShape size={p.size} eventType={eventType} variant={p.variant} />
+          <PetalShape
+            size={p.size}
+            eventType={eventType}
+            variant={p.variant}
+            particleStyle={particleStyle}
+          />
         </motion.div>
       ))}
     </div>

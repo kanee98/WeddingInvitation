@@ -185,24 +185,37 @@ export function LiveDashboardTab({
 
   const localBackupCount = loadSavedRsvps().length;
 
+  const totalViews = openData?.totalViews ?? 0;
+  const uniqueOpens = openData?.uniqueVisitors ?? 0;
+  const unsealCount = openData?.uniqueEnvelopeOpens ?? 0;
+  const totalResponses = rsvpData?.stats.totalResponses ?? 0;
+  const confirmedSeats = rsvpData?.stats.totalAttendingSeats ?? 0;
+  const attendingParties = rsvpData?.stats.attendingParties ?? 0;
+  const declinedParties = rsvpData?.stats.declinedParties ?? 0;
+  const unsealPct = uniqueOpens > 0 ? Math.min(100, Math.round((unsealCount / uniqueOpens) * 100)) : 0;
+  const rsvpConversionPct =
+    uniqueOpens > 0 ? Math.min(100, Math.round((totalResponses / uniqueOpens) * 100)) : 0;
+  const attendRatePct =
+    totalResponses > 0 ? Math.round((attendingParties / totalResponses) * 100) : 0;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 font-sans">
       {/* Header & Unlock Controls */}
-      <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
-              Live RSVP &amp; Open Tracker ({eventSlug})
+            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-900">
+              Live Telemetry &amp; Guest Ledger
             </h3>
-            <p className="mt-0.5 text-[11px] text-[var(--color-muted)]">
-              Real-time guest arrivals, envelope unseals &amp; confirmed seats from Supabase.
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Event <code>{eventSlug}</code> · Synced with Supabase real-time records
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadDashboard()}
-            disabled={loading || !passcode.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-[11px] font-medium hover:border-[var(--color-accent)] disabled:opacity-50 cursor-pointer"
+            disabled={loading || (!hideUnlockControls && !passcode.trim())}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer shadow-2xs"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -211,19 +224,19 @@ export function LiveDashboardTab({
 
         {!hideUnlockControls && (
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[var(--color-accent)] shrink-0" />
+            <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
             <input
               type="password"
               value={passcode}
               onChange={(e) => onPasscodeChange?.(e.target.value)}
               placeholder="Enter Studio Passcode to view live guest stats"
-              className={inputCls}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => void loadDashboard()}
               disabled={loading || !passcode.trim()}
-              className="shrink-0 rounded-lg bg-[var(--color-ink)] px-3.5 py-2 text-[11px] font-semibold text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white disabled:opacity-50 cursor-pointer"
+              className="shrink-0 rounded-lg bg-slate-900 px-3.5 py-2 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
             >
               Load
             </button>
@@ -231,7 +244,7 @@ export function LiveDashboardTab({
         )}
 
         {error && (
-          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-700">
+          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
             {error}
           </p>
         )}
@@ -240,36 +253,35 @@ export function LiveDashboardTab({
       {/* KPI Metrics Grid */}
       {(openData || rsvpData) && (
         <>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {showOpens && (
               <>
-                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                    <span>Unique Opens</span>
-                    <Eye className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <span>Unique Visitors</span>
+                    <Eye className="h-3.5 w-3.5 text-amber-600" />
                   </div>
-                  <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
-                    {openData?.uniqueVisitors ?? 0}
+                  <div className="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">
+                    {uniqueOpens}
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)]">
-                    {openData?.totalViews ?? 0} total page views
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    {totalViews} total page impressions
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                    <span>Envelope Opened</span>
-                    <MailOpen className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <span>Unseal Rate</span>
+                    <MailOpen className="h-3.5 w-3.5 text-amber-600" />
                   </div>
-                  <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
-                    {openData?.uniqueEnvelopeOpens ?? 0}
+                  <div className="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">
+                    {unsealPct}%
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)]">
-                    {openData && openData.uniqueVisitors > 0
-                      ? `${Math.round(
-                          (openData.uniqueEnvelopeOpens / openData.uniqueVisitors) * 100
-                        )}% unseal rate`
-                      : 'No envelope opens yet'}
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-amber-500 transition-all"
+                      style={{ width: `${unsealPct}%` }}
+                    />
                   </div>
                 </div>
               </>
@@ -277,75 +289,134 @@ export function LiveDashboardTab({
 
             {showRsvps && (
               <>
-                <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/5 p-3">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
                     <span>Confirmed Seats</span>
-                    <Users className="h-3.5 w-3.5 text-emerald-700" />
+                    <Users className="h-3.5 w-3.5 text-emerald-600" />
                   </div>
-                  <div className="mt-1 text-2xl font-serif-display font-semibold text-emerald-900">
-                    {rsvpData?.stats.totalAttendingSeats ?? 0}
+                  <div className="mt-1.5 text-2xl font-semibold text-emerald-950 tabular-nums">
+                    {confirmedSeats}
                   </div>
-                  <div className="text-[10px] text-emerald-800/80">
-                    {rsvpData?.stats.attendingParties ?? 0} attending parties
+                  <div className="mt-1 text-[11px] text-emerald-800/80">
+                    {attendingParties} attending · {attendRatePct}% acceptance
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                    <span>Declined / Total</span>
-                    <XCircle className="h-3.5 w-3.5 text-[var(--color-muted)]" />
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <span>Total Replies</span>
+                    <XCircle className="h-3.5 w-3.5 text-slate-400" />
                   </div>
-                  <div className="mt-1 text-2xl font-serif-display font-semibold text-[var(--color-ink)]">
-                    {rsvpData?.stats.declinedParties ?? 0}
-                    <span className="text-sm font-normal text-[var(--color-muted)]">
-                      {' '}
-                      / {rsvpData?.stats.totalResponses ?? 0}
-                    </span>
+                  <div className="mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums">
+                    {totalResponses}
                   </div>
-                  <div className="text-[10px] text-[var(--color-muted)]">
-                    RSVP replies recorded
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    {declinedParties} declined · {rsvpConversionPct}% of visitors
                   </div>
                 </div>
               </>
             )}
           </div>
 
-          {/* Menu & Device Summary Pills */}
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2.5">
-            {openData && (
-              <div className="flex items-center justify-between flex-wrap gap-2 text-[11px]">
-                <span className="font-semibold uppercase tracking-[0.14em] text-[10px] text-[var(--color-muted)]">
-                  Devices
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-2 py-0.5 text-[10px]">
-                    <Smartphone className="h-2.5 w-2.5" /> {openData.deviceCounts.mobile ?? 0}
+          {/* Visual Guest Funnel + Menu Distribution + Devices */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {showOpens && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                    Engagement Funnel
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-2 py-0.5 text-[10px]">
-                    <Monitor className="h-2.5 w-2.5" /> {openData.deviceCounts.desktop ?? 0}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-2 py-0.5 text-[10px]">
-                    <Tablet className="h-2.5 w-2.5" /> {openData.deviceCounts.tablet ?? 0}
-                  </span>
+                  <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <Smartphone className="h-3 w-3" /> {openData?.deviceCounts.mobile ?? 0}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Monitor className="h-3 w-3" /> {openData?.deviceCounts.desktop ?? 0}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Tablet className="h-3 w-3" /> {openData?.deviceCounts.tablet ?? 0}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-2 text-[11px]">
+                  <div>
+                    <div className="flex justify-between text-slate-700 mb-1">
+                      <span>1. Link Opened</span>
+                      <span className="font-semibold tabular-nums">{uniqueOpens}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-full rounded-full bg-slate-800 w-full" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-slate-700 mb-1">
+                      <span>2. Envelope Unsealed</span>
+                      <span className="font-semibold tabular-nums">
+                        {unsealCount} ({unsealPct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-amber-500"
+                        style={{ width: `${unsealPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  {showRsvps && (
+                    <div>
+                      <div className="flex justify-between text-slate-700 mb-1">
+                        <span>3. RSVP Submitted</span>
+                        <span className="font-semibold tabular-nums">
+                          {totalResponses} ({rsvpConversionPct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-emerald-600"
+                          style={{ width: `${rsvpConversionPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
 
-            {rsvpData && Object.keys(rsvpData.stats.mealCounts).length > 0 && (
-              <div className="pt-2 border-t border-[var(--color-border)]/70 space-y-1.5">
-                <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-[0.14em] text-[10px] text-[var(--color-muted)]">
-                  <Utensils className="h-3 w-3 text-[var(--color-accent)]" /> Meal Seat Totals
+            {showRsvps && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5 shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+                  <Utensils className="h-3.5 w-3.5 text-amber-600" /> Catering / Menu Breakdown
                 </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {Object.entries(rsvpData.stats.mealCounts).map(([meal, count]) => (
-                    <span
-                      key={meal}
-                      className="rounded-full bg-[var(--color-accent-soft)]/50 px-2.5 py-0.5 text-[10px] font-medium text-[var(--color-ink)]"
-                    >
-                      {meal}: <strong>{count}</strong>
-                    </span>
-                  ))}
-                </div>
+                {rsvpData && Object.keys(rsvpData.stats.mealCounts).length > 0 ? (
+                  <div className="space-y-2 text-[11px]">
+                    {Object.entries(rsvpData.stats.mealCounts).map(([meal, count]) => {
+                      const pct =
+                        confirmedSeats > 0
+                          ? Math.min(100, Math.round((count / confirmedSeats) * 100))
+                          : 0;
+                      return (
+                        <div key={meal}>
+                          <div className="flex justify-between text-slate-700 mb-1 gap-2">
+                            <span className="truncate">{meal}</span>
+                            <span className="font-semibold shrink-0 tabular-nums">
+                              {count} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-amber-600"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400 pt-2">
+                    Meal seat breakdowns will appear once guests RSVP.
+                  </p>
+                )}
               </div>
             )}
           </div>

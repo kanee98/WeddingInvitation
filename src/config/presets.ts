@@ -33,7 +33,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     category: 'cultural',
     motif: 'lotus-mandala',
     layoutVariant: 'lotus-mandala',
-    introStyle: 'envelope',
+    introStyle: 'lotus-sunburst',
     cardShape: 'arch',
     sourceLabel: 'Lotus Mandala',
     mode: 'light',
@@ -95,7 +95,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     category: 'editorial',
     motif: 'golden-peony',
     layoutVariant: 'lotus-mandala',
-    introStyle: 'envelope',
+    introStyle: 'silk-ribbon',
     cardShape: 'classic',
     sourceLabel: 'Golden Peony',
     mode: 'light',
@@ -190,7 +190,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'velvet-curtain',
     introStyle: 'velvet-curtain',
     cardShape: 'arch',
-    sourceLabel: 'Vimukthi & Piumi',
+    sourceLabel: 'Crimson Velvet Suite',
     mode: 'dark',
     swatches: ['#6D1424', '#C9A227', '#F4D6DA'],
     fonts: {
@@ -221,7 +221,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'cathedral-arch',
     introStyle: 'envelope',
     cardShape: 'arch',
-    sourceLabel: 'Hashmi & Zerlin',
+    sourceLabel: 'Terracotta Romance',
     mode: 'light',
     swatches: ['#F5EFE0', '#A84C2C', '#3D2B1F'],
     fonts: {
@@ -252,7 +252,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'cathedral-arch',
     introStyle: 'envelope',
     cardShape: 'arch',
-    sourceLabel: 'Nimmi & Rishan',
+    sourceLabel: 'Orchid Arch Suite',
     mode: 'light',
     swatches: ['#FDFAF5', '#4F3652', '#F3A7CD'],
     fonts: {
@@ -283,7 +283,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'royal-split',
     introStyle: 'envelope',
     cardShape: 'arch',
-    sourceLabel: 'Dinuka & Supuni',
+    sourceLabel: 'Sapphire Botanical',
     mode: 'light',
     swatches: ['#F0F7F1', '#183D72', '#D4AF37'],
     fonts: {
@@ -314,7 +314,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'royal-split',
     introStyle: 'envelope',
     cardShape: 'arch',
-    sourceLabel: 'Viraj & Sandu',
+    sourceLabel: 'Champagne Linen',
     mode: 'light',
     swatches: ['#F2EADC', '#8A6D3B', '#5C4A28'],
     fonts: {
@@ -345,7 +345,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'cathedral-arch',
     introStyle: 'monogram-gate',
     cardShape: 'sharp',
-    sourceLabel: 'Vishan & Nathasha',
+    sourceLabel: 'Monochrome Arch',
     mode: 'light',
     swatches: ['#F9FAFB', '#18181B', '#7D7D7D'],
     fonts: {
@@ -376,7 +376,7 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     layoutVariant: 'royal-split',
     introStyle: 'envelope',
     cardShape: 'pill',
-    sourceLabel: 'Niwarthana & Thenuka',
+    sourceLabel: 'Emerald Peacock',
     mode: 'dark',
     swatches: ['#045E54', '#D4AF37', '#F7E7CE'],
     fonts: {
@@ -405,9 +405,9 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     category: 'gala',
     motif: 'minimalist-modern',
     layoutVariant: 'royal-split',
-    introStyle: 'envelope',
+    introStyle: 'silk-ribbon',
     cardShape: 'pill',
-    sourceLabel: 'Samadhi & Madhawa',
+    sourceLabel: 'Midnight Sapphire',
     mode: 'dark',
     swatches: ['#183D72', '#D4AF37', '#FAF6F1'],
     fonts: {

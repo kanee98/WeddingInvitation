@@ -32,7 +32,7 @@ export function InvitationCanvasShell({
   const cardShape = palette.cardShape ?? 'classic';
   const useGoldFoil = GOLD_FOIL_THEMES.has(config.themeId);
   const vars: CSSProperties | undefined = scopedVars
-    ? getThemeCssProperties(config.themeId)
+    ? getThemeCssProperties(config.themeId, config.customColors)
     : undefined;
 
   const isBeeralu = layoutVariant === 'beeralu-letterpress';

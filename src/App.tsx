@@ -173,7 +173,11 @@ export default function App() {
         className="pointer-events-none fixed -bottom-10 -left-10 w-44 sm:w-64 opacity-25 z-0 select-none"
       />
 
-      <FlowerPetals active={petalsActive} eventType={config.eventType} />
+      <FlowerPetals
+        active={petalsActive}
+        eventType={config.eventType}
+        particleStyle={config.particleStyle}
+      />
 
       {config.envelope.enabled && (
         <EnvelopeIntro

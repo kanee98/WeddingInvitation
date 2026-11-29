@@ -1,5 +1,156 @@
-import type { EventConfig, ThemeId } from '../types/event';
+import type {
+  EventConfig,
+  IntroStyle,
+  LayoutVariant,
+  ParticleStyle,
+  ThemeId,
+} from '../types/event';
 import { KANDYAN_WEDDING_PRESET, WEDDING_PRESET } from './presets';
+
+export interface SignatureTemplate {
+  id: ThemeId;
+  name: string;
+  subtitle: string;
+  category: 'cultural' | 'editorial' | 'gala';
+  layoutVariant: LayoutVariant;
+  introStyle: IntroStyle;
+  particleStyle: ParticleStyle;
+  /** Preview wire layout type rendered inside Studio template cards */
+  wireframe: 'mandala' | 'lace-grid' | 'arch-split' | 'mural-arch' | 'pill-frame' | 'velvet' | 'parallax';
+}
+
+export const SIGNATURE_TEMPLATES: SignatureTemplate[] = [
+  {
+    id: 'lotus-mandala',
+    name: 'Lotus Mandala Silk',
+    subtitle: 'Ivory & gold lotus mandala sunburst gate, gold foil serif names & Poruwa glow',
+    category: 'cultural',
+    layoutVariant: 'lotus-mandala',
+    introStyle: 'lotus-sunburst',
+    particleStyle: 'gold-dust',
+    wireframe: 'mandala',
+  },
+  {
+    id: 'kandyan-mural',
+    name: 'Kandyan Mural Heritage',
+    subtitle: 'Traditional ochre & crimson heritage parallax with Udarata filigree & 3D wax seal',
+    category: 'cultural',
+    layoutVariant: 'classic-editorial',
+    introStyle: 'envelope',
+    particleStyle: 'rose-lotus',
+    wireframe: 'parallax',
+  },
+  {
+    id: 'golden-peony',
+    name: 'Golden Peony Ribbon',
+    subtitle: 'Silk ribbon reveal, tall gold-foil stacked typography & lush ivory-blush silk framing',
+    category: 'editorial',
+    layoutVariant: 'lotus-mandala',
+    introStyle: 'silk-ribbon',
+    particleStyle: 'rose-lotus',
+    wireframe: 'mandala',
+  },
+  {
+    id: 'beeralu-frame',
+    name: 'Beeralu Lace Atelier',
+    subtitle: 'Southern Sri Lankan diamond bobbin-lace viewport frame & crisp calendar date grid',
+    category: 'cultural',
+    layoutVariant: 'beeralu-letterpress',
+    introStyle: 'envelope',
+    particleStyle: 'jasmine-white',
+    wireframe: 'lace-grid',
+  },
+  {
+    id: 'muhurtham',
+    name: 'Subha Muhurtham Temple',
+    subtitle: 'Tamil Hindu Gopuram temple arch, Kolam divider filigree & Muhurtham ritual timings',
+    category: 'cultural',
+    layoutVariant: 'heritage-mural',
+    introStyle: 'envelope',
+    particleStyle: 'gold-dust',
+    wireframe: 'mural-arch',
+  },
+  {
+    id: 'terracotta-ivory',
+    name: 'Terracotta Desert Seal',
+    subtitle: 'Warm sand & terracotta clay editorial suite with arched portrait & wax-seal story',
+    category: 'editorial',
+    layoutVariant: 'cathedral-arch',
+    introStyle: 'envelope',
+    particleStyle: 'rose-lotus',
+    wireframe: 'arch-split',
+  },
+  {
+    id: 'plum-orchid',
+    name: 'Plum & Orchid Arch',
+    subtitle: 'Deep aubergine plum & soft orchid silk with cathedral arches & Date/Time/Forever bar',
+    category: 'editorial',
+    layoutVariant: 'cathedral-arch',
+    introStyle: 'envelope',
+    particleStyle: 'rose-lotus',
+    wireframe: 'arch-split',
+  },
+  {
+    id: 'sapphire-mint',
+    name: 'Royal Sapphire Botanical',
+    subtitle: 'Fresh mint mist ivory paired with royal sapphire navy, gold crests & dual-column hero',
+    category: 'editorial',
+    layoutVariant: 'royal-split',
+    introStyle: 'envelope',
+    particleStyle: 'jasmine-white',
+    wireframe: 'arch-split',
+  },
+  {
+    id: 'champagne-olive',
+    name: 'Champagne & Olive Linen',
+    subtitle: 'Raw oat linen parchment with antique olive brass trim & clean itinerary flow',
+    category: 'editorial',
+    layoutVariant: 'royal-split',
+    introStyle: 'envelope',
+    particleStyle: 'gold-dust',
+    wireframe: 'arch-split',
+  },
+  {
+    id: 'monochrome-minimal',
+    name: 'Monochrome Noir Atelier',
+    subtitle: 'Architectural black & crisp alabaster cathedral arches with geometric monogram gate',
+    category: 'editorial',
+    layoutVariant: 'cathedral-arch',
+    introStyle: 'monogram-gate',
+    particleStyle: 'none',
+    wireframe: 'arch-split',
+  },
+  {
+    id: 'emerald-peacock',
+    name: 'Emerald Peacock Royal',
+    subtitle: 'Deep emerald teal velvet framed in sculpted arches, animated vines & accommodation cards',
+    category: 'gala',
+    layoutVariant: 'royal-split',
+    introStyle: 'envelope',
+    particleStyle: 'gold-dust',
+    wireframe: 'pill-frame',
+  },
+  {
+    id: 'midnight-sapphire',
+    name: 'Midnight Sapphire Silk',
+    subtitle: 'Midnight blue luxury pill frames, satin ribbon unwrap & dual couple showcase',
+    category: 'gala',
+    layoutVariant: 'royal-split',
+    introStyle: 'silk-ribbon',
+    particleStyle: 'gold-dust',
+    wireframe: 'pill-frame',
+  },
+  {
+    id: 'royal-burgundy',
+    name: 'Royal Crimson Velvet',
+    subtitle: 'Regal burgundy velvet curtains, blush rose highlights & spun gold crest stage',
+    category: 'gala',
+    layoutVariant: 'velvet-curtain',
+    introStyle: 'velvet-curtain',
+    particleStyle: 'rose-lotus',
+    wireframe: 'velvet',
+  },
+];
 
 export interface DesignTemplateStarter {
   themeId: ThemeId;
@@ -12,10 +163,13 @@ export const DESIGN_TEMPLATE_STARTERS: Partial<Record<ThemeId, DesignTemplateSta
   'lotus-mandala': {
     themeId: 'lotus-mandala',
     label: 'Lotus Mandala Sinhala Suite',
-    tagline: 'Sets sacred lotus mandala palette, Nelum ivory accents & Poruwa Nakath wording',
+    tagline: 'Sets sacred lotus mandala wording, gold dust particles & Poruwa Nakath timings',
     applyStarter: () => ({
       ...structuredClone(KANDYAN_WEDDING_PRESET),
       themeId: 'lotus-mandala',
+      layoutVariant: 'lotus-mandala',
+      introStyle: 'lotus-sunburst',
+      particleStyle: 'gold-dust',
       hero: {
         ...structuredClone(KANDYAN_WEDDING_PRESET.hero),
         eyebrow: 'Subha Mangala · Sacred Lotus Union',
@@ -31,27 +185,36 @@ export const DESIGN_TEMPLATE_STARTERS: Partial<Record<ThemeId, DesignTemplateSta
     applyStarter: () => ({
       ...structuredClone(KANDYAN_WEDDING_PRESET),
       themeId: 'kandyan-mural',
+      layoutVariant: 'classic-editorial',
+      introStyle: 'envelope',
+      particleStyle: 'rose-lotus',
     }),
   },
   'golden-peony': {
     themeId: 'golden-peony',
-    label: 'Golden Peony Silk Suite',
-    tagline: 'Sets blush-gold peony floral tone & luxury conservatory reception',
+    label: 'Golden Peony Ribbon Suite',
+    tagline: 'Sets silk ribbon reveal, blush-gold floral tone & conservatory reception wording',
     applyStarter: () => ({
       ...structuredClone(WEDDING_PRESET),
       themeId: 'golden-peony',
+      layoutVariant: 'lotus-mandala',
+      introStyle: 'silk-ribbon',
+      particleStyle: 'rose-lotus',
     }),
   },
   'beeralu-frame': {
     themeId: 'beeralu-frame',
     label: 'Beeralu Southern Lace Suite',
-    tagline: 'Sets coastal Galle heritage Beeralu diamond-lace border & letterpress palette',
+    tagline: 'Sets diamond bobbin-lace perimeter border, calendar grid & Galle heritage copy',
     applyStarter: () => ({
       ...structuredClone(KANDYAN_WEDDING_PRESET),
       themeId: 'beeralu-frame',
+      layoutVariant: 'beeralu-letterpress',
+      introStyle: 'envelope',
+      particleStyle: 'jasmine-white',
       hero: {
         ...structuredClone(KANDYAN_WEDDING_PRESET.hero),
-        eyebrow: 'Heirloom Letterpress Invitation · Southern Heritage',
+        eyebrow: 'With Hearts Full of Love & Warmth',
         locationShort: 'Galle Fort · Sri Lanka',
       },
     }),
@@ -63,6 +226,9 @@ export const DESIGN_TEMPLATE_STARTERS: Partial<Record<ThemeId, DesignTemplateSta
     applyStarter: () => ({
       ...structuredClone(KANDYAN_WEDDING_PRESET),
       themeId: 'muhurtham',
+      layoutVariant: 'heritage-mural',
+      introStyle: 'envelope',
+      particleStyle: 'gold-dust',
       meta: {
         pageTitle: 'Ananya & Karthik — Subha Muhurtham',
         description:
@@ -78,7 +244,7 @@ export const DESIGN_TEMPLATE_STARTERS: Partial<Record<ThemeId, DesignTemplateSta
       },
       hero: {
         ...structuredClone(KANDYAN_WEDDING_PRESET.hero),
-        eyebrow: 'Sri Pillaiyar Thunai · Subha Muhurtham',
+        eyebrow: 'Aum Sivamayam · Subha Muhurtham',
         primaryName: 'Ananya',
         connector: '&',
         secondaryName: 'Karthik',
@@ -145,25 +311,28 @@ export const DESIGN_TEMPLATE_STARTERS: Partial<Record<ThemeId, DesignTemplateSta
   },
   'terracotta-ivory': {
     themeId: 'terracotta-ivory',
-    label: 'Terracotta Nikah & Sunset Suite',
-    tagline: 'Sets warm terracotta palette suited for Nikah / Walima or intimate vineyard vows',
+    label: 'Terracotta Warm Clay Suite',
+    tagline: 'Sets warm terracotta palette, cathedral arch framing & intimate celebration copy',
     applyStarter: () => ({
       ...structuredClone(WEDDING_PRESET),
       themeId: 'terracotta-ivory',
+      layoutVariant: 'cathedral-arch',
+      introStyle: 'envelope',
+      particleStyle: 'rose-lotus',
       hero: {
         ...structuredClone(WEDDING_PRESET.hero),
-        eyebrow: 'Bismillahir Rahmanir Rahim · Together Forever',
-        quote: '“And We created you in pairs — bound in mercy, peace, and grace.”',
-        quoteAuthor: 'Sacred Blessing',
+        eyebrow: 'Together With Their Families · Sacred Union',
+        quote: '“Two souls bound in mercy, warmth, and everlasting devotion.”',
+        quoteAuthor: 'Evening Blessing',
       },
       dressCode: {
         ...structuredClone(WEDDING_PRESET.dressCode),
         enabled: true,
         eyebrow: 'Attire Palette',
         title: 'Warm Clay, Cream & Gold',
-        attireLabel: 'Modest Formal Evening',
+        attireLabel: 'Formal Evening',
         description:
-          'Formal modest eveningwear or cocktail silk in warm terracotta, sand & ivory tones.',
+          'Formal eveningwear or flowing silk in warm terracotta, sand & ivory tones.',
         palette: [
           { name: 'Terracotta', hex: '#A84C2C' },
           { name: 'Warm Ivory', hex: '#F5EFE0' },

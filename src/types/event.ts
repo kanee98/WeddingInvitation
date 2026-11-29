@@ -42,9 +42,21 @@ export type LayoutVariant =
 
 export type IntroStyle =
   | 'envelope'
+  | 'silk-ribbon'
+  | 'lotus-sunburst'
   | 'velvet-curtain'
   | 'monogram-gate'
   | 'scroll-herald';
+
+export type ParticleStyle = 'rose-lotus' | 'gold-dust' | 'jasmine-white' | 'none';
+
+export interface CustomThemeColors {
+  bg?: string;
+  surface?: string;
+  accent?: string;
+  ink?: string;
+  seal?: string;
+}
 
 export interface ClientPermissions {
   packageName: string;
@@ -161,6 +173,8 @@ export interface EventConfig {
   themeId: ThemeId;
   layoutVariant?: LayoutVariant;
   introStyle?: IntroStyle;
+  particleStyle?: ParticleStyle;
+  customColors?: CustomThemeColors;
   clientPermissions?: ClientPermissions;
   meta: {
     pageTitle: string;

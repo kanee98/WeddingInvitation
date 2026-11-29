@@ -43,6 +43,7 @@ import {
 import { CustomizerDrawer } from './CustomizerDrawer';
 import { DetailsSection } from './DetailsSection';
 import { EnvelopeIntro } from './EnvelopeIntro';
+import { FlowerPetals } from './FlowerPetals';
 import { Footer } from './Footer';
 import { GallerySection } from './GallerySection';
 import { HeroSection } from './HeroSection';
@@ -570,6 +571,12 @@ export function SuperAdminDashboard({
                     }`}
                 >
                   <InvitationCanvasShell config={config} scopedVars>
+                    <FlowerPetals
+                      active
+                      eventType={config.eventType}
+                      particleStyle={config.particleStyle}
+                      contained
+                    />
                     {showIntroPreview && config.envelope.enabled && (
                       <EnvelopeIntro
                         key={replayIntroKey}

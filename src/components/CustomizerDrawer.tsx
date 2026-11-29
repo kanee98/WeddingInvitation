@@ -33,6 +33,7 @@ import type {
   EventType,
   IntroStyle,
   LayoutVariant,
+  ParticleStyle,
   ScheduleIcon,
   ThemeId,
 } from '../types/event';
@@ -629,54 +630,139 @@ export function CustomizerDrawer({
                     )}
                   </div>
 
-                  {/* Layout & Opening Animation Override */}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  {/* Layout, Envelope Animation & Particle Effects */}
+                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-3">
+                    <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
+                      Layout, Envelope &amp; Particle Animations
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className={labelCls}>Hero Layout Architecture</label>
+                        <select
+                          value={
+                            config.layoutVariant ??
+                            THEME_PALETTES[config.themeId]?.layoutVariant ??
+                            'classic-editorial'
+                          }
+                          onChange={(e) =>
+                            onUpdateConfig((prev) => ({
+                              ...prev,
+                              layoutVariant: e.target.value as LayoutVariant,
+                            }))
+                          }
+                          className={inputCls}
+                        >
+                          <option value="classic-editorial">Full-Bleed Parallax</option>
+                          <option value="lotus-mandala">Lotus Mandala Cameo</option>
+                          <option value="heritage-mural">Muhurtham Temple Arch</option>
+                          <option value="beeralu-letterpress">Beeralu Lace Calendar</option>
+                          <option value="velvet-curtain">Crimson Velvet Stage</option>
+                          <option value="cathedral-arch">Cathedral Arch Split</option>
+                          <option value="royal-split">Royal Sculpted Split</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className={labelCls}>Envelope / Opening Animation</label>
+                        <select
+                          value={
+                            config.introStyle ??
+                            THEME_PALETTES[config.themeId]?.introStyle ??
+                            'envelope'
+                          }
+                          onChange={(e) =>
+                            onUpdateConfig((prev) => ({
+                              ...prev,
+                              introStyle: e.target.value as IntroStyle,
+                            }))
+                          }
+                          className={inputCls}
+                        >
+                          <option value="envelope">3D Wax-Seal Envelope + Halo</option>
+                          <option value="silk-ribbon">Silk Ribbon &amp; Seal Unwrap</option>
+                          <option value="lotus-sunburst">Lotus Sunburst Gate</option>
+                          <option value="velvet-curtain">Parting Velvet Curtains</option>
+                          <option value="monogram-gate">Minimal Architectural Gate</option>
+                        </select>
+                      </div>
+                    </div>
+
                     <div>
-                      <label className={labelCls}>Hero Layout Architecture</label>
+                      <label className={labelCls}>Floating Petals &amp; Shimmer Effect</label>
                       <select
-                        value={
-                          config.layoutVariant ??
-                          THEME_PALETTES[config.themeId]?.layoutVariant ??
-                          'classic-editorial'
-                        }
+                        value={config.particleStyle ?? 'rose-lotus'}
                         onChange={(e) =>
                           onUpdateConfig((prev) => ({
                             ...prev,
-                            layoutVariant: e.target.value as LayoutVariant,
+                            particleStyle: e.target.value as ParticleStyle,
                           }))
                         }
                         className={inputCls}
                       >
-                        <option value="classic-editorial">Full-Bleed Parallax</option>
-                        <option value="lotus-mandala">Lotus Mandala Cameo</option>
-                        <option value="heritage-mural">Temple / Mural Arch</option>
-                        <option value="beeralu-letterpress">Beeralu Calendar Card</option>
-                        <option value="velvet-curtain">Velvet Monogram Stage</option>
-                        <option value="cathedral-arch">Cathedral Arch Split</option>
-                        <option value="royal-split">Royal Sculpted Split</option>
+                        <option value="rose-lotus">Rose &amp; Lotus Flower Petals</option>
+                        <option value="gold-dust">Golden Sunburst Shimmer Dust</option>
+                        <option value="jasmine-white">Ivory Jasmine Blossoms</option>
+                        <option value="none">Clean (No Particles)</option>
                       </select>
                     </div>
-                    <div>
-                      <label className={labelCls}>Opening Reveal Style</label>
-                      <select
-                        value={
-                          config.introStyle ??
-                          THEME_PALETTES[config.themeId]?.introStyle ??
-                          'envelope'
-                        }
-                        onChange={(e) =>
-                          onUpdateConfig((prev) => ({
-                            ...prev,
-                            introStyle: e.target.value as IntroStyle,
-                          }))
-                        }
-                        className={inputCls}
-                      >
-                        <option value="envelope">3D Wax-Seal Envelope</option>
-                        <option value="velvet-curtain">Parting Velvet Curtains</option>
-                        <option value="monogram-gate">Architectural Monogram Gate</option>
-                        <option value="scroll-herald">Sacred Parchment Scroll</option>
-                      </select>
+                  </div>
+
+                  {/* Custom Color Overrides */}
+                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
+                        Customize Theme Colors
+                      </span>
+                      {config.customColors && Object.keys(config.customColors).length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateConfig((prev) => ({ ...prev, customColors: undefined }))
+                          }
+                          className="text-[10px] font-medium text-[var(--color-accent)] hover:underline cursor-pointer"
+                        >
+                          Reset Colors
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                      {(
+                        [
+                          ['bg', 'Canvas', '--color-bg'],
+                          ['surface', 'Card', '--color-surface'],
+                          ['accent', 'Accent', '--color-accent'],
+                          ['ink', 'Ink', '--color-ink'],
+                          ['seal', 'Seal', '--color-seal'],
+                        ] as const
+                      ).map(([cKey, cLabel, cssVar]) => {
+                        const baseHex =
+                          config.customColors?.[cKey] ??
+                          THEME_PALETTES[config.themeId]?.vars[cssVar] ??
+                          '#9C7A4C';
+                        return (
+                          <label
+                            key={cKey}
+                            className="flex flex-col items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 cursor-pointer"
+                          >
+                            <input
+                              type="color"
+                              value={baseHex.startsWith('#') ? baseHex : '#9C7A4C'}
+                              onChange={(e) =>
+                                onUpdateConfig((prev) => ({
+                                  ...prev,
+                                  customColors: {
+                                    ...prev.customColors,
+                                    [cKey]: e.target.value,
+                                  },
+                                }))
+                              }
+                              className="h-6 w-full cursor-pointer rounded border-0 bg-transparent p-0"
+                            />
+                            <span className="text-[9px] font-medium text-[var(--color-muted)]">
+                              {cLabel}
+                            </span>
+                          </label>
+                        );
+                      })}
                     </div>
                   </div>
 
