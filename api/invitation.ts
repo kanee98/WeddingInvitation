@@ -66,8 +66,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
 
       if (wantList) {
         let listRes = await fetch(
-          `${env.url}/rest/v1/invitations?select=${
-            isSuperAdmin ? 'slug,title,client_passcode,config,updated_at' : 'slug,title,updated_at'
+          `${env.url}/rest/v1/invitations?select=${isSuperAdmin ? 'slug,title,client_passcode,config,updated_at' : 'slug,title,updated_at'
           }&order=updated_at.desc`,
           { headers }
         );
@@ -100,9 +99,9 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
             updated_at: r.updated_at,
             ...(isSuperAdmin
               ? {
-                  clientPasscode: storedPin,
-                  themeId: typeof r.config?.themeId === 'string' ? r.config.themeId : undefined,
-                }
+                clientPasscode: storedPin,
+                themeId: typeof r.config?.themeId === 'string' ? r.config.themeId : undefined,
+              }
               : {}),
           };
         });
@@ -112,8 +111,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
 
       const slug = normalizeSlug(getQueryParam(req, 'slug'));
       let queryRes = await fetch(
-        `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=${
-          isSuperAdmin ? 'slug,title,client_passcode,config,updated_at' : 'slug,title,config,updated_at'
+        `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=${isSuperAdmin ? 'slug,title,client_passcode,config,updated_at' : 'slug,title,config,updated_at'
         }&limit=1`,
         { headers }
       );

@@ -226,8 +226,7 @@ export function SuperAdminDashboard({
       );
       onCloudSaved(cleanedConfig, res.slug, res.updatedAt);
       setTopSaveMessage(
-        `Saved Live${uploadedCount > 0 ? ` (+${uploadedCount} media uploaded)` : ''}${
-          res.schemaMigrationRecommended ? ' — Run schema.sql in Supabase once' : ''
+        `Saved Live${uploadedCount > 0 ? ` (+${uploadedCount} media uploaded)` : ''}${res.schemaMigrationRecommended ? ' — Run schema.sql in Supabase once' : ''
         }`
       );
       void loadClients();
@@ -358,11 +357,10 @@ export function SuperAdminDashboard({
             </p>
           </div>
           <span
-            className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
-              remoteState.status === 'live'
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-amber-500/20 text-amber-200'
-            }`}
+            className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${remoteState.status === 'live'
+              ? 'bg-emerald-500/20 text-emerald-300'
+              : 'bg-amber-500/20 text-amber-200'
+              }`}
           >
             {localDevMode ? 'Vite Local' : remoteState.status === 'live' ? 'Synced' : 'Cloud'}
           </span>
@@ -377,11 +375,10 @@ export function SuperAdminDashboard({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? 'bg-amber-400 text-slate-950 font-semibold shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`}
+                className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${active
+                  ? 'bg-amber-400 text-slate-950 font-semibold shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span>{item.label}</span>
@@ -429,8 +426,7 @@ export function SuperAdminDashboard({
               {section === 'overview' && 'Agency Command Overview'}
               {section === 'clients' && 'Client Invitations & Access Control'}
               {section === 'designer' &&
-                `${config.hero.primaryName}${
-                  config.hero.secondaryName ? ` & ${config.hero.secondaryName}` : ''
+                `${config.hero.primaryName}${config.hero.secondaryName ? ` & ${config.hero.secondaryName}` : ''
                 }`}
               {section === 'analytics' && `Live RSVPs & Open Tracking (${slug})`}
               {section === 'setup' && 'Supabase & Vercel Configuration'}
@@ -524,22 +520,20 @@ export function SuperAdminDashboard({
                   <button
                     type="button"
                     onClick={() => setPreviewViewport('mobile')}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
-                      previewViewport === 'mobile'
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-200'
-                    }`}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${previewViewport === 'mobile'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:bg-slate-200'
+                      }`}
                   >
                     <Smartphone className="h-3.5 w-3.5" /> Mobile (390px)
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewViewport('desktop')}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
-                      previewViewport === 'desktop'
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-200'
-                    }`}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${previewViewport === 'desktop'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:bg-slate-200'
+                      }`}
                   >
                     <Monitor className="h-3.5 w-3.5" /> Desktop Full
                   </button>
@@ -570,11 +564,10 @@ export function SuperAdminDashboard({
 
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center">
                 <div
-                  className={`relative shadow-2xl border border-slate-300 overflow-y-auto overflow-x-hidden transition-all duration-300 ${
-                    previewViewport === 'mobile'
-                      ? 'w-[390px] rounded-[2.2rem] border-4 border-slate-800'
-                      : 'w-full rounded-xl'
-                  }`}
+                  className={`relative shadow-2xl border border-slate-300 overflow-y-auto overflow-x-hidden transition-all duration-300 ${previewViewport === 'mobile'
+                    ? 'w-[390px] rounded-[2.2rem] border-4 border-slate-800'
+                    : 'w-full rounded-xl'
+                    }`}
                 >
                   <InvitationCanvasShell config={config} scopedVars>
                     {showIntroPreview && config.envelope.enabled && (
@@ -698,9 +691,8 @@ export function SuperAdminDashboard({
                     return (
                       <div
                         key={item.slug}
-                        className={`rounded-2xl bg-white border p-5 space-y-3 shadow-xs ${
-                          isCurrent ? 'border-amber-600 ring-1 ring-amber-500/30' : 'border-slate-200'
-                        }`}
+                        className={`rounded-2xl bg-white border p-5 space-y-3 shadow-xs ${isCurrent ? 'border-amber-600 ring-1 ring-amber-500/30' : 'border-slate-200'
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -740,9 +732,8 @@ export function SuperAdminDashboard({
                             onClick={async () => {
                               const info = `Client Portal: ${buildClientPortalUrl(
                                 item.slug
-                              )}\nEvent Code: ${item.slug}\nPIN: ${
-                                item.clientPasscode || '(set PIN in Studio -> Share)'
-                              }`;
+                              )}\nEvent Code: ${item.slug}\nPIN: ${item.clientPasscode || '(set PIN in Studio -> Share)'
+                                }`;
                               await navigator.clipboard.writeText(info);
                               markCopied(item.slug);
                             }}
