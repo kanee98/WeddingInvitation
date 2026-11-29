@@ -41,18 +41,12 @@ import {
   type InvitationSummary,
 } from '../utils/supabaseClient';
 import { CustomizerDrawer } from './CustomizerDrawer';
-import { DetailsSection } from './DetailsSection';
 import { EnvelopeIntro } from './EnvelopeIntro';
 import { FlowerPetals } from './FlowerPetals';
 import { Footer } from './Footer';
-import { GallerySection } from './GallerySection';
-import { HeroSection } from './HeroSection';
 import { InvitationCanvasShell } from './InvitationCanvasShell';
+import { InvitationExperienceRouter } from './InvitationExperienceRouter';
 import { LiveDashboardTab } from './LiveDashboardTab';
-import { RsvpSection } from './RsvpSection';
-import { ScheduleSection } from './ScheduleSection';
-import { StorySection } from './StorySection';
-import { VenueSection } from './VenueSection';
 
 interface SuperAdminDashboardProps {
   config: EventConfig;
@@ -563,42 +557,59 @@ export function SuperAdminDashboard({
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center">
+              <div className="flex-1 overflow-hidden p-3 sm:p-5 flex justify-center items-stretch">
                 <div
-                  className={`relative shadow-2xl border border-slate-300 overflow-y-auto overflow-x-hidden transition-all duration-300 ${previewViewport === 'mobile'
-                    ? 'w-[390px] rounded-[2.2rem] border-4 border-slate-800'
-                    : 'w-full rounded-xl'
-                    }`}
+                  className={`relative h-full shadow-2xl border border-slate-300 overflow-hidden transition-all duration-300 bg-white ${
+                    previewViewport === 'mobile'
+                      ? 'w-[390px] max-w-full rounded-[2.2rem] border-4 border-slate-800'
+                      : 'w-full rounded-xl'
+                  }`}
                 >
-                  <InvitationCanvasShell config={config} scopedVars>
-                    <FlowerPetals
-                      active
-                      eventType={config.eventType}
-                      particleStyle={config.particleStyle}
-                      contained
-                    />
-                    {showIntroPreview && config.envelope.enabled && (
-                      <EnvelopeIntro
-                        key={replayIntroKey}
+                  {/* Viewport-Locked Interactive 3D Envelope Test Overlay (never scrolls off-screen!) */}
+                  {showIntroPreview && (
+                    <div className="absolute inset-0 z-50 overflow-hidden">
+                      <InvitationCanvasShell config={config} scopedVars>
+                        <FlowerPetals
+                          active
+                          eventType={config.eventType}
+                          particleStyle={config.particleStyle}
+                          contained
+                        />
+                        <EnvelopeIntro
+                          key={replayIntroKey}
+                          config={config}
+                          guestName={guestName}
+                          isOpen={false}
+                          contained
+                          onOpen={() => setShowIntroPreview(false)}
+                        />
+                      </InvitationCanvasShell>
+                    </div>
+                  )}
+
+                  {/* Scrollable Multi-Architecture Live Preview Body */}
+                  <div className="h-full w-full overflow-y-auto overflow-x-hidden">
+                    <InvitationCanvasShell config={config} scopedVars>
+                      <FlowerPetals
+                        active
+                        eventType={config.eventType}
+                        particleStyle={config.particleStyle}
+                        contained
+                      />
+                      <InvitationExperienceRouter
                         config={config}
                         guestName={guestName}
-                        isOpen={false}
-                        contained
-                        onOpen={() => setShowIntroPreview(false)}
+                        slug={slug}
                       />
-                    )}
-                    <HeroSection config={config} guestName={guestName} />
-                    <StorySection config={config} />
-                    <ScheduleSection config={config} />
-                    <VenueSection config={config} />
-                    <GallerySection config={config} />
-                    <DetailsSection config={config} />
-                    <RsvpSection config={config} guestName={guestName} slug={slug} />
-                    <Footer
-                      config={config}
-                      onReplayEnvelope={() => setShowIntroPreview(true)}
-                    />
-                  </InvitationCanvasShell>
+                      <Footer
+                        config={config}
+                        onReplayEnvelope={() => {
+                          setReplayIntroKey((k) => k + 1);
+                          setShowIntroPreview(true);
+                        }}
+                      />
+                    </InvitationCanvasShell>
+                  </div>
                 </div>
               </div>
             </div>

@@ -115,14 +115,14 @@ export function RsvpSection({ config, guestName, slug = 'main' }: RsvpSectionPro
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="stationery-card rounded-3xl px-6 py-12 sm:px-14 sm:py-16"
+          className="stationery-card rounded-3xl px-5 py-10 @sm:px-14 @sm:py-16"
         >
           {/* Reply Card Heading */}
           <div className="text-center">
             <p className="text-[11px] tracking-[0.36em] uppercase text-[var(--color-accent)]">
               {config.rsvp.eyebrow}
             </p>
-            <h2 className="mt-3 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)]">
+            <h2 className="mt-3 font-serif-display text-3xl @sm:text-6xl font-light text-[var(--color-ink)]">
               {config.rsvp.title}
             </h2>
             <BotanicalDivider className="my-5" />
@@ -224,7 +224,7 @@ export function RsvpSection({ config, guestName, slug = 'main' }: RsvpSectionPro
           ) : (
             <form onSubmit={handleSubmit} className="mt-10 space-y-7" noValidate>
               {/* Tactile Acceptance Choice */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3.5">
                 <button
                   type="button"
                   onClick={() => setAttending('yes')}
@@ -279,7 +279,7 @@ export function RsvpSection({ config, guestName, slug = 'main' }: RsvpSectionPro
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 @sm:grid-cols-2 gap-6">
                   <div>
                     <label
                       htmlFor="rsvp-email"
@@ -322,7 +322,7 @@ export function RsvpSection({ config, guestName, slug = 'main' }: RsvpSectionPro
               {/* Attending Specifics */}
               {attending === 'yes' && (
                 <div className="space-y-6 pt-1">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 @sm:grid-cols-2 gap-6">
                     <div>
                       <label
                         htmlFor="rsvp-guests"
@@ -372,7 +372,7 @@ export function RsvpSection({ config, guestName, slug = 'main' }: RsvpSectionPro
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 @sm:grid-cols-2 gap-6">
                     <div>
                       <label
                         htmlFor="rsvp-dietary"

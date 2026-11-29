@@ -654,7 +654,7 @@ export function CustomizerDrawer({
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className={labelCls}>Hero Layout Architecture</label>
+                        <label className={labelCls}>Invitation Page Architecture</label>
                         <select
                           value={
                             config.layoutVariant ??
@@ -669,14 +669,14 @@ export function CustomizerDrawer({
                           }
                           className={inputCls}
                         >
-                          <option value="classic-editorial">Full-Bleed Parallax</option>
-                          <option value="lotus-mandala">Lotus Mandala Cameo</option>
-                          <option value="heritage-mural">Muhurtham Temple Arch</option>
-                          <option value="beeralu-letterpress">Beeralu Lace Calendar</option>
-                          <option value="airforce-mess">Air Force Ceremonial Mess</option>
-                          <option value="velvet-curtain">Crimson Velvet Stage</option>
-                          <option value="cathedral-arch">Cathedral Arch Split</option>
-                          <option value="royal-split">Royal Sculpted Split</option>
+                          <option value="classic-editorial">Classic Full-Bleed Parallax</option>
+                          <option value="lotus-mandala">Sacred Mandala Story-Scroll</option>
+                          <option value="heritage-mural">Muhurtham Multi-Scene Deck</option>
+                          <option value="beeralu-letterpress">Atelier 3D Tilt + Bento Suite</option>
+                          <option value="airforce-mess">Air Force Sabre Arch + Bento</option>
+                          <option value="cathedral-arch">Vogue Sticky Split Lookbook</option>
+                          <option value="royal-split">Editorial Sticky Filmstrip</option>
+                          <option value="velvet-curtain">Velvet Gala Split Lookbook</option>
                         </select>
                       </div>
                       <div>

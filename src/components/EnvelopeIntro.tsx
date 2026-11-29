@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX } from 'lucide-react';
 import floralCorner from '../assets/botanical-roses-corner.svg';
 import { THEME_PALETTES } from '../config/presets';
-import { resolveThemeArtwork, THEME_CARD_TEXTURES } from '../config/themeArtworks';
+import { resolveThemeArtwork, THEME_CARD_TEXTURES, WAX_SEAL_URLS } from '../config/themeArtworks';
 import type { EventConfig, IntroStyle } from '../types/event';
+import { AnimeAirForceCrest } from './AnimePrimitives';
 import { EnvelopePetalBurst } from './FlowerPetals';
 import { BotanicalDivider } from './Ornament';
 
@@ -152,6 +153,8 @@ export function EnvelopeIntro({
     </>
   );
 
+  const isGoldWax = artwork.waxSealUrl === WAX_SEAL_URLS.gold;
+
   const waxSealButton = (
     <motion.button
       type="button"
@@ -160,13 +163,13 @@ export function EnvelopeIntro({
         handleTriggerOpen();
       }}
       whileHover={{ scale: 1.07 }}
-      whileTap={{ scale: 0.95 }}
+      whileTap={{ scale: 0.94 }}
       animate={{
         opacity: stage !== 'idle' ? 0 : 1,
         scale: stage !== 'idle' ? 0.72 : 1,
       }}
       transition={{ duration: 0.32 }}
-      className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
+      className="relative flex h-24 w-24 @sm:h-28 @sm:w-28 items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accent)]"
       aria-label={config.envelope.buttonLabel}
     >
       <motion.span
@@ -188,7 +191,22 @@ export function EnvelopeIntro({
         style={{ filter: 'drop-shadow(0 14px 24px rgba(18, 12, 8, 0.42))' }}
       />
       {config.envelope.sealMonogram && (
-        <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#edd29b]/70 bg-[#1a130f]/85 px-2.5 py-0.5 font-serif-display text-[10px] tracking-[0.2em] text-[#f7e7c4] shadow-md backdrop-blur-xs">
+        <span
+          className="pointer-events-none absolute inset-0 flex items-center justify-center font-serif-display font-semibold text-[13px] @sm:text-[15px] tracking-[0.14em] select-none"
+          style={
+            isGoldWax
+              ? {
+                  color: '#4e330b',
+                  textShadow:
+                    '0 1px 0 rgba(255, 245, 212, 0.72), 0 -1px 1px rgba(45, 26, 4, 0.45)',
+                }
+              : {
+                  color: '#f8e4b0',
+                  textShadow:
+                    '0 1.5px 2px rgba(0, 0, 0, 0.72), 0 -0.5px 0 rgba(255, 248, 224, 0.48)',
+                }
+          }
+        >
           {config.envelope.sealMonogram}
         </span>
       )}
@@ -416,25 +434,23 @@ export function EnvelopeIntro({
                 />
                 {haloAuraAndBurst}
 
-                <div className="relative z-10 flex flex-col justify-between px-8 sm:px-12 pt-10 pb-9 min-h-[390px] sm:min-h-[420px]">
+                <div className="relative z-10 flex flex-col justify-between px-5 @sm:px-10 pt-9 pb-8 min-h-[370px] @sm:min-h-[420px]">
                   {/* Top Envelope Panel */}
-                  <div className="space-y-3 text-center">
-                    {artwork.crestUrl && (
-                      <img
-                        src={artwork.crestUrl}
-                        alt=""
-                        aria-hidden="true"
-                        className="mx-auto h-11 sm:h-13 w-auto object-contain drop-shadow-md select-none"
-                      />
+                  <div className="space-y-2.5 text-center min-w-0">
+                    {artwork.isAirforce && (
+                      <AnimeAirForceCrest className="mx-auto w-44 @sm:w-52 h-16 @sm:h-20" />
                     )}
-                    <p className="text-[10px] tracking-[0.32em] uppercase text-[var(--color-accent)] font-semibold">
+                    <p className="text-[9px] @sm:text-[10px] tracking-[0.28em] uppercase text-[var(--color-accent)] font-semibold">
                       {config.envelope.headline}
                     </p>
-                    <h1 className="gold-foil-heading font-serif-display text-3xl sm:text-4xl font-light text-[var(--color-ink)]">
+                    <h1
+                      className="font-serif-display font-light text-[var(--color-ink)] leading-snug break-words px-2"
+                      style={{ fontSize: 'clamp(1.45rem, 5.2cqi, 2.25rem)' }}
+                    >
                       {config.hero.primaryName}
                       {config.hero.secondaryName && (
                         <>
-                          <span className="font-script mx-2 text-3xl text-[var(--color-accent)]">
+                          <span className="font-script mx-2 text-[1.05em] text-[var(--color-accent)]">
                             {config.hero.connector || '&'}
                           </span>
                           {config.hero.secondaryName}
@@ -444,7 +460,7 @@ export function EnvelopeIntro({
                   </div>
 
                   {/* Center Silk Satin Band + Tied Gold Bow BEHIND 3D Wax Seal */}
-                  <div className="relative -mx-8 sm:-mx-12 my-4 py-3 flex items-center justify-center">
+                  <div className="relative -mx-5 @sm:-mx-10 my-4 py-3 flex items-center justify-center">
                     {/* Left satin strap parting left */}
                     <motion.div
                       animate={{

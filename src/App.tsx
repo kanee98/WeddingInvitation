@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import floralCorner from './assets/botanical-roses-corner.svg';
-import { DetailsSection } from './components/DetailsSection';
 import { resolveThemeArtwork } from './config/themeArtworks';
 
 const SuperAdminDashboard = lazy(() =>
@@ -13,13 +12,8 @@ import { EnvelopeIntro } from './components/EnvelopeIntro';
 import { FloatingNav } from './components/FloatingNav';
 import { FlowerPetals } from './components/FlowerPetals';
 import { Footer } from './components/Footer';
-import { GallerySection } from './components/GallerySection';
-import { HeroSection } from './components/HeroSection';
 import { InvitationCanvasShell } from './components/InvitationCanvasShell';
-import { RsvpSection } from './components/RsvpSection';
-import { ScheduleSection } from './components/ScheduleSection';
-import { StorySection } from './components/StorySection';
-import { VenueSection } from './components/VenueSection';
+import { InvitationExperienceRouter } from './components/InvitationExperienceRouter';
 import { checkIsStudioRoute, useEventConfig } from './hooks/useEventConfig';
 import { ambientAudio } from './utils/ambientAudio';
 import { trackInvitationEvent } from './utils/supabaseClient';
@@ -232,13 +226,11 @@ export default function App() {
           />
 
           <main className="relative z-10">
-            <HeroSection config={config} guestName={guestName} />
-            <StorySection config={config} />
-            <ScheduleSection config={config} />
-            <VenueSection config={config} />
-            <GallerySection config={config} />
-            <DetailsSection config={config} />
-            <RsvpSection config={config} guestName={guestName} slug={slug} />
+            <InvitationExperienceRouter
+              config={config}
+              guestName={guestName}
+              slug={slug}
+            />
           </main>
 
           <Footer

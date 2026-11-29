@@ -44,7 +44,7 @@ export function InvitationCanvasShell({
       data-layout-variant={layoutVariant}
       data-card-shape={cardShape}
       data-gold-foil={useGoldFoil ? 'true' : 'false'}
-      className="relative min-h-full bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500"
+      className="@container relative min-h-full bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500"
     >
       {children}
     </div>

@@ -71,6 +71,16 @@ export const SIGNATURE_TEMPLATES: SignatureTemplate[] = [
     wireframe: 'mural-arch',
   },
   {
+    id: 'airforce-sabre',
+    name: 'Air Force Ceremonial Sabre',
+    subtitle: 'Arch of Sabres heraldry, Barathea navy Bento dispatch & Officers’ Mess protocol',
+    category: 'cultural',
+    layoutVariant: 'airforce-mess',
+    introStyle: 'silk-ribbon',
+    particleStyle: 'gold-dust',
+    wireframe: 'arch-split',
+  },
+  {
     id: 'terracotta-ivory',
     name: 'Terracotta Desert Seal',
     subtitle: 'Warm sand & terracotta clay editorial suite with arched portrait & wax-seal story',

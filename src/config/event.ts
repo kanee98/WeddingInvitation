@@ -21,7 +21,7 @@ export const eventConfig: EventConfig = {
   },
   "hero": {
     "eyebrow": "Udarata Rajakiya Mangalyaya · The Sacred Union Of",
-    "primaryName": "Test",
+    "primaryName": "Kavindi",
     "connector": "&",
     "secondaryName": "Dhananjaya",
     "subtitle": "Together with our parents, Mr. & Mrs. Mahinda Ratwatte and Mr. & Mrs. Asoka Wijeratne, we solicit the honor of your gracious presence and blessings at our Sacred Poruwa Ceremony.",

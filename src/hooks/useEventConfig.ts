@@ -225,11 +225,14 @@ function loadInitialConfig(initialSlug: string): EventConfig {
   if (themeParam && themeParam in THEME_PALETTES) {
     const base = initial ?? structuredClone(defaultConfig);
     const pal = THEME_PALETTES[themeParam];
+    const tpl = SIGNATURE_TEMPLATES.find((t) => t.id === themeParam);
     return {
       ...base,
       themeId: themeParam,
-      layoutVariant: pal.layoutVariant ?? base.layoutVariant,
-      introStyle: pal.introStyle ?? base.introStyle,
+      layoutVariant: tpl?.layoutVariant ?? pal.layoutVariant ?? base.layoutVariant,
+      introStyle: tpl?.introStyle ?? pal.introStyle ?? base.introStyle,
+      particleStyle:
+        tpl?.particleStyle ?? (pal.mode === 'dark' ? 'gold-dust' : base.particleStyle),
     };
   }
 
@@ -452,14 +455,43 @@ export function useEventConfig() {
     (themeId: ThemeId) => {
       const palette = THEME_PALETTES[themeId];
       const tpl = SIGNATURE_TEMPLATES.find((t) => t.id === themeId);
-      updateConfig((prev) => ({
-        ...prev,
-        themeId,
-        layoutVariant: tpl?.layoutVariant ?? palette?.layoutVariant ?? 'classic-editorial',
-        introStyle: tpl?.introStyle ?? palette?.introStyle ?? 'envelope',
-        particleStyle: tpl?.particleStyle ?? 'rose-lotus',
-        customColors: undefined,
-      }));
+      const isSriLankanHeritage =
+        themeId === 'kandyan-royal' ||
+        themeId === 'kandyan-mural' ||
+        themeId === 'lotus-mandala' ||
+        themeId === 'beeralu-frame';
+
+      const defaultParticles =
+        tpl?.particleStyle ??
+        (themeId === 'monochrome-minimal'
+          ? 'none'
+          : palette?.mode === 'dark' || themeId === 'airforce-sabre'
+            ? 'gold-dust'
+            : 'rose-lotus');
+
+      updateConfig((prev) => {
+        const usingDefaultHeroImg =
+          prev.hero.backgroundImage === './images/kandyan-hero.jpg' ||
+          prev.hero.backgroundImage === './images/wedding-hero.jpg';
+        const nextHeroImg = usingDefaultHeroImg
+          ? isSriLankanHeritage
+            ? './images/kandyan-hero.jpg'
+            : './images/wedding-hero.jpg'
+          : prev.hero.backgroundImage;
+
+        return {
+          ...prev,
+          themeId,
+          layoutVariant: tpl?.layoutVariant ?? palette?.layoutVariant ?? 'classic-editorial',
+          introStyle: tpl?.introStyle ?? palette?.introStyle ?? 'envelope',
+          particleStyle: defaultParticles,
+          customColors: undefined,
+          hero: {
+            ...prev.hero,
+            backgroundImage: nextHeroImg,
+          },
+        };
+      });
     },
     [updateConfig]
   );

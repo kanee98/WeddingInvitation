@@ -939,12 +939,13 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.1, delay: 0.22, ease: EASE_EDITORIAL }}
-            className="mt-5 font-serif-display text-5xl sm:text-7xl md:text-[5.5rem] font-light tracking-tight leading-[1.03]"
+            className="mt-5 font-serif-display font-light tracking-tight leading-[1.06] break-words"
+            style={{ fontSize: 'clamp(2.35rem, 8cqi, 5.4rem)' }}
           >
             <span className="inline-block">{config.hero.primaryName}</span>
             {config.hero.secondaryName.trim() && (
               <>
-                <span className="font-script mx-3 sm:mx-6 text-4xl sm:text-6xl md:text-7xl text-[#ebd4b0] font-normal align-middle">
+                <span className="block @sm:inline font-script mx-2 @sm:mx-5 text-[0.82em] text-[#ebd4b0] font-normal align-middle">
                   {config.hero.connector || '&'}
                 </span>
                 <span className="inline-block">{config.hero.secondaryName}</span>
