@@ -92,7 +92,7 @@ export function LiveDashboardTab({
   }, [showRsvps, showOpens, subView]);
 
   const loadDashboard = useCallback(async () => {
-    if (!passcode.trim()) {
+    if (!hideUnlockControls && !passcode.trim()) {
       setError('');
       return;
     }
@@ -110,13 +110,13 @@ export function LiveDashboardTab({
     } finally {
       setLoading(false);
     }
-  }, [eventSlug, passcode, showRsvps, showOpens]);
+  }, [eventSlug, passcode, showRsvps, showOpens, hideUnlockControls]);
 
   useEffect(() => {
-    if (passcode.trim() && remoteState.status !== 'local-only') {
+    if ((hideUnlockControls || passcode.trim()) && remoteState.status !== 'local-only') {
       void loadDashboard();
     }
-  }, [loadDashboard, passcode, remoteState.status]);
+  }, [loadDashboard, passcode, hideUnlockControls, remoteState.status]);
 
   const handleDeleteRsvp = async (id: string) => {
     if (!passcode.trim()) return;

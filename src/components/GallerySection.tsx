@@ -93,9 +93,9 @@ export function GallerySection({ config }: GallerySectionProps) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{ duration: 0.75, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                className={`group relative p-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${spanClass}`}
+                className={`suite-photo-frame group relative p-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${spanClass}`}
               >
-                <div className={`relative overflow-hidden rounded-xl w-full ${heightClass}`}>
+                <div className={`suite-photo-frame relative overflow-hidden rounded-xl w-full ${heightClass}`}>
                   <img
                     src={photo.src}
                     alt={photo.alt}

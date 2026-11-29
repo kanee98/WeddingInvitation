@@ -189,9 +189,8 @@ export function EnvelopeIntro({
             filter: 'blur(6px)',
             transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
           }}
-          className={`${
-            contained ? 'absolute inset-0 z-30' : 'fixed inset-0 z-40'
-          } flex items-center justify-center bg-[var(--color-bg)] paper-grain p-4 sm:p-6 overflow-hidden select-none`}
+          className={`${contained ? 'absolute inset-0 z-30' : 'fixed inset-0 z-40'
+            } flex items-center justify-center bg-[var(--color-bg)] paper-grain p-4 sm:p-6 overflow-hidden select-none`}
           role="dialog"
           aria-modal="true"
           aria-label="Personal Invitation Envelope"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { eventConfig as defaultConfig } from '../config/event';
 import { EVENT_PRESETS, THEME_PALETTES } from '../config/presets';
 import type { ClientPermissions, EventConfig, EventType, ThemeId } from '../types/event';
@@ -6,8 +6,19 @@ import { parseConfigFromUrlHash } from '../utils/configExport';
 import {
   fetchLiveInvitation,
   getActiveEventSlug,
+  loadSavedPasscode,
   normalizeEventSlug,
 } from '../utils/supabaseClient';
+
+export function getThemeCssProperties(themeId: ThemeId): CSSProperties {
+  const palette = THEME_PALETTES[themeId] ?? THEME_PALETTES['ivory-gold'];
+  return {
+    ...(palette.vars as Record<string, string>),
+    '--font-serif': palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif",
+    '--font-script': palette.fonts?.script ?? "'Great Vibes', cursive",
+    '--font-sans': palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif",
+  } as CSSProperties;
+}
 
 const DRAFT_KEY_PREFIX = 'invitation_studio_draft_v4:';
 
@@ -184,6 +195,7 @@ export function useEventConfig() {
     status: 'loading',
     hasLocalDraft: checkIsStudioRoute() && Boolean(readLocalDraft(getActiveEventSlug())),
   }));
+  const [remoteClientPasscode, setRemoteClientPasscode] = useState<string>('');
 
   const hydrateFromCloud = useCallback(
     async (targetSlug: string, ignoreDraft = false) => {
@@ -198,7 +210,8 @@ export function useEventConfig() {
         hasLocalDraft: hasDraft,
       }));
 
-      const res = await fetchLiveInvitation(normalized);
+      const savedPass = studioActive ? loadSavedPasscode() : '';
+      const res = await fetchLiveInvitation(normalized, savedPass);
 
       if (res.localOnly) {
         setRemoteState({ status: 'local-only', hasLocalDraft: hasDraft });
@@ -221,6 +234,12 @@ export function useEventConfig() {
           hasLocalDraft: hasDraft,
         });
         return;
+      }
+
+      if (typeof res.clientPasscode === 'string') {
+        setRemoteClientPasscode(res.clientPasscode);
+      } else {
+        setRemoteClientPasscode('');
       }
 
       if (res.found && res.config) {
@@ -276,37 +295,63 @@ export function useEventConfig() {
     };
   }, [slug]);
 
-  // Sync CSS theme variables, font pairings, design motif & metadata whenever config changes
+  // Sync CSS variables cleanly: in Studio mode keep :root clean for SaaS admin UI
   useEffect(() => {
     const palette = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
     const root = document.documentElement;
-    Object.entries(palette.vars).forEach(([key, value]) => {
-      root.style.setProperty(key, value);
-    });
-    root.style.setProperty(
-      '--font-serif',
-      palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif"
-    );
-    root.style.setProperty(
-      '--font-script',
-      palette.fonts?.script ?? "'Great Vibes', cursive"
-    );
-    root.style.setProperty(
-      '--font-sans',
-      palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif"
-    );
-    root.dataset.themeMode = palette.mode;
-    root.dataset.designMotif = palette.motif ?? 'classic-editorial';
-    root.dataset.layoutVariant =
-      config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
-    root.dataset.cardShape = palette.cardShape ?? 'classic';
-    document.title = config.meta.pageTitle || `${config.hero.primaryName} — Invitation`;
+    if (!isStudioMode && !isClientPortalMode) {
+      Object.entries(palette.vars).forEach(([key, value]) => {
+        root.style.setProperty(key, value);
+      });
+      root.style.setProperty(
+        '--font-serif',
+        palette.fonts?.serif ?? "'Cormorant Garamond', Georgia, serif"
+      );
+      root.style.setProperty(
+        '--font-script',
+        palette.fonts?.script ?? "'Great Vibes', cursive"
+      );
+      root.style.setProperty(
+        '--font-sans',
+        palette.fonts?.sans ?? "'Plus Jakarta Sans', system-ui, sans-serif"
+      );
+      root.dataset.themeMode = palette.mode;
+      root.dataset.designMotif = palette.motif ?? 'classic-editorial';
+      root.dataset.layoutVariant =
+        config.layoutVariant ?? palette.layoutVariant ?? 'classic-editorial';
+      root.dataset.cardShape = palette.cardShape ?? 'classic';
+    } else if (isStudioMode) {
+      // Restore neutral tokens on :root so Super Admin workspace stays crisp
+      Object.keys(palette.vars).forEach((key) => root.style.removeProperty(key));
+      root.style.removeProperty('--font-serif');
+      root.style.removeProperty('--font-script');
+      root.style.removeProperty('--font-sans');
+      delete root.dataset.themeMode;
+      delete root.dataset.designMotif;
+      delete root.dataset.layoutVariant;
+      delete root.dataset.cardShape;
+    }
+
+    document.title = isStudioMode
+      ? `Super Admin Studio — ${slug}`
+      : isClientPortalMode
+        ? 'Client Portal'
+        : config.meta.pageTitle || `${config.hero.primaryName} — Invitation`;
 
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && config.meta.description) {
       metaDesc.setAttribute('content', config.meta.description);
     }
-  }, [config.themeId, config.meta.pageTitle, config.meta.description, config.hero.primaryName]);
+  }, [
+    isStudioMode,
+    isClientPortalMode,
+    slug,
+    config.themeId,
+    config.layoutVariant,
+    config.meta.pageTitle,
+    config.meta.description,
+    config.hero.primaryName,
+  ]);
 
   const persistDraft = useCallback(
     (next: EventConfig) => {
@@ -436,6 +481,9 @@ export function useEventConfig() {
     config,
     slug,
     remoteState,
+    remoteClientPasscode,
+    setRemoteClientPasscode,
+    hydrateFromCloud,
     switchEventSlug,
     markCloudSaved,
     discardDraftAndReloadLive,

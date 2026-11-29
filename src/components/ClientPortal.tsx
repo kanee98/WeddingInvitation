@@ -17,7 +17,9 @@ import {
 import { THEME_PALETTES } from '../config/presets';
 import {
   buildInvitationLiveUrl,
+  checkPortalSession,
   loginToClientPortal,
+  logoutPortal,
   normalizeEventSlug,
   saveClientQuickDetails,
   type ClientEditableSnapshot,
@@ -57,6 +59,17 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
   const [session, setSession] = useState<ClientPortalSession | null>(() =>
     loadClientSession(initialSlug)
   );
+
+  // Restore active HttpOnly client session cookie cleanly on page reload
+  useEffect(() => {
+    void checkPortalSession().then((status) => {
+      if (status.authenticated && status.role === 'client' && status.clientSession) {
+        if (!initialSlug || initialSlug === 'main' || status.clientSession.slug === initialSlug) {
+          setSession(status.clientSession);
+        }
+      }
+    });
+  }, [initialSlug]);
 
   const [singleGuestName, setSingleGuestName] = useState('');
   const [inviteMessageTemplate, setInviteMessageTemplate] = useState(
@@ -173,6 +186,7 @@ export function ClientPortal({ initialSlug, onExitPortal }: ClientPortalProps) {
   };
 
   const handleLogout = () => {
+    void logoutPortal();
     setSession(null);
     setPinInput('');
     try {

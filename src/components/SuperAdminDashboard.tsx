@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   BarChart3,
   Check,
+  CloudUpload,
   Copy,
   Database,
   ExternalLink,
@@ -9,6 +10,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   Lock,
+  LogOut,
   Monitor,
   Palette,
   Plus,
@@ -26,10 +28,15 @@ import {
   SUPABASE_SETUP_SQL,
   buildClientPortalUrl,
   buildInvitationLiveUrl,
+  checkPortalSession,
   deleteLiveInvitation,
   listLiveInvitations,
   loadSavedPasscode,
+  loginSuperAdmin,
+  logoutPortal,
+  migrateConfigDataUrlsToSupabase,
   normalizeEventSlug,
+  saveLiveInvitation,
   savePasscode,
   type InvitationSummary,
 } from '../utils/supabaseClient';
@@ -39,6 +46,7 @@ import { EnvelopeIntro } from './EnvelopeIntro';
 import { Footer } from './Footer';
 import { GallerySection } from './GallerySection';
 import { HeroSection } from './HeroSection';
+import { InvitationCanvasShell } from './InvitationCanvasShell';
 import { LiveDashboardTab } from './LiveDashboardTab';
 import { RsvpSection } from './RsvpSection';
 import { ScheduleSection } from './ScheduleSection';
@@ -49,6 +57,8 @@ interface SuperAdminDashboardProps {
   config: EventConfig;
   slug: string;
   remoteState: CloudRemoteState;
+  remoteClientPasscode: string;
+  onRemoteClientPasscodeChange: (next: string) => void;
   onSwitchSlug: (slug: string) => Promise<void>;
   onCloudSaved: (savedConfig: EventConfig, savedSlug: string, updatedAt?: string) => void;
   onDiscardDraft: () => Promise<void>;
@@ -63,10 +73,27 @@ interface SuperAdminDashboardProps {
 
 type AdminSection = 'overview' | 'clients' | 'designer' | 'analytics' | 'setup';
 
+/**
+ * Isolated Silicon-Valley SaaS neutral palette tokens so client theme switches
+ * NEVER bleed into or compromise the readability of the Super Admin editor chrome.
+ */
+const SAAS_EDITOR_TOKENS: CSSProperties = {
+  '--color-bg': '#F8FAFC',
+  '--color-surface': '#FFFFFF',
+  '--color-surface-alt': '#F1F5F9',
+  '--color-ink': '#0F172A',
+  '--color-muted': '#475569',
+  '--color-accent': '#9A6E2A',
+  '--color-accent-soft': '#F5ECD8',
+  '--color-border': 'rgba(15, 23, 42, 0.12)',
+} as CSSProperties;
+
 export function SuperAdminDashboard({
   config,
   slug,
   remoteState,
+  remoteClientPasscode,
+  onRemoteClientPasscodeChange,
   onSwitchSlug,
   onCloudSaved,
   onDiscardDraft,
@@ -80,6 +107,13 @@ export function SuperAdminDashboard({
 }: SuperAdminDashboardProps) {
   const [section, setSection] = useState<AdminSection>('designer');
   const [passcode, setPasscode] = useState<string>(loadSavedPasscode);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [localDevMode, setLocalDevMode] = useState(false);
+  const [loginInput, setLoginInput] = useState(loadSavedPasscode);
+  const [loginError, setLoginError] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [clients, setClients] = useState<InvitationSummary[]>([]);
   const [loadingClients, setLoadingClients] = useState(false);
   const [newSlugInput, setNewSlugInput] = useState('');
@@ -87,6 +121,11 @@ export function SuperAdminDashboard({
   const [replayIntroKey, setReplayIntroKey] = useState(0);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Unified top-bar cloud save state
+  const [savingTop, setSavingTop] = useState(false);
+  const [topSaveMessage, setTopSaveMessage] = useState('');
+  const [topSaveError, setTopSaveError] = useState('');
 
   const markCopied = (id: string) => {
     setCopiedId(id);
@@ -98,18 +137,107 @@ export function SuperAdminDashboard({
     savePasscode(next);
   };
 
+  // Verify HttpOnly session cookie on load (or auto-enter local Vite dev mode)
+  useEffect(() => {
+    let cancelled = false;
+    void checkPortalSession().then((status) => {
+      if (cancelled) return;
+      if (status.localOnly) {
+        setLocalDevMode(true);
+        setAuthenticated(true);
+      } else if (status.authenticated && status.role === 'super-admin') {
+        setAuthenticated(true);
+      }
+      setAuthChecking(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const loadClients = useCallback(async () => {
+    if (!authenticated && !passcode.trim()) return;
     setLoadingClients(true);
     const res = await listLiveInvitations(passcode);
     if (res.configured) {
       setClients(res.invitations);
+      const match = res.invitations.find((c) => c.slug === slug);
+      if (match && typeof match.clientPasscode === 'string' && !remoteClientPasscode) {
+        onRemoteClientPasscodeChange(match.clientPasscode);
+      }
     }
     setLoadingClients(false);
-  }, [passcode]);
+  }, [authenticated, passcode, slug, remoteClientPasscode, onRemoteClientPasscodeChange]);
 
   useEffect(() => {
-    void loadClients();
-  }, [loadClients]);
+    if (authenticated) {
+      void loadClients();
+    }
+  }, [authenticated, loadClients]);
+
+  const handleAdminLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    if (!loginInput.trim()) {
+      setLoginError('Enter your STUDIO_PASSCODE.');
+      return;
+    }
+    setLoggingIn(true);
+    try {
+      await loginSuperAdmin(loginInput);
+      handlePasscodeChange(loginInput.trim());
+      setAuthenticated(true);
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'Authentication failed.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logoutPortal();
+    setAuthenticated(false);
+    handlePasscodeChange('');
+    setLoginInput('');
+  };
+
+  // Unified One-Click Publish right from Top Header Bar
+  const handleQuickSaveLive = async () => {
+    setTopSaveError('');
+    setTopSaveMessage('');
+    if (!authenticated && !passcode.trim()) {
+      setTopSaveError('Please authenticate as Super Admin first.');
+      return;
+    }
+    setSavingTop(true);
+    try {
+      const { cleanedConfig, uploadedCount } = await migrateConfigDataUrlsToSupabase(
+        config,
+        slug,
+        passcode,
+        (msg) => setTopSaveMessage(msg)
+      );
+      const res = await saveLiveInvitation(
+        slug,
+        cleanedConfig,
+        passcode,
+        undefined,
+        remoteClientPasscode
+      );
+      onCloudSaved(cleanedConfig, res.slug, res.updatedAt);
+      setTopSaveMessage(
+        `Saved Live${uploadedCount > 0 ? ` (+${uploadedCount} media uploaded)` : ''}${
+          res.schemaMigrationRecommended ? ' — Run schema.sql in Supabase once' : ''
+        }`
+      );
+      void loadClients();
+      window.setTimeout(() => setTopSaveMessage(''), 4500);
+    } catch (err) {
+      setTopSaveError(err instanceof Error ? err.message : 'Failed to save changes.');
+    } finally {
+      setSavingTop(false);
+    }
+  };
 
   const handleCreateOrOpenClient = async () => {
     const clean = normalizeEventSlug(newSlugInput);
@@ -120,7 +248,7 @@ export function SuperAdminDashboard({
   };
 
   const handleDeleteClient = async (targetSlug: string) => {
-    if (!passcode.trim() || targetSlug === 'main') return;
+    if (targetSlug === 'main') return;
     try {
       await deleteLiveInvitation(targetSlug, passcode);
       if (slug === targetSlug) {
@@ -128,9 +256,80 @@ export function SuperAdminDashboard({
       }
       await loadClients();
     } catch {
-      // Ignore if unauthorized
+      // Ignore unauthorized delete
     }
   };
+
+  // Loading gate check
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-[#0F172A] flex items-center justify-center text-white text-sm">
+        Verifying Super Admin session...
+      </div>
+    );
+  }
+
+  // Real Cryptographic Login Screen for Super Admin (#/admin or #/studio)
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen bg-[#0F172A] flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-3xl bg-white p-8 sm:p-10 shadow-2xl border border-slate-200 space-y-6">
+          <div className="text-center space-y-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-amber-300">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-700">
+              Agency Command Center
+            </p>
+            <h1 className="text-2xl font-semibold text-slate-900">Super Admin Sign In</h1>
+            <p className="text-xs text-slate-500">
+              Enter your <code>STUDIO_PASSCODE</code> to unlock client invitations, live design studio, and analytics.
+            </p>
+          </div>
+
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                Super Admin Passcode
+              </label>
+              <input
+                type="password"
+                value={loginInput}
+                onChange={(e) => setLoginInput(e.target.value)}
+                placeholder="Enter STUDIO_PASSCODE"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                required
+              />
+            </div>
+
+            {loginError && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full rounded-xl bg-slate-900 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+            >
+              {loggingIn ? 'Authenticating...' : 'Unlock Super Admin'}
+            </button>
+          </form>
+
+          <div className="text-center pt-1">
+            <button
+              type="button"
+              onClick={onExitStudio}
+              className="text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
+            >
+              Return to Public Invitation
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const navItems: Array<{ id: AdminSection; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -143,17 +342,19 @@ export function SuperAdminDashboard({
   const activeTheme = THEME_PALETTES[config.themeId] ?? THEME_PALETTES['ivory-gold'];
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#f6f5f2] text-[#191613]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-slate-50 text-slate-900 font-sans">
       {/* ==================== LEFT SAAS AGENCY SIDEBAR ==================== */}
-      <aside className="w-full lg:w-64 shrink-0 bg-[#151210] text-[#f5efe6] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col">
-        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-2">
+      <aside className="w-full lg:w-64 shrink-0 bg-[#0F172A] text-slate-100 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col">
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#d4b07a]" />
-              <span className="font-semibold tracking-wide text-sm">Super Admin</span>
+              <Sparkles className="h-4 w-4 text-amber-400" />
+              <span className="font-semibold tracking-tight text-sm text-white">
+                Super Admin
+              </span>
             </div>
-            <p className="text-[10px] text-white/55 mt-0.5 truncate">
-              Active Event: <code className="text-[#ebd4b0]">{slug}</code>
+            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+              Event: <code className="text-amber-300">{slug}</code>
             </p>
           </div>
           <span
@@ -163,11 +364,10 @@ export function SuperAdminDashboard({
                 : 'bg-amber-500/20 text-amber-200'
             }`}
           >
-            {remoteState.status === 'live' ? 'Live' : 'Local'}
+            {localDevMode ? 'Vite Local' : remoteState.status === 'live' ? 'Synced' : 'Cloud'}
           </span>
         </div>
 
-        {/* Navigation Links */}
         <nav className="p-2.5 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-y-auto flex-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -179,8 +379,8 @@ export function SuperAdminDashboard({
                 onClick={() => setSection(item.id)}
                 className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#c9a46c] text-[#151210] font-semibold shadow-sm'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    ? 'bg-amber-400 text-slate-950 font-semibold shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -190,88 +390,106 @@ export function SuperAdminDashboard({
           })}
         </nav>
 
-        {/* Quick Admin Passcode + Exit */}
-        <div className="p-3.5 border-t border-white/10 space-y-2.5 bg-black/20">
-          <div>
-            <label className="block text-[9px] font-semibold uppercase tracking-widest text-white/50 mb-1">
-              Admin Passcode
-            </label>
-            <input
-              type="password"
-              value={passcode}
-              onChange={(e) => handlePasscodeChange(e.target.value)}
-              placeholder="STUDIO_PASSCODE"
-              className="w-full rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-white placeholder:text-white/35 focus:border-[#c9a46c] focus:outline-none"
-            />
-          </div>
-
+        <div className="p-3.5 border-t border-slate-800 space-y-2 bg-slate-950/50">
           <div className="grid grid-cols-2 gap-1.5">
             <a
               href={buildInvitationLiveUrl(slug)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 py-1.5 text-[11px] text-white/85 hover:bg-white/15"
+              className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 py-1.5 text-[11px] text-slate-200 hover:bg-slate-800"
             >
-              <ExternalLink className="h-3 w-3 text-[#c9a46c]" /> Live
+              <ExternalLink className="h-3 w-3 text-amber-400" /> Live
             </a>
             <button
               type="button"
               onClick={onExitStudio}
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 py-1.5 text-[11px] text-white/85 hover:bg-white/15 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 py-1.5 text-[11px] text-slate-200 hover:bg-slate-800 cursor-pointer"
             >
               <Eye className="h-3 w-3" /> Guest View
             </button>
           </div>
+          {!localDevMode && (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 py-1.5 text-[11px] text-slate-400 hover:text-white hover:bg-slate-900 cursor-pointer"
+            >
+              <LogOut className="h-3 w-3" /> Lock / Sign Out
+            </button>
+          )}
         </div>
       </aside>
 
       {/* ==================== RIGHT WORKSPACE AREA ==================== */}
       <main className="flex-1 min-w-0 flex flex-col lg:h-screen lg:overflow-hidden">
-        {/* Top Context Header */}
-        <header className="h-14 shrink-0 bg-white border-b border-black/10 px-5 flex items-center justify-between gap-3">
+        {/* Persistent Top Header Bar with Sticky Save Live CTA */}
+        <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-5 flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-3">
-            <h1 className="text-sm font-semibold text-stone-900 truncate">
+            <h1 className="text-sm font-semibold text-slate-900 truncate">
               {section === 'overview' && 'Agency Command Overview'}
-              {section === 'clients' && 'Client Invitations & Access Manager'}
+              {section === 'clients' && 'Client Invitations & Access Control'}
               {section === 'designer' &&
-                `Design Studio — ${config.hero.primaryName}${
+                `${config.hero.primaryName}${
                   config.hero.secondaryName ? ` & ${config.hero.secondaryName}` : ''
                 }`}
               {section === 'analytics' && `Live RSVPs & Open Tracking (${slug})`}
               {section === 'setup' && 'Supabase & Vercel Configuration'}
             </h1>
-            <span className="hidden md:inline-flex items-center rounded-full bg-stone-100 border border-stone-200 px-2.5 py-0.5 text-[10px] font-medium text-stone-700">
+            <span className="hidden md:inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[10px] font-medium text-slate-700">
               {activeTheme.name}
             </span>
+            {remoteState.hasLocalDraft && (
+              <span className="hidden sm:inline-flex items-center rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                Unsaved edits
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {topSaveMessage && (
+              <span className="hidden xl:inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-medium text-emerald-700">
+                <Check className="h-3 w-3" /> {topSaveMessage}
+              </span>
+            )}
+            {topSaveError && (
+              <span className="hidden md:inline-flex items-center rounded-full bg-red-50 border border-red-200 px-3 py-1 text-[11px] font-medium text-red-700">
+                {topSaveError}
+              </span>
+            )}
             <a
               href={buildClientPortalUrl(slug)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:border-stone-400"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400"
             >
-              <Lock className="h-3 w-3 text-amber-700" />
-              <span className="hidden sm:inline">Client Portal</span>
+              <Lock className="h-3 w-3 text-amber-600" />
+              <span>Client Portal</span>
             </a>
             <button
               type="button"
-              onClick={() => setSection('designer')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#151210] px-3 py-1.5 text-xs font-semibold text-[#f5efe6] hover:bg-amber-800 cursor-pointer"
+              onClick={() => void handleQuickSaveLive()}
+              disabled={savingTop || localDevMode}
+              title={
+                localDevMode
+                  ? 'Deploy on Vercel (or run vercel dev) to save live to Supabase'
+                  : 'Save changes live to Supabase for all devices'
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 cursor-pointer shadow-xs"
             >
-              <Palette className="h-3 w-3" />
-              <span className="hidden sm:inline">Edit &amp; Publish</span>
+              <CloudUpload className="h-3.5 w-3.5" />
+              <span>{savingTop ? 'Saving...' : 'Save Live'}</span>
             </button>
           </div>
         </header>
 
-        {/* Section Views */}
         {section === 'designer' ? (
           /* ==================== SPLIT-PANE STUDIO + LIVE PREVIEW ==================== */
           <div className="flex-1 min-h-0 flex flex-col xl:flex-row overflow-hidden">
-            {/* Left Editor Column */}
-            <div className="w-full xl:w-[500px] 2xl:w-[540px] shrink-0 h-full overflow-hidden border-r border-black/10 bg-[var(--color-surface)]">
+            {/* Left Editor Column isolated in crisp Slate/White SaaS CSS vars */}
+            <div
+              style={SAAS_EDITOR_TOKENS}
+              className="w-full xl:w-[500px] 2xl:w-[540px] shrink-0 h-full overflow-hidden border-r border-slate-200 bg-white"
+            >
               <CustomizerDrawer
                 isOpen
                 embedded
@@ -291,21 +509,25 @@ export function SuperAdminDashboard({
                 onSwitchPreset={onSwitchPreset}
                 onSetTheme={onSetTheme}
                 onReset={onReset}
+                externalPasscode={passcode}
+                onExternalPasscodeChange={handlePasscodeChange}
+                externalClientPin={remoteClientPasscode}
+                onExternalClientPinChange={onRemoteClientPasscodeChange}
+                sessionAuthenticated={authenticated && !localDevMode}
               />
             </div>
 
-            {/* Right Interactive Live Preview Canvas */}
-            <div className="hidden lg:flex flex-1 flex-col min-w-0 bg-stone-200/75 overflow-hidden">
-              {/* Preview Toolbar */}
-              <div className="h-11 shrink-0 bg-stone-100 border-b border-stone-200 px-4 flex items-center justify-between gap-2 text-xs">
+            {/* Right Interactive Live Preview Canvas with SCOPED client theme vars */}
+            <div className="hidden lg:flex flex-1 flex-col min-w-0 bg-slate-200/80 overflow-hidden">
+              <div className="h-11 shrink-0 bg-slate-100 border-b border-slate-200 px-4 flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setPreviewViewport('mobile')}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                       previewViewport === 'mobile'
-                        ? 'bg-stone-900 text-white'
-                        : 'text-stone-600 hover:bg-stone-200'
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     <Smartphone className="h-3.5 w-3.5" /> Mobile (390px)
@@ -315,8 +537,8 @@ export function SuperAdminDashboard({
                     onClick={() => setPreviewViewport('desktop')}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                       previewViewport === 'desktop'
-                        ? 'bg-stone-900 text-white'
-                        : 'text-stone-600 hover:bg-stone-200'
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     <Monitor className="h-3.5 w-3.5" /> Desktop Full
@@ -330,10 +552,10 @@ export function SuperAdminDashboard({
                       setReplayIntroKey((k) => k + 1);
                       setShowIntroPreview((s) => !s);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />{' '}
-                    {showIntroPreview ? 'Hide Opening Reveal' : 'Test Opening Reveal'}
+                    {showIntroPreview ? 'Hide Opening' : 'Test 3D Envelope'}
                   </button>
                   <a
                     href={buildInvitationLiveUrl(slug)}
@@ -346,36 +568,37 @@ export function SuperAdminDashboard({
                 </div>
               </div>
 
-              {/* Scrollable Live Canvas */}
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center">
                 <div
-                  className={`relative bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] shadow-2xl border border-black/15 overflow-y-auto overflow-x-hidden transition-all duration-300 ${
+                  className={`relative shadow-2xl border border-slate-300 overflow-y-auto overflow-x-hidden transition-all duration-300 ${
                     previewViewport === 'mobile'
-                      ? 'w-[390px] rounded-[2.2rem] border-4 border-stone-800'
+                      ? 'w-[390px] rounded-[2.2rem] border-4 border-slate-800'
                       : 'w-full rounded-xl'
                   }`}
                 >
-                  {showIntroPreview && config.envelope.enabled && (
-                    <EnvelopeIntro
-                      key={replayIntroKey}
+                  <InvitationCanvasShell config={config} scopedVars>
+                    {showIntroPreview && config.envelope.enabled && (
+                      <EnvelopeIntro
+                        key={replayIntroKey}
+                        config={config}
+                        guestName={guestName}
+                        isOpen={false}
+                        contained
+                        onOpen={() => setShowIntroPreview(false)}
+                      />
+                    )}
+                    <HeroSection config={config} guestName={guestName} />
+                    <StorySection config={config} />
+                    <ScheduleSection config={config} />
+                    <VenueSection config={config} />
+                    <GallerySection config={config} />
+                    <DetailsSection config={config} />
+                    <RsvpSection config={config} guestName={guestName} slug={slug} />
+                    <Footer
                       config={config}
-                      guestName={guestName}
-                      isOpen={false}
-                      contained
-                      onOpen={() => setShowIntroPreview(false)}
+                      onReplayEnvelope={() => setShowIntroPreview(true)}
                     />
-                  )}
-                  <HeroSection config={config} guestName={guestName} />
-                  <StorySection config={config} />
-                  <ScheduleSection config={config} />
-                  <VenueSection config={config} />
-                  <GallerySection config={config} />
-                  <DetailsSection config={config} />
-                  <RsvpSection config={config} guestName={guestName} slug={slug} />
-                  <Footer
-                    config={config}
-                    onReplayEnvelope={() => setShowIntroPreview(true)}
-                  />
+                  </InvitationCanvasShell>
                 </div>
               </div>
             </div>
@@ -386,45 +609,44 @@ export function SuperAdminDashboard({
             {section === 'overview' && (
               <div className="max-w-5xl space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       Published Client Invitations
                     </div>
-                    <div className="mt-2 text-3xl font-semibold text-stone-900">
+                    <div className="mt-2 text-3xl font-semibold text-slate-900">
                       {clients.length}
                     </div>
-                    <p className="mt-1 text-xs text-stone-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       Multi-tenant slugs synced on Supabase
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       Design Templates Available
                     </div>
-                    <div className="mt-2 text-3xl font-semibold text-stone-900">
+                    <div className="mt-2 text-3xl font-semibold text-slate-900">
                       {Object.keys(THEME_PALETTES).length}
                     </div>
-                    <p className="mt-1 text-xs text-stone-500">
-                      Including Lotus Mandala, Beeralu, Muhurtham &amp; Velvet suites
+                    <p className="mt-1 text-xs text-slate-500">
+                      Lotus Mandala, Beeralu, Muhurtham &amp; Bespoke suites
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       Currently Editing
                     </div>
-                    <div className="mt-2 text-lg font-semibold text-stone-900 truncate">
+                    <div className="mt-2 text-lg font-semibold text-slate-900 truncate">
                       {config.hero.primaryName}
                       {config.hero.secondaryName ? ` & ${config.hero.secondaryName}` : ''}
                     </div>
-                    <p className="mt-1 text-xs text-stone-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       Slug: <code>{slug}</code> • {activeTheme.name}
                     </p>
                   </div>
                 </div>
 
-                {/* Quick Create New Client Event */}
-                <div className="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs space-y-4">
-                  <h2 className="text-sm font-semibold text-stone-900">
+                <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4">
+                  <h2 className="text-sm font-semibold text-slate-900">
                     Create or Switch Client Invitation
                   </h2>
                   <div className="flex flex-col sm:flex-row gap-3">
@@ -433,13 +655,13 @@ export function SuperAdminDashboard({
                       value={newSlugInput}
                       onChange={(e) => setNewSlugInput(e.target.value)}
                       placeholder="Enter new client slug (e.g. ananya-karthik)"
-                      className="flex-1 rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-amber-700 focus:outline-none"
+                      className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-900 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => void handleCreateOrOpenClient()}
                       disabled={!newSlugInput.trim()}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#151210] px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-amber-800 disabled:opacity-45 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-amber-700 disabled:opacity-45 cursor-pointer"
                     >
                       <Plus className="h-4 w-4" /> Create &amp; Customize
                     </button>
@@ -452,10 +674,10 @@ export function SuperAdminDashboard({
               <div className="max-w-5xl space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-stone-900">
+                    <h2 className="text-base font-semibold text-slate-900">
                       All Client Invitations
                     </h2>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-slate-500">
                       Manage designs, Client Portal PINs, and enabled client dashboard tools.
                     </p>
                   </div>
@@ -463,7 +685,7 @@ export function SuperAdminDashboard({
                     type="button"
                     onClick={() => void loadClients()}
                     disabled={loadingClients}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium hover:bg-stone-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium hover:bg-slate-50 cursor-pointer"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${loadingClients ? 'animate-spin' : ''}`} />
                     Refresh
@@ -477,18 +699,18 @@ export function SuperAdminDashboard({
                       <div
                         key={item.slug}
                         className={`rounded-2xl bg-white border p-5 space-y-3 shadow-xs ${
-                          isCurrent ? 'border-amber-600 ring-1 ring-amber-500/30' : 'border-stone-200'
+                          isCurrent ? 'border-amber-600 ring-1 ring-amber-500/30' : 'border-slate-200'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h3 className="font-semibold text-stone-900 truncate">
+                            <h3 className="font-semibold text-slate-900 truncate">
                               {item.title || item.slug}
                             </h3>
-                            <div className="text-xs text-stone-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                            <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
                               <code>?event={item.slug}</code>
                               {item.themeId && (
-                                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium">
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium">
                                   {item.themeId}
                                 </span>
                               )}
@@ -498,7 +720,7 @@ export function SuperAdminDashboard({
                             <button
                               type="button"
                               onClick={() => void handleDeleteClient(item.slug)}
-                              className="p-1.5 text-stone-400 hover:text-red-600 cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
                               title="Delete client event"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -506,10 +728,10 @@ export function SuperAdminDashboard({
                           )}
                         </div>
 
-                        <div className="rounded-xl bg-stone-50 border border-stone-200/80 px-3 py-2 flex items-center justify-between text-xs">
-                          <span className="text-stone-600">
+                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center justify-between text-xs">
+                          <span className="text-slate-600">
                             Client PIN:{' '}
-                            <strong className="text-stone-900 font-mono">
+                            <strong className="text-slate-900 font-mono">
                               {item.clientPasscode || 'Not set'}
                             </strong>
                           </span>
@@ -545,7 +767,7 @@ export function SuperAdminDashboard({
                               await onSwitchSlug(item.slug);
                               setSection('designer');
                             }}
-                            className="flex-1 rounded-xl bg-[#151210] py-2 text-xs font-semibold text-white hover:bg-amber-800 cursor-pointer"
+                            className="flex-1 rounded-xl bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer"
                           >
                             Customize Design
                           </button>
@@ -555,7 +777,7 @@ export function SuperAdminDashboard({
                               await onSwitchSlug(item.slug);
                               setSection('analytics');
                             }}
-                            className="rounded-xl border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
+                            className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                           >
                             RSVPs
                           </button>
@@ -563,7 +785,7 @@ export function SuperAdminDashboard({
                             href={buildClientPortalUrl(item.slug)}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded-xl border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50"
+                            className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
                             Portal
                           </a>
@@ -578,14 +800,14 @@ export function SuperAdminDashboard({
             {section === 'analytics' && (
               <div className="max-w-4xl space-y-4">
                 {clients.length > 0 && (
-                  <div className="rounded-2xl bg-white border border-stone-200 p-4 flex items-center justify-between gap-3 flex-wrap">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  <div className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center justify-between gap-3 flex-wrap">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                       Inspecting Analytics For
                     </span>
                     <select
                       value={slug}
                       onChange={(e) => void onSwitchSlug(e.target.value)}
-                      className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800"
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800"
                     >
                       {clients.map((c) => (
                         <option key={c.slug} value={c.slug}>
@@ -596,43 +818,47 @@ export function SuperAdminDashboard({
                   </div>
                 )}
 
-                <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs">
+                <div
+                  style={SAAS_EDITOR_TOKENS}
+                  className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs"
+                >
                   <LiveDashboardTab
                     eventSlug={slug}
                     passcode={passcode}
                     onPasscodeChange={handlePasscodeChange}
                     remoteState={remoteState}
                     mode="super-admin"
+                    hideUnlockControls={authenticated && !localDevMode}
                   />
                 </div>
               </div>
             )}
 
             {section === 'setup' && (
-              <div className="max-w-3xl rounded-2xl bg-white border border-stone-200 p-6 space-y-4 shadow-xs">
+              <div className="max-w-3xl rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xs">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-amber-700" />
-                  <h2 className="text-base font-semibold text-stone-900">
+                  <h2 className="text-base font-semibold text-slate-900">
                     Supabase Schema &amp; Vercel Environment Setup
                   </h2>
                 </div>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  Make sure these 3 environment variables are configured in Vercel (`Production` &amp; `Preview`) and the latest SQL below has been run in your Supabase SQL Editor:
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Ensure these 3 environment variables are set in Vercel (<code>Production</code> &amp; <code>Preview</code>) and execute the SQL below once in Supabase SQL Editor:
                 </p>
                 <div className="flex flex-wrap gap-2 font-mono text-xs">
-                  <span className="rounded-lg bg-stone-100 border border-stone-200 px-3 py-1.5">
+                  <span className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5">
                     SUPABASE_URL
                   </span>
-                  <span className="rounded-lg bg-stone-100 border border-stone-200 px-3 py-1.5">
+                  <span className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5">
                     SUPABASE_SERVICE_ROLE_KEY
                   </span>
-                  <span className="rounded-lg bg-stone-100 border border-stone-200 px-3 py-1.5">
+                  <span className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5">
                     STUDIO_PASSCODE
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-xs font-semibold text-stone-800">
-                    Supabase Schema SQL (`supabase/schema.sql`)
+                  <span className="text-xs font-semibold text-slate-800">
+                    Supabase Schema SQL (<code>supabase/schema.sql</code>)
                   </span>
                   <button
                     type="button"
@@ -640,7 +866,7 @@ export function SuperAdminDashboard({
                       await navigator.clipboard.writeText(SUPABASE_SETUP_SQL);
                       markCopied('setup-sql');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#151210] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
                   >
                     {copiedId === 'setup-sql' ? (
                       <>
@@ -653,7 +879,7 @@ export function SuperAdminDashboard({
                     )}
                   </button>
                 </div>
-                <pre className="rounded-xl bg-stone-950 text-stone-200 p-4 text-[11px] overflow-x-auto max-h-72">
+                <pre className="rounded-xl bg-slate-950 text-slate-200 p-4 text-[11px] overflow-x-auto max-h-72">
                   {SUPABASE_SETUP_SQL}
                 </pre>
               </div>

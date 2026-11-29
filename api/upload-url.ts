@@ -48,7 +48,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
     return;
   }
 
-  const auth = verifyStudioPasscode(req, env.studioPasscode);
+  const auth = verifyStudioPasscode(req, env);
   if (!auth.ok) {
     sendJson(res, auth.status, { ok: false, error: auth.error });
     return;

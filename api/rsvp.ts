@@ -186,7 +186,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
 
     // Passcode-protected RSVP delete (e.g. removing test entries)
     if (req.method === 'DELETE') {
-      const auth = verifyStudioPasscode(req, env.studioPasscode);
+      const auth = verifyStudioPasscode(req, env);
       if (!auth.ok) {
         sendJson(res, auth.status, { ok: false, error: auth.error });
         return;

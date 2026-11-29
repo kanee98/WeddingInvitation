@@ -84,6 +84,11 @@ interface CustomizerDrawerProps {
   onSetTheme: (themeId: ThemeId) => void;
   onReset: () => void;
   embedded?: boolean;
+  externalPasscode?: string;
+  onExternalPasscodeChange?: (next: string) => void;
+  externalClientPin?: string;
+  onExternalClientPinChange?: (next: string) => void;
+  sessionAuthenticated?: boolean;
 }
 
 type TabId =
@@ -128,6 +133,11 @@ export function CustomizerDrawer({
   onSetTheme,
   onReset,
   embedded = false,
+  externalPasscode,
+  onExternalPasscodeChange,
+  externalClientPin,
+  onExternalClientPinChange,
+  sessionAuthenticated = false,
 }: CustomizerDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabId>('style');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -137,8 +147,19 @@ export function CustomizerDrawer({
   const [inviteRecipientInput, setInviteRecipientInput] = useState('');
 
   const [targetSlugInput, setTargetSlugInput] = useState(eventSlug);
-  const [studioPasscode, setStudioPasscode] = useState(loadSavedPasscode);
-  const [clientPasscodeInput, setClientPasscodeInput] = useState('');
+  const [internalPasscode, setInternalPasscode] = useState(loadSavedPasscode);
+  const [internalClientPin, setInternalClientPin] = useState('');
+  const studioPasscode = externalPasscode !== undefined ? externalPasscode : internalPasscode;
+  const clientPasscodeInput =
+    externalClientPin !== undefined ? externalClientPin : internalClientPin;
+
+  const setClientPasscodeInput = (next: string) => {
+    if (onExternalClientPinChange) {
+      onExternalClientPinChange(next);
+    } else {
+      setInternalClientPin(next);
+    }
+  };
   const [themeCategoryFilter, setThemeCategoryFilter] = useState<
     'all' | 'cultural' | 'editorial' | 'gala'
   >('all');
@@ -160,7 +181,7 @@ export function CustomizerDrawer({
     if (res.configured) {
       setLiveList(res.invitations);
       const activeMatch = res.invitations.find((item) => item.slug === eventSlug);
-      if (activeMatch && typeof activeMatch.clientPasscode === 'string') {
+      if (activeMatch && typeof activeMatch.clientPasscode === 'string' && !clientPasscodeInput) {
         setClientPasscodeInput(activeMatch.clientPasscode);
       }
     }
@@ -175,8 +196,12 @@ export function CustomizerDrawer({
   }, [isOpen, activeTab, eventSlug]);
 
   const updatePasscode = (next: string) => {
-    setStudioPasscode(next);
-    savePasscode(next);
+    if (onExternalPasscodeChange) {
+      onExternalPasscodeChange(next);
+    } else {
+      setInternalPasscode(next);
+      savePasscode(next);
+    }
   };
 
   const generateClientPin = () => {
@@ -192,8 +217,8 @@ export function CustomizerDrawer({
     setSaveError('');
     setSavedLiveUrl('');
     const normalizedSlug = normalizeEventSlug(targetSlugInput || eventSlug);
-    if (!studioPasscode.trim()) {
-      setSaveError('Enter your Super Admin Passcode (matches STUDIO_PASSCODE in Vercel).');
+    if (!sessionAuthenticated && !studioPasscode.trim()) {
+      setSaveError('Sign in or enter your Super Admin Passcode first.');
       return;
     }
 
@@ -223,7 +248,11 @@ export function CustomizerDrawer({
       setSaveStatus(
         `Saved live to Supabase!${
           uploadedCount > 0 ? ` (${uploadedCount} file(s) uploaded to Storage)` : ''
-        } Every phone & browser now sees this update immediately.`
+        }${
+          result.schemaMigrationRecommended
+            ? ' Tip: Run updated supabase/schema.sql in Supabase SQL Editor.'
+            : ' Every phone & browser now sees this update immediately.'
+        }`
       );
       void refreshLiveList();
     } catch (err) {
@@ -245,8 +274,8 @@ export function CustomizerDrawer({
   };
 
   const handleDeleteSlug = async (slugToDelete: string) => {
-    if (!studioPasscode.trim()) {
-      setSaveError('Enter Studio Passcode to delete a cloud invitation.');
+    if (!sessionAuthenticated && !studioPasscode.trim()) {
+      setSaveError('Super Admin authentication is required to delete a cloud invitation.');
       return;
     }
     setSaveError('');
@@ -271,7 +300,7 @@ export function CustomizerDrawer({
     onResult: (urlOrDataUrl: string) => void
   ) => {
     const canCloudUpload =
-      studioPasscode.trim().length > 0 &&
+      (sessionAuthenticated || studioPasscode.trim().length > 0) &&
       remoteState.status !== 'local-only' &&
       remoteState.status !== 'unconfigured';
 

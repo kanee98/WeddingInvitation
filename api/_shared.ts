@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export interface ApiRequest extends IncomingMessage {
@@ -10,7 +10,17 @@ export interface SupabaseEnv {
   url: string;
   serviceRoleKey: string;
   studioPasscode: string;
+  sessionSecret: string;
 }
+
+export interface SessionPayload {
+  role: 'super-admin' | 'client';
+  slug: string;
+  exp: number;
+}
+
+const SESSION_COOKIE_NAME = 'inv_portal_session';
+const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
 
 export function getSupabaseEnv(): SupabaseEnv | null {
   const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '');
@@ -21,7 +31,11 @@ export function getSupabaseEnv(): SupabaseEnv | null {
     return null;
   }
 
-  return { url, serviceRoleKey, studioPasscode };
+  const secretSeed =
+    process.env.SESSION_SECRET?.trim() || `${serviceRoleKey}:${studioPasscode}:inv-studio-v1`;
+  const sessionSecret = createHmac('sha256', 'session-root').update(secretSeed).digest('hex');
+
+  return { url, serviceRoleKey, studioPasscode, sessionSecret };
 }
 
 export function normalizeSlug(raw: unknown): string {
@@ -54,6 +68,8 @@ export function sendJson(
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.end(JSON.stringify(payload));
 }
 
@@ -64,10 +80,98 @@ export function safeTokenEqual(aStr: string, bStr: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+function signSessionPayload(payload: SessionPayload, secret: string): string {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function setSessionCookie(
+  req: ApiRequest,
+  res: ServerResponse,
+  payload: Omit<SessionPayload, 'exp'>,
+  env: SupabaseEnv
+): void {
+  const token = signSessionPayload(
+    { ...payload, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC },
+    env.sessionSecret
+  );
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').toLowerCase();
+  const isHttps = proto === 'https' || process.env.VERCEL === '1';
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    `Max-Age=${SESSION_TTL_SEC}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    ...(isHttps ? ['Secure'] : []),
+  ];
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function clearSessionCookie(req: ApiRequest, res: ServerResponse): void {
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').toLowerCase();
+  const isHttps = proto === 'https' || process.env.VERCEL === '1';
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'Max-Age=0',
+    'HttpOnly',
+    'SameSite=Lax',
+    ...(isHttps ? ['Secure'] : []),
+  ];
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function readSessionCookie(req: ApiRequest, env: SupabaseEnv): SessionPayload | null {
+  const cookieHeader = req.headers.cookie ?? '';
+  if (!cookieHeader) return null;
+
+  const cookies = cookieHeader.split(';');
+  let rawToken = '';
+  for (const part of cookies) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === SESSION_COOKIE_NAME) {
+      rawToken = decodeURIComponent(part.slice(idx + 1).trim());
+      break;
+    }
+  }
+
+  if (!rawToken || !rawToken.includes('.')) return null;
+  const [encoded, sig] = rawToken.split('.', 2);
+  if (!encoded || !sig) return null;
+
+  const expectedSig = createHmac('sha256', env.sessionSecret).update(encoded).digest('base64url');
+  if (!safeTokenEqual(sig, expectedSig)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
+    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function verifyStudioPasscode(
   req: ApiRequest,
-  expectedPasscode: string
+  env: SupabaseEnv | string,
+  overridePasscode?: string
 ): { ok: true } | { ok: false; status: number; error: string } {
+  const expectedPasscode = typeof env === 'string' ? env : env.studioPasscode;
+
+  // Allow valid HttpOnly super-admin session cookie when no explicit override passcode is submitted
+  if (!overridePasscode && typeof env !== 'string') {
+    const session = readSessionCookie(req, env);
+    if (session?.role === 'super-admin') {
+      return { ok: true };
+    }
+  }
+
   if (!expectedPasscode) {
     return {
       ok: false,
@@ -77,10 +181,14 @@ export function verifyStudioPasscode(
   }
 
   const headerVal = req.headers['x-studio-passcode'];
-  const provided = (Array.isArray(headerVal) ? headerVal[0] : headerVal ?? '').trim();
+  const provided = (
+    overridePasscode ??
+    (Array.isArray(headerVal) ? headerVal[0] : headerVal) ??
+    ''
+  ).trim();
 
   if (!provided) {
-    return { ok: false, status: 401, error: 'Super Admin passcode is required.' };
+    return { ok: false, status: 401, error: 'Super Admin authentication is required.' };
   }
 
   if (!safeTokenEqual(provided, expectedPasscode)) {
@@ -99,6 +207,19 @@ export async function verifyDashboardPasscode(
   | { ok: true; role: 'super-admin' | 'client'; title?: string | null }
   | { ok: false; status: number; error: string }
 > {
+  const cleanSlug = normalizeSlug(slug);
+
+  // 1. Check signed HttpOnly cookie session when no explicit override passcode is submitted
+  if (!overridePasscode) {
+    const session = readSessionCookie(req, env);
+    if (session?.role === 'super-admin') {
+      return { ok: true, role: 'super-admin' };
+    }
+    if (session?.role === 'client' && session.slug === cleanSlug) {
+      return { ok: true, role: 'client' };
+    }
+  }
+
   const studioHeader = req.headers['x-studio-passcode'];
   const clientHeader = req.headers['x-client-passcode'];
   const provided = (
@@ -109,30 +230,45 @@ export async function verifyDashboardPasscode(
   ).trim();
 
   if (!provided) {
-    return { ok: false, status: 401, error: 'Passcode is required.' };
+    return { ok: false, status: 401, error: 'Authentication is required.' };
   }
 
   if (env.studioPasscode && safeTokenEqual(provided, env.studioPasscode)) {
     return { ok: true, role: 'super-admin' };
   }
 
-  const cleanSlug = normalizeSlug(slug);
   const res = await fetch(
-    `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(cleanSlug)}&select=title,client_passcode&limit=1`,
+    `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(cleanSlug)}&select=title,client_passcode,config&limit=1`,
     { headers: supabaseHeaders(env.serviceRoleKey) }
   );
 
-  if (!res.ok) {
+  // Fallback query without client_passcode if user has not migrated SQL column yet
+  const fallbackRes =
+    res.status === 400
+      ? await fetch(
+          `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(cleanSlug)}&select=title,config&limit=1`,
+          { headers: supabaseHeaders(env.serviceRoleKey) }
+        )
+      : null;
+
+  const finalRes = fallbackRes ?? res;
+  if (!finalRes.ok) {
     return { ok: false, status: 502, error: 'Failed to verify client credentials.' };
   }
 
-  const rows = (await res.json()) as Array<{ title?: string | null; client_passcode?: string | null }>;
+  const rows = (await finalRes.json()) as Array<{
+    title?: string | null;
+    client_passcode?: string | null;
+    config?: Record<string, unknown> | null;
+  }>;
   const row = rows[0];
   if (!row) {
     return { ok: false, status: 404, error: `No invitation found for event "${cleanSlug}".` };
   }
 
-  const expectedClientPass = (row.client_passcode ?? '').trim();
+  const configPin =
+    typeof row.config?.__clientPin === 'string' ? row.config.__clientPin.trim() : '';
+  const expectedClientPass = (row.client_passcode ?? configPin).trim();
   if (!expectedClientPass) {
     return {
       ok: false,
@@ -146,6 +282,41 @@ export async function verifyDashboardPasscode(
   }
 
   return { ok: true, role: 'client', title: row.title ?? null };
+}
+
+export function sanitizeConfigForPublic(
+  config: Record<string, unknown> | null | undefined
+): Record<string, unknown> | null {
+  if (!config || typeof config !== 'object') return null;
+  const copy = { ...config };
+  delete copy.__clientPin;
+  return copy;
+}
+
+export function sanitizeUntrustedUrls(node: unknown): unknown {
+  if (typeof node === 'string') {
+    const trimmed = node.trim();
+    const lower = trimmed.toLowerCase();
+    if (
+      lower.startsWith('javascript:') ||
+      lower.startsWith('vbscript:') ||
+      lower.startsWith('data:text/html')
+    ) {
+      return '';
+    }
+    return node;
+  }
+  if (Array.isArray(node)) {
+    return node.map(sanitizeUntrustedUrls);
+  }
+  if (node && typeof node === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      out[k] = sanitizeUntrustedUrls(v);
+    }
+    return out;
+  }
+  return node;
 }
 
 export async function readJsonBody<T = Record<string, unknown>>(req: ApiRequest): Promise<T> {

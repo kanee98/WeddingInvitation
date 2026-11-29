@@ -4,6 +4,8 @@ import {
   getSupabaseEnv,
   normalizeSlug,
   readJsonBody,
+  sanitizeConfigForPublic,
+  sanitizeUntrustedUrls,
   sendJson,
   supabaseHeaders,
   verifyStudioPasscode,
@@ -60,16 +62,23 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
   try {
     if (req.method === 'GET') {
       const wantList = getQueryParam(req, 'list') === '1';
+      const isSuperAdmin = verifyStudioPasscode(req, env).ok;
 
       if (wantList) {
-        const isSuperAdmin = verifyStudioPasscode(req, env.studioPasscode).ok;
-        const selectFields = isSuperAdmin
-          ? 'slug,title,client_passcode,config,updated_at'
-          : 'slug,title,updated_at';
-        const listRes = await fetch(
-          `${env.url}/rest/v1/invitations?select=${selectFields}&order=updated_at.desc`,
+        let listRes = await fetch(
+          `${env.url}/rest/v1/invitations?select=${
+            isSuperAdmin ? 'slug,title,client_passcode,config,updated_at' : 'slug,title,updated_at'
+          }&order=updated_at.desc`,
           { headers }
         );
+
+        // Graceful fallback if client_passcode column has not been migrated in Supabase yet
+        if (listRes.status === 400 && isSuperAdmin) {
+          listRes = await fetch(
+            `${env.url}/rest/v1/invitations?select=slug,title,config,updated_at&order=updated_at.desc`,
+            { headers }
+          );
+        }
 
         if (!listRes.ok) {
           const detail = await listRes.text();
@@ -81,30 +90,40 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
         }
 
         const rows = (await listRes.json()) as InvitationRow[];
-        const formatted = rows.map((r) => ({
-          slug: r.slug,
-          title: r.title,
-          updated_at: r.updated_at,
-          ...(isSuperAdmin
-            ? {
-                clientPasscode: r.client_passcode ?? '',
-                themeId: typeof r.config?.themeId === 'string' ? r.config.themeId : undefined,
-              }
-            : {}),
-        }));
+        const formatted = rows.map((r) => {
+          const storedPin =
+            r.client_passcode ??
+            (typeof r.config?.__clientPin === 'string' ? r.config.__clientPin : '');
+          return {
+            slug: r.slug,
+            title: r.title,
+            updated_at: r.updated_at,
+            ...(isSuperAdmin
+              ? {
+                  clientPasscode: storedPin,
+                  themeId: typeof r.config?.themeId === 'string' ? r.config.themeId : undefined,
+                }
+              : {}),
+          };
+        });
         sendJson(res, 200, { configured: true, isSuperAdmin, invitations: formatted });
         return;
       }
 
       const slug = normalizeSlug(getQueryParam(req, 'slug'));
-      const isSuperAdmin = verifyStudioPasscode(req, env.studioPasscode).ok;
-      const selectCols = isSuperAdmin
-        ? 'slug,title,client_passcode,config,updated_at'
-        : 'slug,title,config,updated_at';
-      const queryRes = await fetch(
-        `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=${selectCols}&limit=1`,
+      let queryRes = await fetch(
+        `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=${
+          isSuperAdmin ? 'slug,title,client_passcode,config,updated_at' : 'slug,title,config,updated_at'
+        }&limit=1`,
         { headers }
       );
+
+      if (queryRes.status === 400 && isSuperAdmin) {
+        queryRes = await fetch(
+          `${env.url}/rest/v1/invitations?slug=eq.${encodeURIComponent(slug)}&select=slug,title,config,updated_at&limit=1`,
+          { headers }
+        );
+      }
 
       if (!queryRes.ok) {
         const detail = await queryRes.text();
@@ -128,20 +147,24 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
         return;
       }
 
+      const storedPin =
+        row.client_passcode ??
+        (typeof row.config?.__clientPin === 'string' ? row.config.__clientPin : '');
+
       sendJson(res, 200, {
         configured: true,
         found: true,
         slug: row.slug,
         title: row.title,
-        config: row.config ?? null,
+        config: sanitizeConfigForPublic(row.config),
         updatedAt: row.updated_at,
-        ...(isSuperAdmin ? { clientPasscode: row.client_passcode ?? '' } : {}),
+        ...(isSuperAdmin ? { clientPasscode: storedPin } : {}),
       });
       return;
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
-      const auth = verifyStudioPasscode(req, env.studioPasscode);
+      const auth = verifyStudioPasscode(req, env);
       if (!auth.ok) {
         sendJson(res, auth.status, { ok: false, error: auth.error });
         return;
@@ -154,20 +177,25 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
       }
 
       const slug = normalizeSlug(body.slug);
-      const title = extractTitle(body.config, body.title, slug);
+      const cleanConfig = sanitizeUntrustedUrls(
+        sanitizeConfigForPublic(body.config)
+      ) as Record<string, unknown>;
+      const title = extractTitle(cleanConfig, body.title, slug);
       const updatedAt = new Date().toISOString();
+      const hasClientPin = typeof body.clientPasscode === 'string';
+      const cleanPin = hasClientPin ? body.clientPasscode!.trim().slice(0, 64) : undefined;
 
       const upsertRow: Record<string, unknown> = {
         slug,
         title,
-        config: body.config,
+        config: cleanConfig,
         updated_at: updatedAt,
       };
-      if (typeof body.clientPasscode === 'string') {
-        upsertRow.client_passcode = body.clientPasscode.trim().slice(0, 64);
+      if (hasClientPin) {
+        upsertRow.client_passcode = cleanPin;
       }
 
-      const upsertRes = await fetch(`${env.url}/rest/v1/invitations?on_conflict=slug`, {
+      let upsertRes = await fetch(`${env.url}/rest/v1/invitations?on_conflict=slug`, {
         method: 'POST',
         headers: {
           ...headers,
@@ -175,6 +203,35 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
         },
         body: JSON.stringify([upsertRow]),
       });
+
+      let schemaFallbackUsed = false;
+      // If client_passcode column is missing in Supabase (PGRST204 / 400), save cleanly with fallback!
+      if (!upsertRes.ok && hasClientPin) {
+        const detailText = await upsertRes.text();
+        if (upsertRes.status === 400 || detailText.includes('client_passcode')) {
+          schemaFallbackUsed = true;
+          const fallbackRow: Record<string, unknown> = {
+            slug,
+            title,
+            config: cleanPin ? { ...cleanConfig, __clientPin: cleanPin } : cleanConfig,
+            updated_at: updatedAt,
+          };
+          upsertRes = await fetch(`${env.url}/rest/v1/invitations?on_conflict=slug`, {
+            method: 'POST',
+            headers: {
+              ...headers,
+              Prefer: 'resolution=merge-duplicates,return=representation',
+            },
+            body: JSON.stringify([fallbackRow]),
+          });
+        } else {
+          sendJson(res, 502, {
+            ok: false,
+            error: `Supabase save failed (${upsertRes.status}). ${detailText}`,
+          });
+          return;
+        }
+      }
 
       if (!upsertRes.ok) {
         const detail = await upsertRes.text();
@@ -191,12 +248,13 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
         slug,
         title,
         updatedAt: saved[0]?.updated_at ?? updatedAt,
+        schemaMigrationRecommended: schemaFallbackUsed,
       });
       return;
     }
 
     if (req.method === 'DELETE') {
-      const auth = verifyStudioPasscode(req, env.studioPasscode);
+      const auth = verifyStudioPasscode(req, env);
       if (!auth.ok) {
         sendJson(res, auth.status, { ok: false, error: auth.error });
         return;

@@ -258,7 +258,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
               />
             </div>
 
-            <h1 className="font-serif-display text-4xl sm:text-6xl font-light tracking-wide text-[var(--color-ink)]">
+            <h1 className="gold-foil-heading font-serif-display text-4xl sm:text-6xl font-light tracking-wide text-[var(--color-ink)]">
               {config.hero.primaryName}
               {config.hero.secondaryName && (
                 <>
@@ -340,7 +340,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
               {config.hero.eyebrow}
             </p>
 
-            <h1 className="mt-4 font-serif-display text-5xl sm:text-7xl font-light text-[var(--color-ink)] leading-[1.06]">
+            <h1 className="gold-foil-heading mt-4 font-serif-display text-5xl sm:text-7xl font-light text-[var(--color-ink)] leading-[1.06]">
               {config.hero.primaryName}
               {config.hero.secondaryName && (
                 <>
@@ -407,7 +407,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
               {config.hero.eyebrow}
             </p>
 
-            <h1 className="mt-4 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)]">
+            <h1 className="gold-foil-heading mt-4 font-serif-display text-4xl sm:text-6xl font-light text-[var(--color-ink)]">
               {config.hero.primaryName}
               {config.hero.secondaryName && (
                 <>
@@ -482,7 +482,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
                   <span>{config.hero.eyebrow}</span>
                 </div>
 
-                <h1 className="font-serif-display text-5xl sm:text-6xl font-light text-[var(--color-ink)] leading-[1.05]">
+                <h1 className="gold-foil-heading font-serif-display text-5xl sm:text-6xl font-light text-[var(--color-ink)] leading-[1.05]">
                   <span className="block">{config.hero.primaryName}</span>
                   {config.hero.secondaryName && (
                     <>
@@ -568,7 +568,7 @@ export function HeroSection({ config, guestName }: HeroSectionProps) {
               {config.hero.eyebrow}
             </p>
 
-            <h1 className="mt-4 font-serif-display text-5xl sm:text-7xl font-light tracking-wider uppercase">
+            <h1 className="gold-foil-heading mt-4 font-serif-display text-5xl sm:text-7xl font-light tracking-wider uppercase">
               {config.hero.primaryName}
               {config.hero.secondaryName && (
                 <>

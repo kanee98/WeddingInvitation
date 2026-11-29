@@ -14,6 +14,7 @@ import { FlowerPetals } from './components/FlowerPetals';
 import { Footer } from './components/Footer';
 import { GallerySection } from './components/GallerySection';
 import { HeroSection } from './components/HeroSection';
+import { InvitationCanvasShell } from './components/InvitationCanvasShell';
 import { RsvpSection } from './components/RsvpSection';
 import { ScheduleSection } from './components/ScheduleSection';
 import { StorySection } from './components/StorySection';
@@ -27,6 +28,8 @@ export default function App() {
     config,
     slug,
     remoteState,
+    remoteClientPasscode,
+    setRemoteClientPasscode,
     switchEventSlug,
     markCloudSaved,
     discardDraftAndReloadLive,
@@ -128,6 +131,8 @@ export default function App() {
           config={config}
           slug={slug}
           remoteState={remoteState}
+          remoteClientPasscode={remoteClientPasscode}
+          onRemoteClientPasscodeChange={setRemoteClientPasscode}
           onSwitchSlug={switchEventSlug}
           onCloudSaved={markCloudSaved}
           onDiscardDraft={discardDraftAndReloadLive}
@@ -154,7 +159,7 @@ export default function App() {
 
   // Pure Guest Invitation View (zero admin/dashboard chrome loaded)
   return (
-    <div className="relative min-h-screen bg-[var(--color-bg)] paper-grain text-[var(--color-ink)] transition-colors duration-500">
+    <InvitationCanvasShell config={config}>
       <img
         src={floralCorner}
         alt=""
@@ -210,6 +215,6 @@ export default function App() {
           setEnvelopeOpened(false);
         }}
       />
-    </div>
+    </InvitationCanvasShell>
   );
 }

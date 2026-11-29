@@ -51,12 +51,12 @@ export function StorySection({ config }: StorySectionProps) {
                 {/* Fine-Art Framed Photograph */}
                 <div className={`lg:col-span-5 ${isReversed ? 'lg:order-2' : ''}`}>
                   <div
-                    className={`mx-auto max-w-sm p-3.5 sm:p-4 border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[0_25px_65px_-28px_rgba(0,0,0,0.24)] ${
+                    className={`suite-photo-frame mx-auto max-w-sm p-3.5 sm:p-4 border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[0_25px_65px_-28px_rgba(0,0,0,0.24)] ${
                       isArch ? 'rounded-t-[999px] rounded-b-2xl' : 'rounded-2xl'
                     }`}
                   >
                     <div
-                      className={`overflow-hidden aspect-[4/5] ${
+                      className={`suite-photo-frame overflow-hidden aspect-[4/5] ${
                         isArch ? 'rounded-t-[999px] rounded-b-xl' : 'rounded-xl'
                       }`}
                     >

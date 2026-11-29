@@ -122,6 +122,49 @@ html[data-card-shape='arch'] .stationery-card {
   border-radius: 1.75rem;
 }
 
+/* Whole-page design cohesion across arch, pill, sharp & gold-foil suites */
+[data-card-shape='arch'] .suite-photo-frame {
+  border-top-left-radius: 9999px;
+  border-top-right-radius: 9999px;
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+}
+
+[data-card-shape='pill'] .suite-photo-frame {
+  border-radius: 2.25rem;
+}
+
+[data-card-shape='sharp'] .suite-photo-frame {
+  border-radius: 0.25rem;
+}
+
+/* Multi-stop metallic brushed gold foil gradient typography (padded to avoid glyph clipping) */
+[data-gold-foil='true'] .gold-foil-heading {
+  background: linear-gradient(
+    135deg,
+    #744c12 0%,
+    #b6862c 24%,
+    #f1d588 48%,
+    #b8882e 74%,
+    #724a10 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-top: 0.14em;
+  padding-bottom: 0.16em;
+  line-height: 1.15;
+}
+
+/* Southern Sri Lankan Beeralu diagonal bobbin-lace wallpaper perimeter */
+.beeralu-lace-backdrop {
+  background-image:
+    radial-gradient(circle at 12px 12px, color-mix(in srgb, var(--color-accent) 20%, transparent) 1.4px, transparent 1.6px),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-accent) 10%, transparent) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 10%, transparent) 0 1px, transparent 1px 16px);
+  background-size: 24px 24px, 24px 24px, 24px 24px;
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px) scale(1);

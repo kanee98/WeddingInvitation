@@ -257,6 +257,14 @@ export async function fetchLiveInvitation(
   }
 }
 
+function authHeaders(passcode?: string, extra?: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = { ...(extra ?? {}) };
+  if (passcode?.trim()) {
+    out['x-studio-passcode'] = passcode.trim();
+  }
+  return out;
+}
+
 export async function listLiveInvitations(studioPasscode?: string): Promise<{
   configured: boolean;
   isSuperAdmin?: boolean;
@@ -267,9 +275,8 @@ export async function listLiveInvitations(studioPasscode?: string): Promise<{
   try {
     const res = await fetch(`/api/invitation?list=1&_ts=${Date.now()}`, {
       cache: 'no-store',
-      headers: studioPasscode?.trim()
-        ? { 'x-studio-passcode': studioPasscode.trim() }
-        : undefined,
+      credentials: 'same-origin',
+      headers: authHeaders(studioPasscode),
     });
 
     if (!isJsonResponse(res)) {
@@ -308,26 +315,25 @@ export async function listLiveInvitations(studioPasscode?: string): Promise<{
 export async function saveLiveInvitation(
   slug: string,
   config: EventConfig,
-  passcode: string,
+  passcode?: string,
   title?: string,
   clientPasscode?: string
 ): Promise<{
   ok: boolean;
   slug: string;
   updatedAt?: string;
+  schemaMigrationRecommended?: boolean;
   error?: string;
 }> {
   const normalized = normalizeEventSlug(slug);
   const res = await fetch('/api/invitation', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-studio-passcode': passcode.trim(),
-    },
+    credentials: 'same-origin',
+    headers: authHeaders(passcode, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       slug: normalized,
       title,
-      clientPasscode,
+      ...(typeof clientPasscode === 'string' ? { clientPasscode } : {}),
       config,
     }),
   });
@@ -342,6 +348,7 @@ export async function saveLiveInvitation(
     ok?: boolean;
     slug?: string;
     updatedAt?: string;
+    schemaMigrationRecommended?: boolean;
     error?: string;
   };
 
@@ -353,19 +360,19 @@ export async function saveLiveInvitation(
     ok: true,
     slug: data.slug ?? normalized,
     updatedAt: data.updatedAt,
+    schemaMigrationRecommended: data.schemaMigrationRecommended,
   };
 }
 
 export async function deleteLiveInvitation(
   slug: string,
-  passcode: string
+  passcode?: string
 ): Promise<void> {
   const normalized = normalizeEventSlug(slug);
   const res = await fetch(`/api/invitation?slug=${encodeURIComponent(normalized)}`, {
     method: 'DELETE',
-    headers: {
-      'x-studio-passcode': passcode.trim(),
-    },
+    credentials: 'same-origin',
+    headers: authHeaders(passcode),
   });
 
   if (!isJsonResponse(res)) {
@@ -381,15 +388,13 @@ export async function deleteLiveInvitation(
 export async function uploadMediaToSupabase(
   file: File,
   slug: string,
-  passcode: string
+  passcode?: string
 ): Promise<string> {
   const normalized = normalizeEventSlug(slug);
   const signRes = await fetch('/api/upload-url', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-studio-passcode': passcode.trim(),
-    },
+    credentials: 'same-origin',
+    headers: authHeaders(passcode, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       slug: normalized,
       filename: file.name,
@@ -446,7 +451,7 @@ function extensionFromMime(mime: string): string {
 export async function migrateConfigDataUrlsToSupabase(
   config: EventConfig,
   slug: string,
-  passcode: string,
+  passcode?: string,
   onProgress?: (msg: string) => void
 ): Promise<{ cleanedConfig: EventConfig; uploadedCount: number }> {
   let uploadedCount = 0;
@@ -639,11 +644,12 @@ export async function trackInvitationEvent(
 
 export async function fetchRsvpDashboard(
   slug: string,
-  passcode: string
+  passcode?: string
 ): Promise<RsvpDashboardData> {
   const normalized = normalizeEventSlug(slug);
   const res = await fetch(`/api/rsvp?slug=${encodeURIComponent(normalized)}&_ts=${Date.now()}`, {
-    headers: { 'x-studio-passcode': passcode.trim() },
+    credentials: 'same-origin',
+    headers: authHeaders(passcode),
     cache: 'no-store',
   });
 
@@ -666,10 +672,11 @@ export async function fetchRsvpDashboard(
   };
 }
 
-export async function deleteCloudRsvp(id: string, passcode: string): Promise<void> {
+export async function deleteCloudRsvp(id: string, passcode?: string): Promise<void> {
   const res = await fetch(`/api/rsvp?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: { 'x-studio-passcode': passcode.trim() },
+    credentials: 'same-origin',
+    headers: authHeaders(passcode),
   });
 
   if (!isJsonResponse(res)) {
@@ -684,11 +691,12 @@ export async function deleteCloudRsvp(id: string, passcode: string): Promise<voi
 
 export async function fetchOpenTrackingDashboard(
   slug: string,
-  passcode: string
+  passcode?: string
 ): Promise<OpenTrackingDashboardData> {
   const normalized = normalizeEventSlug(slug);
   const res = await fetch(`/api/track?slug=${encodeURIComponent(normalized)}&_ts=${Date.now()}`, {
-    headers: { 'x-studio-passcode': passcode.trim() },
+    credentials: 'same-origin',
+    headers: authHeaders(passcode),
     cache: 'no-store',
   });
 
@@ -716,6 +724,125 @@ export async function fetchOpenTrackingDashboard(
   };
 }
 
+export interface PortalSessionStatus {
+  configured: boolean;
+  localOnly?: boolean;
+  authenticated: boolean;
+  role?: 'super-admin' | 'client';
+  clientSession?: ClientPortalSession;
+}
+
+export async function checkPortalSession(): Promise<PortalSessionStatus> {
+  try {
+    const res = await fetch(`/api/client-auth?_ts=${Date.now()}`, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+
+    if (!isJsonResponse(res)) {
+      return { configured: false, localOnly: true, authenticated: false };
+    }
+
+    const data = (await res.json()) as {
+      configured?: boolean;
+      authenticated?: boolean;
+      role?: 'super-admin' | 'client';
+      slug?: string;
+      title?: string;
+      themeId?: ThemeId;
+      layoutVariant?: string;
+      displayDate?: string;
+      heroImage?: string;
+      monogram?: string;
+      locationShort?: string;
+      permissions?: ClientPermissions;
+      editableSnapshot?: ClientEditableSnapshot;
+    };
+
+    if (res.status === 503 || data.configured === false) {
+      return { configured: false, authenticated: false };
+    }
+
+    if (!data.authenticated) {
+      return { configured: true, authenticated: false };
+    }
+
+    if (data.role === 'client' && data.slug) {
+      return {
+        configured: true,
+        authenticated: true,
+        role: 'client',
+        clientSession: {
+          role: 'client',
+          slug: data.slug,
+          title: data.title ?? data.slug,
+          themeId: data.themeId ?? 'kandyan-royal',
+          layoutVariant: data.layoutVariant,
+          displayDate: data.displayDate,
+          heroImage: data.heroImage,
+          monogram: data.monogram,
+          locationShort: data.locationShort,
+          permissions: data.permissions ?? {
+            packageName: 'Signature Suite',
+            showRsvpStats: true,
+            showOpenTracking: true,
+            allowCsvExport: true,
+            allowGuestLinkGenerator: true,
+            allowQuickContentEdits: false,
+          },
+          editableSnapshot: data.editableSnapshot ?? {
+            deadline: '',
+            whatsappNumber: '',
+            whatsappHostLabel: '',
+            secondaryWhatsappNumber: '',
+            secondaryWhatsappLabel: '',
+            parkingNote: '',
+            accommodationNote: '',
+            quote: '',
+          },
+          passcode: '',
+        },
+      };
+    }
+
+    return {
+      configured: true,
+      authenticated: true,
+      role: data.role ?? 'super-admin',
+    };
+  } catch {
+    return { configured: false, authenticated: false };
+  }
+}
+
+export async function loginSuperAdmin(passcode: string): Promise<void> {
+  const res = await fetch('/api/client-auth', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode: 'super-admin',
+      passcode: passcode.trim(),
+    }),
+  });
+
+  if (!isJsonResponse(res)) {
+    throw new Error('Super Admin login API only runs on Vercel (or `vercel dev`).');
+  }
+
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Login failed (${res.status}).`);
+  }
+}
+
+export async function logoutPortal(): Promise<void> {
+  await fetch('/api/client-auth', {
+    method: 'DELETE',
+    credentials: 'same-origin',
+  }).catch(() => {});
+}
+
 export async function loginToClientPortal(
   slug: string,
   passcode: string
@@ -723,8 +850,10 @@ export async function loginToClientPortal(
   const normalized = normalizeEventSlug(slug);
   const res = await fetch('/api/client-auth', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      mode: 'client',
       slug: normalized,
       passcode: passcode.trim(),
     }),
