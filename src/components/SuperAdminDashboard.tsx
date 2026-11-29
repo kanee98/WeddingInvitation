@@ -41,12 +41,9 @@ import {
   type InvitationSummary,
 } from '../utils/supabaseClient';
 import { CustomizerDrawer } from './CustomizerDrawer';
-import { EnvelopeIntro } from './EnvelopeIntro';
-import { FlowerPetals } from './FlowerPetals';
-import { Footer } from './Footer';
-import { InvitationCanvasShell } from './InvitationCanvasShell';
-import { InvitationExperienceRouter } from './InvitationExperienceRouter';
+import { InvitationEngine } from './InvitationEngine';
 import { LiveDashboardTab } from './LiveDashboardTab';
+import { getTemplateById, resolveInvitationContent } from '../data/templates';
 
 interface SuperAdminDashboardProps {
   config: EventConfig;
@@ -565,50 +562,29 @@ export function SuperAdminDashboard({
                       : 'w-full rounded-xl'
                   }`}
                 >
-                  {/* Viewport-Locked Interactive 3D Envelope Test Overlay (never scrolls off-screen!) */}
-                  {showIntroPreview && (
-                    <div className="absolute inset-0 z-50 overflow-hidden">
-                      <InvitationCanvasShell config={config} scopedVars>
-                        <FlowerPetals
-                          active
-                          eventType={config.eventType}
-                          particleStyle={config.particleStyle}
-                          contained
-                        />
-                        <EnvelopeIntro
-                          key={replayIntroKey}
-                          config={config}
-                          guestName={guestName}
-                          isOpen={false}
-                          contained
-                          onOpen={() => setShowIntroPreview(false)}
-                        />
-                      </InvitationCanvasShell>
-                    </div>
-                  )}
-
-                  {/* Scrollable Multi-Architecture Live Preview Body */}
+                  {/* Scrollable 60-Template Invitation Engine Preview */}
                   <div className="h-full w-full overflow-y-auto overflow-x-hidden">
-                    <InvitationCanvasShell config={config} scopedVars>
-                      <FlowerPetals
-                        active
-                        eventType={config.eventType}
-                        particleStyle={config.particleStyle}
-                        contained
-                      />
-                      <InvitationExperienceRouter
-                        config={config}
-                        guestName={guestName}
-                        slug={slug}
-                      />
-                      <Footer
-                        config={config}
-                        onReplayEnvelope={() => {
-                          setReplayIntroKey((k) => k + 1);
-                          setShowIntroPreview(true);
-                        }}
-                      />
-                    </InvitationCanvasShell>
+                    <InvitationEngine
+                      key={`${config.themeId}-${replayIntroKey}`}
+                      template={getTemplateById(config.themeId)}
+                      content={resolveInvitationContent(getTemplateById(config.themeId), config)}
+                      guest={{
+                        name: guestName || 'Honoured Family & Guest',
+                        seats: 2,
+                        hasExplicitGuest: Boolean(guestName),
+                      }}
+                      slug={slug}
+                      gateOpen={!showIntroPreview}
+                      onUnlockGate={() => setShowIntroPreview(false)}
+                      onReplayGate={() => {
+                        setReplayIntroKey((k) => k + 1);
+                        setShowIntroPreview(true);
+                      }}
+                      musicPlaying={false}
+                      musicEnabled={config.music.enabled}
+                      onToggleMusic={() => {}}
+                      contained
+                    />
                   </div>
                 </div>
               </div>
