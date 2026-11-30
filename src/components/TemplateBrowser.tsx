@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
-  Grid,
   Music,
   RotateCcw,
   Search,
@@ -13,35 +12,44 @@ import {
   X,
 } from 'lucide-react';
 import { INVITATION_TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates';
-import type { GateMechanic, InvitationTemplateConfig, TemplateCategory } from '../types/invitation';
+import type {
+  InvitationTemplateConfig,
+  LayoutArchitecture,
+  TemplateCategory,
+} from '../types/invitation';
 
 interface TemplateBrowserProps {
+  mode: 'page' | 'sample-bar';
   activeTemplate: InvitationTemplateConfig;
   onSelectTemplate: (templateId: string, replayGate?: boolean) => void;
+  onOpenCatalogPage: () => void;
   onReplayGate: () => void;
   demoGuestActive: boolean;
   onToggleDemoGuest: () => void;
 }
 
-const GATE_LABELS: Record<GateMechanic, string> = {
-  'wax-seal': 'Wax Seal',
-  'envelope-flap': '3D Envelope',
-  'royal-doors': 'Royal Doors',
-  'arch-veil': 'Silk Arch Veil',
-  'tactical-briefing': 'Briefing Dossier',
-  'direct-scroll': 'Direct Scroll',
+const LAYOUT_BADGES: Record<LayoutArchitecture, string> = {
+  'mandala-lotus': 'Mandala Lotus',
+  'sky-journey': 'Aerial Flight',
+  'rose-postcard': '3D Postcard',
+  'kovil-mandapam': 'Temple Mandapam',
+  'nikah-arabesque': 'Mughal Arch',
+  'tactical-dossier': 'SLAF Briefing',
+  'storybook-seal': 'Embossed Suite',
 };
 
 export function TemplateBrowser({
+  mode,
   activeTemplate,
   onSelectTemplate,
+  onOpenCatalogPage,
   onReplayGate,
   demoGuestActive,
   onToggleDemoGuest,
 }: TemplateBrowserProps) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState<'all' | TemplateCategory>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | 'signature' | 'essential'>('all');
   const [filterCover, setFilterCover] = useState(false);
   const [filterGuest, setFilterGuest] = useState(false);
   const [filterMusic, setFilterMusic] = useState(false);
@@ -58,6 +66,7 @@ export function TemplateBrowser({
     const q = searchQuery.trim().toLowerCase();
     return INVITATION_TEMPLATES.filter((item) => {
       if (category !== 'all' && item.category !== category) return false;
+      if (tierFilter !== 'all' && item.tier !== tierFilter) return false;
       if (filterCover && !item.features.coverPage) return false;
       if (filterGuest && !item.features.guestNames) return false;
       if (filterMusic && !item.features.music) return false;
@@ -70,322 +79,309 @@ export function TemplateBrowser({
         item.category.toLowerCase().includes(q)
       );
     });
-  }, [category, filterCover, filterGuest, filterMusic, searchQuery]);
+  }, [category, tierFilter, filterCover, filterGuest, filterMusic, searchQuery]);
 
-  return (
-    <>
-      {/* Floating Compact Switcher Bar */}
-      <div className="fixed inset-x-0 bottom-3 z-50 flex justify-center px-3 pointer-events-none">
-        <div className="pointer-events-auto flex w-full max-w-[420px] items-center justify-between gap-1.5 rounded-full border border-white/15 bg-neutral-950/90 px-2.5 py-2 text-white shadow-2xl backdrop-blur-md">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => stepTemplate(-1)}
-              aria-label="Previous template"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => stepTemplate(1)}
-              aria-label="Next template"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+  /* ==================== COMPACT TOP SAMPLE BAR (`/samples/<slug>`) ==================== */
+  if (mode === 'sample-bar') {
+    return (
+      <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] mx-auto flex max-w-[430px] items-center justify-between px-3">
+        <button
+          type="button"
+          onClick={onOpenCatalogPage}
+          title="Back to All 60 Templates"
+          className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-black/10 bg-white/90 px-3 text-xs font-semibold text-neutral-800 shadow-md backdrop-blur-md transition hover:bg-white cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Templates</span>
+        </button>
 
+        <div className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-black/10 bg-white/90 px-2 py-1 text-xs font-medium text-neutral-800 shadow-md backdrop-blur-md">
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-left transition hover:bg-white/15"
+            onClick={() => stepTemplate(-1)}
+            aria-label="Previous sample"
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 cursor-pointer"
           >
-            <Grid className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-semibold leading-tight">
-                {String(activeTemplate.order).padStart(2, '0')}/60 · {activeTemplate.name}
-              </p>
-              <p className="truncate text-[9px] uppercase tracking-[0.18em] text-white/65">
-                Browse All 60 Templates
-              </p>
-            </div>
+            <ChevronLeft className="h-3.5 w-3.5" />
           </button>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onToggleDemoGuest}
-              title="Preview personalized URL guest plaque (?guest=Mr.+&+Mrs.+Silva&seats=2)"
-              className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-[10px] font-semibold transition ${
-                demoGuestActive
-                  ? 'bg-amber-400 text-neutral-950'
-                  : 'bg-white/10 text-white/85 hover:bg-white/20'
-              }`}
-            >
-              <UserCheck className="h-3.5 w-3.5" />
-              <span className="hidden min-[380px]:inline">Guest</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onReplayGate}
-              title="Replay 3D Cover Gate"
-              aria-label="Replay 3D Cover Gate"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-amber-300 transition hover:bg-white/20"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <span className="px-1.5 text-[11px] font-semibold tabular-nums">
+            {activeTemplate.order}/60
+          </span>
+          <button
+            type="button"
+            onClick={() => stepTemplate(1)}
+            aria-label="Next sample"
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 cursor-pointer"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleDemoGuest}
+            title="Toggle Demo Guest (?guest=Mr. & Mrs. Silva)"
+            className={`flex h-7 items-center gap-1 rounded-full px-2 text-[10px] font-semibold transition cursor-pointer ${
+              demoGuestActive ? 'bg-amber-600 text-white' : 'hover:bg-black/5 text-neutral-700'
+            }`}
+          >
+            <UserCheck className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={onReplayGate}
+            title="Replay Opening Cover"
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 text-amber-700 cursor-pointer"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
         </div>
       </div>
+    );
+  }
 
-      {/* Full 60-Template Catalog Modal */}
-      <AnimatePresence>
-        {drawerOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
+  /* ==================== FULL-PAGE `/templates` CATALOG SHOWCASE ==================== */
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] text-[#1E1A16] font-sans">
+      {/* Sticky Luxury Header */}
+      <header className="sticky top-0 z-30 border-b border-black/8 bg-[#FAF8F5]/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.26em] text-amber-800">
+              <Sparkles className="h-3 w-3" /> Fusion Labz · Bespoke Digital Invitations
+            </p>
+            <h1 className="mt-0.5 font-serif text-2xl font-medium sm:text-3xl">
+              60 Signature &amp; Essential Templates
+            </h1>
+          </div>
+
+          <a
+            href="/#/admin"
+            className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 shadow-2xs hover:bg-neutral-50"
           >
-            <motion.div
-              initial={{ y: 40, scale: 0.98, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ y: 32, scale: 0.98, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-[#0E1117] text-white shadow-2xl sm:h-[86vh] sm:rounded-3xl"
-            >
-              {/* Header */}
-              <div className="border-b border-white/10 px-5 py-4 sm:px-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.26em] text-amber-300">
-                      <Sparkles className="h-3 w-3" /> Fusion Labz · Complete 60-Design Collection
-                    </p>
-                    <h2 className="mt-1 font-serif text-xl font-medium sm:text-2xl">
-                      Select an Invitation Suite ({filteredTemplates.length} of 60)
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(false)}
-                    aria-label="Close template catalog"
-                    className="rounded-full border border-white/15 bg-white/5 p-2 text-white/80 hover:bg-white/15 hover:text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+            Studio Login
+          </a>
+        </div>
 
-                {/* Search & Feature Filters */}
-                <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                  <div className="flex flex-1 items-center gap-2 rounded-xl border border-white/12 bg-white/5 px-3.5 py-2">
-                    <Search className="h-4 w-4 text-amber-300" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search 60 templates (e.g., Ivory Nilame, Celeste Seal, Emerald Nikah, Kumkum, Wings)..."
-                      className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/45"
+        {/* Filters Bar */}
+        <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 space-y-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 shadow-2xs">
+              <Search className="h-4 w-4 text-amber-700" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search 60 templates (e.g., Mandala Lotus, Sky to Shangri-La, Rose Getaway, Mandapam, Wings)..."
+                className="w-full bg-transparent text-xs text-neutral-900 outline-none placeholder:text-neutral-400"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ['all', 'All Tiers'],
+                  ['signature', 'Signature'],
+                  ['essential', 'Essential'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTierFilter(id)}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    tierFilter === id
+                      ? 'bg-neutral-900 text-white'
+                      : 'border border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setFilterCover((v) => !v)}
+                className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                  filterCover
+                    ? 'border-amber-700 bg-amber-50 text-amber-900'
+                    : 'border-neutral-200 bg-white text-neutral-600'
+                }`}
+              >
+                Cover Page
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterGuest((v) => !v)}
+                className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                  filterGuest
+                    ? 'border-amber-700 bg-amber-50 text-amber-900'
+                    : 'border-neutral-200 bg-white text-neutral-600'
+                }`}
+              >
+                Guest Names
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterMusic((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                  filterMusic
+                    ? 'border-amber-700 bg-amber-50 text-amber-900'
+                    : 'border-neutral-200 bg-white text-neutral-600'
+                }`}
+              >
+                <Music className="h-3 w-3" /> Music
+              </button>
+            </div>
+          </div>
+
+          {/* Category Pills */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {TEMPLATE_CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategory(cat.id)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-amber-800 text-white shadow-2xs'
+                      : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {/* Catalog Grid */}
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="grid grid-cols-1 gap-5 min-[520px]:grid-cols-2 lg:grid-cols-3">
+          {filteredTemplates.map((item) => {
+            const isSelected = item.id === activeTemplate.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTemplate(item.id, true)}
+                className={`group flex flex-col overflow-hidden rounded-3xl border bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-xl cursor-pointer ${
+                  isSelected ? 'border-amber-700 ring-2 ring-amber-700/25' : 'border-neutral-200'
+                }`}
+              >
+                {/* Visual Preview Header */}
+                <div
+                  className="relative flex h-48 w-full items-center justify-center overflow-hidden border-b border-black/5"
+                  style={{
+                    background:
+                      item.layout === 'sky-journey'
+                        ? 'url(/assets/themes/sky-cabin-window.webp) center/cover no-repeat'
+                        : item.layout === 'rose-postcard'
+                          ? 'url(/assets/themes/rose-waterfront-convertible.webp) center/cover no-repeat'
+                          : `linear-gradient(145deg, ${item.palette.envelope} 0%, ${item.palette.canvas} 100%)`,
+                  }}
+                >
+                  {item.layout === 'mandala-lotus' ? (
+                    <img
+                      src="/assets/themes/lotus-couple.png"
+                      alt=""
+                      className="h-40 w-auto object-contain drop-shadow-md transition-transform duration-500 group-hover:scale-105"
                     />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="text-white/50 hover:text-white"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  ) : item.layout === 'kovil-mandapam' ? (
+                    <>
+                      <img
+                        src="/assets/themes/mandapam-pillars.png"
+                        alt=""
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+                      />
+                      <img
+                        src="/assets/themes/vilakku-lamp.png"
+                        alt=""
+                        className="relative z-10 h-24 w-auto object-contain drop-shadow-md"
+                      />
+                    </>
+                  ) : item.layout === 'sky-journey' || item.layout === 'rose-postcard' ? (
+                    <div className="absolute inset-0 bg-black/15" />
+                  ) : (
+                    <img
+                      src={item.ornaments.waxSeal}
+                      alt=""
+                      className="h-20 w-20 object-contain drop-shadow-lg transition-transform duration-300 group-hover:scale-108"
+                      style={{ filter: item.ornaments.sealFilter }}
+                    />
+                  )}
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setFilterCover((v) => !v)}
-                      className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition ${
-                        filterCover
-                          ? 'border-amber-300 bg-amber-300/20 text-amber-200'
-                          : 'border-white/12 bg-white/5 text-white/70 hover:text-white'
-                      }`}
-                    >
-                      Cover Page
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterGuest((v) => !v)}
-                      className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition ${
-                        filterGuest
-                          ? 'border-amber-300 bg-amber-300/20 text-amber-200'
-                          : 'border-white/12 bg-white/5 text-white/70 hover:text-white'
-                      }`}
-                    >
-                      Guest Names
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterMusic((v) => !v)}
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition ${
-                        filterMusic
-                          ? 'border-amber-300 bg-amber-300/20 text-amber-200'
-                          : 'border-white/12 bg-white/5 text-white/70 hover:text-white'
-                      }`}
-                    >
-                      <Music className="h-2.5 w-2.5" /> Music
-                    </button>
-                  </div>
+                  <span className="absolute top-3 left-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                    #{String(item.order).padStart(2, '0')}
+                  </span>
+
+                  <span className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-200 backdrop-blur-xs">
+                    {LAYOUT_BADGES[item.layout]}
+                  </span>
+
+                  {isSelected && (
+                    <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-bold uppercase text-neutral-950">
+                      <Check className="h-3 w-3" /> Selected
+                    </span>
+                  )}
                 </div>
 
-                {/* Category Tabs */}
-                <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-                  {TEMPLATE_CATEGORIES.map((cat) => {
-                    const active = category === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setCategory(cat.id)}
-                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition ${
-                          active
-                            ? 'bg-amber-300 text-neutral-950'
-                            : 'bg-white/6 text-white/75 hover:bg-white/12 hover:text-white'
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    );
-                  })}
+                {/* Card Details */}
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-serif text-lg font-medium text-neutral-900">
+                        {item.name}
+                      </h2>
+                      <div className="flex items-center gap-1">
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: item.palette.canvas }}
+                        />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: item.palette.accent }}
+                        />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: item.palette.seal }}
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-neutral-600">
+                      {item.tagline}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3">
+                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
+                      <span>{item.archetype}</span>
+                      {item.tier === 'signature' && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">
+                          Signature
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs font-semibold text-amber-800 group-hover:underline">
+                      Live Sample →
+                    </span>
+                  </div>
                 </div>
-              </div>
-
-              {/* Template Cards Grid */}
-              <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-                {filteredTemplates.length === 0 ? (
-                  <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 text-center">
-                    <p className="text-sm text-white/70">No templates match your current filter.</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setCategory('all');
-                        setFilterCover(false);
-                        setFilterGuest(false);
-                        setFilterMusic(false);
-                      }}
-                      className="mt-3 rounded-full bg-amber-300 px-4 py-1.5 text-xs font-semibold text-neutral-950"
-                    >
-                      Reset Filters
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3.5 min-[520px]:grid-cols-2 lg:grid-cols-3">
-                    {filteredTemplates.map((item) => {
-                      const isSelected = item.id === activeTemplate.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectTemplate(item.id, true);
-                            setDrawerOpen(false);
-                          }}
-                          className={`group flex flex-col overflow-hidden rounded-2xl border text-left transition ${
-                            isSelected
-                              ? 'border-amber-300 ring-2 ring-amber-300/40'
-                              : 'border-white/12 hover:border-white/30'
-                          } bg-white/[0.03]`}
-                        >
-                          {/* Miniature Stationery Swatch Header */}
-                          <div
-                            className="relative flex h-28 w-full items-center justify-center overflow-hidden border-b border-white/10"
-                            style={{
-                              background: `linear-gradient(145deg, ${item.palette.envelope} 0%, ${item.palette.canvas} 100%)`,
-                            }}
-                          >
-                            <div
-                              className="pointer-events-none absolute inset-2 rounded-xl border"
-                              style={{ borderColor: `${item.palette.accent}55` }}
-                            />
-
-                            {/* Mini Wax Seal / Medallion */}
-                            <img
-                              src={item.ornaments.waxSeal}
-                              alt=""
-                              aria-hidden="true"
-                              className="h-14 w-14 object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-108"
-                              style={{ filter: item.ornaments.sealFilter }}
-                            />
-
-                            <span className="absolute top-2.5 left-3 rounded-full bg-black/55 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-white backdrop-blur-xs">
-                              #{String(item.order).padStart(2, '0')}
-                            </span>
-
-                            <span className="absolute top-2.5 right-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-amber-200 backdrop-blur-xs">
-                              {GATE_LABELS[item.gate]}
-                            </span>
-
-                            {isSelected && (
-                              <span className="absolute bottom-2 right-3 inline-flex items-center gap-1 rounded-full bg-amber-300 px-2 py-0.5 text-[9px] font-bold uppercase text-neutral-950">
-                                <Check className="h-2.5 w-2.5" /> Active
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Card Info */}
-                          <div className="flex flex-1 flex-col justify-between p-3.5">
-                            <div>
-                              <div className="flex items-center justify-between gap-2">
-                                <h3 className="font-serif text-base font-medium text-white">
-                                  {item.name}
-                                </h3>
-                                <div className="flex items-center gap-1">
-                                  <span
-                                    className="h-3 w-3 rounded-full border border-white/25"
-                                    style={{ backgroundColor: item.palette.canvas }}
-                                  />
-                                  <span
-                                    className="h-3 w-3 rounded-full border border-white/25"
-                                    style={{ backgroundColor: item.palette.accent }}
-                                  />
-                                  <span
-                                    className="h-3 w-3 rounded-full border border-white/25"
-                                    style={{ backgroundColor: item.palette.seal }}
-                                  />
-                                </div>
-                              </div>
-                              <p className="mt-1 line-clamp-2 text-xs text-white/65">
-                                {item.tagline}
-                              </p>
-                            </div>
-
-                            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/55">
-                              <span className="rounded-md bg-white/8 px-2 py-0.5">
-                                {item.archetype}
-                              </span>
-                              {item.tier === 'signature' && (
-                                <span className="rounded-md bg-amber-300/15 px-2 py-0.5 text-amber-200">
-                                  Signature
-                                </span>
-                              )}
-                              {item.features.bilingual && (
-                                <span className="rounded-md bg-emerald-400/15 px-2 py-0.5 text-emerald-200">
-                                  {item.features.bilingual}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+              </button>
+            );
+          })}
+        </div>
+      </main>
+    </div>
   );
 }

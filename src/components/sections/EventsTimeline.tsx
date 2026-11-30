@@ -1,14 +1,15 @@
-import { CalendarPlus, Clock, ExternalLink, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Calendar, ChevronDown, ExternalLink, Sparkles } from 'lucide-react';
 import type {
   InvitationContent,
-  InvitationEventItem,
   InvitationTemplateConfig,
 } from '../../types/invitation';
 
 interface EventsTimelineProps {
   template: InvitationTemplateConfig;
   content: InvitationContent;
-  onSelectEventMap: (event: InvitationEventItem) => void;
+  vernacular?: 'sinhala' | 'tamil' | null;
 }
 
 function toCompactUtc(iso: string): string {
@@ -17,11 +18,15 @@ function toCompactUtc(iso: string): string {
   return dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
-function downloadEventIcs(content: InvitationContent, item: InvitationEventItem): void {
+function downloadCelebrationIcs(content: InvitationContent): void {
   const start = toCompactUtc(content.dateISO);
   const end = toCompactUtc(content.endDateISO);
-  const title = `${content.brideName} & ${content.groomName} — ${item.label}`;
-  const location = `${item.venueName}, ${item.address}`;
+  const title = `${content.brideName} ${content.connector} ${content.groomName} — Wedding Celebration`;
+  const location = `${content.venueSummary}, ${content.venueAddress}`;
+  const summaryNotes = content.events
+    .map((ev) => `${ev.time} — ${ev.label} (${ev.venueName})`)
+    .join('\\n');
+
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -29,12 +34,12 @@ function downloadEventIcs(content: InvitationContent, item: InvitationEventItem)
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${item.id}-${Date.now()}@fusionlabz.lk`,
+    `UID:celebration-${Date.now()}@fusionlabz.lk`,
     `DTSTAMP:${toCompactUtc(new Date().toISOString())}`,
     `DTSTART:${start}`,
     `DTEND:${end}`,
     `SUMMARY:${title}`,
-    `DESCRIPTION:${item.description.replace(/\n/g, '\\n')}`,
+    `DESCRIPTION:${summaryNotes}`,
     `LOCATION:${location}`,
     'END:VEVENT',
     'END:VCALENDAR',
@@ -44,20 +49,23 @@ function downloadEventIcs(content: InvitationContent, item: InvitationEventItem)
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `${content.brideName.toLowerCase()}-${content.groomName.toLowerCase()}-${item.id}.ics`;
+  anchor.download = `${content.brideName.toLowerCase()}-${content.groomName.toLowerCase()}-celebration.ics`;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   URL.revokeObjectURL(url);
 }
 
-function buildGoogleCalHref(content: InvitationContent, item: InvitationEventItem): string {
+function buildGoogleCalHref(content: InvitationContent): string {
+  const details = content.events
+    .map((ev) => `${ev.time}: ${ev.label} at ${ev.venueName}`)
+    .join('\n');
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `${content.brideName} & ${content.groomName} — ${item.label}`,
+    text: `${content.brideName} & ${content.groomName} — Wedding Celebration`,
     dates: `${toCompactUtc(content.dateISO)}/${toCompactUtc(content.endDateISO)}`,
-    details: item.description,
-    location: `${item.venueName}, ${item.address}`,
+    details,
+    location: `${content.venueSummary}, ${content.venueAddress}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -65,147 +73,277 @@ function buildGoogleCalHref(content: InvitationContent, item: InvitationEventIte
 export function EventsTimeline({
   template,
   content,
-  onSelectEventMap,
+  vernacular,
 }: EventsTimelineProps) {
+  const [calExpanded, setCalExpanded] = useState(false);
+  const isMandala = template.layout === 'mandala-lotus';
+  const isDark = template.palette.mode === 'dark';
+
+  const sectionEyebrow =
+    vernacular === 'sinhala'
+      ? 'EVENT DETAILS'
+      : vernacular === 'tamil'
+        ? 'MUHURTHAM SCHEDULE'
+        : 'The Celebration';
+
   const sectionHeading =
-    template.archetype === 'poruwa'
-      ? 'Subha Nakath & Celebrations'
-      : template.archetype === 'kovil'
-        ? 'Muhurtham & Ceremonies'
-        : template.archetype === 'nikah'
-          ? 'Nikah & Walima Schedule'
-          : template.archetype === 'church'
-            ? 'Nuptial Mass & Reception'
-            : template.archetype === 'military'
-              ? 'Ceremonial Order of Events'
-              : 'Order of Celebrations';
+    vernacular === 'sinhala'
+      ? 'උත්සව විස්තර'
+      : vernacular === 'tamil'
+        ? 'சுப முகூர்த்த நிகழ்வுகள்'
+        : template.archetype === 'poruwa'
+          ? 'Subha Nakath & Celebrations'
+          : template.archetype === 'kovil'
+            ? 'Muhurtham & Ceremonies'
+            : template.archetype === 'nikah'
+              ? 'Nikah & Walima'
+              : template.archetype === 'church'
+                ? 'Nuptial Mass & Reception'
+                : template.archetype === 'military'
+                  ? 'Ceremonial Order of Events'
+                  : 'Order of Celebrations';
 
   return (
-    <section data-reveal="section" className="relative px-5 py-8">
+    <section id="schedule" data-reveal="section" className="relative px-5 py-9">
       <div className="text-center">
         <p
-          className="text-[10px] font-semibold uppercase tracking-[0.3em]"
+          className="text-[10px] font-semibold uppercase tracking-[0.32em]"
           style={{ color: 'var(--inv-accent)' }}
         >
-          Ceremony Itinerary
+          {sectionEyebrow}
         </p>
         <h3
           className="mt-1.5 text-2xl font-normal"
-          style={{ color: 'var(--inv-ink)', fontFamily: 'var(--font-display)' }}
+          style={{
+            color: 'var(--inv-ink)',
+            fontFamily: vernacular
+              ? "'Noto Serif Sinhala', 'Noto Serif Tamil', Georgia, serif"
+              : 'var(--font-display)',
+          }}
         >
           {sectionHeading}
         </h3>
-        <div className="my-3 flex justify-center">
+        <div className="my-3.5 flex justify-center">
           <img
             src={template.ornaments.dividerCrest}
             alt=""
             aria-hidden="true"
-            className="h-5 w-36 object-contain opacity-85"
+            className="h-6 w-40 object-contain opacity-90"
           />
         </div>
       </div>
 
-      <div className="mx-auto mt-4 max-w-[345px] space-y-4">
-        {content.events.map((item) => (
+      {/* Mandala Lotus Sanctuary Arch Card (Matches Screenshot 3!) */}
+      {isMandala ? (
+        <div
+          className="relative mx-auto mt-8 max-w-[350px] rounded-t-[165px] rounded-b-2xl border px-6 pt-14 pb-8 text-center shadow-xs"
+          style={{
+            borderColor: 'var(--inv-border)',
+            backgroundColor: 'var(--inv-surface)',
+          }}
+        >
+          {/* Crowned Circular Gold Medallion */}
           <div
-            key={item.id}
-            className="rounded-2xl border p-5 shadow-xs"
+            className="absolute -top-7 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full shadow-md"
             style={{
-              borderColor: 'var(--inv-border)',
-              backgroundColor: 'var(--inv-surface)',
+              backgroundColor: template.palette.accent,
+              color: '#FFFDF8',
             }}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]"
-                style={{
-                  backgroundColor: 'var(--inv-surface-alt)',
-                  color: 'var(--inv-accent)',
-                }}
+            <Sparkles className="h-6 w-6" />
+          </div>
+
+          <p
+            className="text-base font-semibold leading-snug"
+            style={{
+              color: 'var(--inv-accent)',
+              fontFamily: vernacular ? "'Noto Serif Sinhala', serif" : 'var(--font-display)',
+            }}
+          >
+            {vernacular === 'sinhala'
+              ? 'මංගල උත්සවය සහ පෝරුවේ චාරිත්‍රය'
+              : `${content.brideName} & ${content.groomName}`}
+          </p>
+
+          <p
+            className="mt-2 text-sm leading-relaxed"
+            style={{ color: 'var(--inv-ink)', fontFamily: 'var(--font-serif)' }}
+          >
+            {content.venueSummary}
+            <br />
+            <span className="text-xs" style={{ color: 'var(--inv-muted)' }}>
+              {content.venueAddress}
+            </span>
+          </p>
+
+          <div
+            className="mx-auto my-4 h-px w-12"
+            style={{ backgroundColor: template.palette.accent }}
+          />
+
+          <div className="space-y-3">
+            {content.events.map((item) => (
+              <div key={item.id}>
+                <p
+                  className="text-xs font-semibold uppercase tracking-[0.14em]"
+                  style={{ color: 'var(--inv-ink)' }}
+                >
+                  {item.label} ·{' '}
+                  <span style={{ color: 'var(--inv-accent)' }}>{item.time}</span>
+                </p>
+                {item.description && (
+                  <p
+                    className="mt-0.5 text-xs leading-relaxed"
+                    style={{ color: 'var(--inv-muted)', fontFamily: 'var(--font-serif)' }}
+                  >
+                    {item.description}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* Clean, Button-Free Editorial Itinerary Cards for All Other Suites */
+        <div className="mx-auto mt-5 max-w-[345px] space-y-3.5">
+          {content.events.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-2xl border px-5 py-4 text-center shadow-2xs"
+              style={{
+                borderColor: 'var(--inv-border)',
+                backgroundColor: 'var(--inv-surface)',
+              }}
+            >
+              <p
+                className="text-[11px] font-semibold uppercase tracking-[0.24em]"
+                style={{ color: 'var(--inv-accent)' }}
               >
-                <Clock className="h-3 w-3" />
                 {item.time}
-              </span>
-              <span
-                className="text-[10px] uppercase tracking-[0.2em]"
-                style={{ color: 'var(--inv-muted)' }}
+              </p>
+
+              <h4
+                className="mt-1.5 text-lg font-normal"
+                style={{ color: 'var(--inv-ink)', fontFamily: 'var(--font-display)' }}
               >
-                {item.date}
-              </span>
+                {item.label}
+              </h4>
+
+              <p
+                className="mt-1 text-xs font-medium"
+                style={{ color: 'var(--inv-muted)', fontFamily: 'var(--font-serif)' }}
+              >
+                {item.venueName}
+              </p>
+
+              {item.description && (
+                <p
+                  className="mx-auto mt-2 max-w-[280px] text-xs leading-relaxed opacity-85"
+                  style={{ color: 'var(--inv-ink)', fontFamily: 'var(--font-serif)' }}
+                >
+                  {item.description}
+                </p>
+              )}
             </div>
+          ))}
+        </div>
+      )}
 
-            <h4
-              className="mt-3 text-lg font-medium"
-              style={{ color: 'var(--inv-ink)', fontFamily: 'var(--font-display)' }}
+      {/* Single Sleek Expandable "Save it to your calendar" Card (Matches Screenshot 3 & Rose Getaway!) */}
+      <div
+        className="mx-auto mt-5 max-w-[345px] overflow-hidden rounded-2xl border shadow-2xs"
+        style={{
+          borderColor: 'var(--inv-border)',
+          backgroundColor: 'var(--inv-surface)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setCalExpanded((v) => !v)}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: template.palette.accent,
+                color: isDark ? '#121318' : '#FFFDF9',
+              }}
             >
-              {item.label}
-            </h4>
-
-            <p
-              className="mt-1 text-sm font-medium"
-              style={{ color: 'var(--inv-accent)', fontFamily: 'var(--font-serif)' }}
-            >
-              {item.venueName}
-            </p>
-            <p
-              className="text-xs"
-              style={{ color: 'var(--inv-muted)' }}
-            >
-              {item.address}
-            </p>
-
-            <p
-              className="mt-2.5 text-xs leading-relaxed"
-              style={{ color: 'var(--inv-ink)', fontFamily: 'var(--font-serif)' }}
-            >
-              {item.description}
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2 pt-2 border-t" style={{ borderColor: 'var(--inv-border)' }}>
-              <button
-                type="button"
-                onClick={() => onSelectEventMap(item)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] transition hover:opacity-85"
+              <Calendar className="h-4 w-4" />
+            </span>
+            <div>
+              <p
+                className="text-sm font-medium"
                 style={{
-                  borderColor: 'var(--inv-border)',
-                  backgroundColor: 'var(--inv-surface-alt)',
                   color: 'var(--inv-ink)',
+                  fontFamily: vernacular
+                    ? "'Noto Serif Sinhala', 'Noto Serif Tamil', serif"
+                    : 'var(--font-serif)',
                 }}
               >
-                <MapPin className="h-3 w-3" style={{ color: 'var(--inv-accent)' }} />
-                Directions
-              </button>
-
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(content, item)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] transition hover:opacity-85"
-                style={{
-                  borderColor: 'var(--inv-border)',
-                  backgroundColor: 'var(--inv-surface-alt)',
-                  color: 'var(--inv-ink)',
-                }}
-              >
-                <CalendarPlus className="h-3 w-3" style={{ color: 'var(--inv-accent)' }} />
-                .ICS Cal
-              </button>
-
-              <a
-                href={buildGoogleCalHref(content, item)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] transition hover:opacity-85"
-                style={{
-                  borderColor: 'var(--inv-border)',
-                  color: 'var(--inv-muted)',
-                }}
-                title="Add to Google Calendar"
-              >
-                GCal <ExternalLink className="h-2.5 w-2.5" />
-              </a>
+                {vernacular === 'sinhala'
+                  ? 'දිනය සුරකින්න'
+                  : vernacular === 'tamil'
+                    ? 'நாள்காட்டியில் சேமிக்கவும்'
+                    : 'Save it to your calendar'}
+              </p>
+              <p className="text-[11px]" style={{ color: 'var(--inv-muted)' }}>
+                {vernacular === 'sinhala'
+                  ? 'ඔබගේ දින දර්ශනයට එක් කරන්න'
+                  : 'Google, Apple or Outlook'}
+              </p>
             </div>
           </div>
-        ))}
+
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+              calExpanded ? 'rotate-180' : ''
+            }`}
+            style={{ color: 'var(--inv-muted)' }}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {calExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="overflow-hidden border-t px-4 py-3"
+              style={{ borderColor: 'var(--inv-border)' }}
+            >
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={buildGoogleCalHref(content)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-semibold transition hover:opacity-85"
+                  style={{
+                    borderColor: 'var(--inv-border)',
+                    backgroundColor: 'var(--inv-surface-alt)',
+                    color: 'var(--inv-ink)',
+                  }}
+                >
+                  Google Calendar <ExternalLink className="h-3 w-3" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => downloadCelebrationIcs(content)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-semibold transition hover:opacity-85 cursor-pointer"
+                  style={{
+                    borderColor: 'var(--inv-border)',
+                    backgroundColor: 'var(--inv-surface-alt)',
+                    color: 'var(--inv-ink)',
+                  }}
+                >
+                  Apple / Outlook (.ics)
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

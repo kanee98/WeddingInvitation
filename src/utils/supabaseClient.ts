@@ -126,31 +126,72 @@ export function normalizeEventSlug(raw?: string | null): string {
   return cleaned || 'main';
 }
 
+const RESERVED_PATH_SEGMENTS = new Set([
+  'templates',
+  'samples',
+  'admin',
+  'studio',
+  'client',
+  'portal',
+  'api',
+  'assets',
+  'images',
+  'index.html',
+]);
+
 export function getActiveEventSlug(): string {
   if (typeof window === 'undefined') return 'main';
+
+  // 1. Query string (?event=<slug> or ?slug=<slug>)
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get('event') || params.get('slug');
-  return normalizeEventSlug(raw);
+  const querySlug = params.get('event') || params.get('slug');
+  if (querySlug?.trim()) {
+    return normalizeEventSlug(querySlug);
+  }
+
+  // 2. Hash query string (e.g. #/client?event=<slug> or #/admin?event=<slug>)
+  const hash = window.location.hash;
+  const qIndex = hash.indexOf('?');
+  if (qIndex !== -1) {
+    const hashParams = new URLSearchParams(hash.slice(qIndex + 1));
+    const hashSlug = hashParams.get('event') || hashParams.get('slug');
+    if (hashSlug?.trim()) {
+      return normalizeEventSlug(hashSlug);
+    }
+  }
+
+  // 3. Clean customer path (/i/<slug> or /<slug>)
+  const segments = window.location.pathname
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (segments.length >= 2 && segments[0].toLowerCase() === 'i') {
+    return normalizeEventSlug(decodeURIComponent(segments[1]));
+  }
+
+  if (
+    segments.length === 1 &&
+    !RESERVED_PATH_SEGMENTS.has(segments[0].toLowerCase())
+  ) {
+    return normalizeEventSlug(decodeURIComponent(segments[0]));
+  }
+
+  return 'main';
 }
 
 export function buildInvitationLiveUrl(slug: string, origin?: string): string {
   const baseOrigin =
     origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
   const normalized = normalizeEventSlug(slug);
-  if (normalized === 'main') {
-    return `${baseOrigin}/`;
-  }
-  return `${baseOrigin}/?event=${encodeURIComponent(normalized)}`;
+  return `${baseOrigin}/i/${encodeURIComponent(normalized)}`;
 }
 
 export function buildClientPortalUrl(slug: string, origin?: string): string {
   const baseOrigin =
     origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
   const normalized = normalizeEventSlug(slug);
-  if (normalized === 'main') {
-    return `${baseOrigin}/#/client`;
-  }
-  return `${baseOrigin}/#/client?event=${encodeURIComponent(normalized)}`;
+  return `${baseOrigin}/?event=${encodeURIComponent(normalized)}#/client`;
 }
 
 export function loadSavedPasscode(): string {

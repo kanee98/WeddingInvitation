@@ -26,6 +26,17 @@ export type GateMechanic =
   | 'tactical-briefing'
   | 'direct-scroll';
 
+export type LayoutArchitecture =
+  | 'mandala-lotus'
+  | 'sky-journey'
+  | 'rose-postcard'
+  | 'kovil-mandapam'
+  | 'nikah-arabesque'
+  | 'tactical-dossier'
+  | 'storybook-seal';
+
+export type ParticlePreset = 'lotus' | 'rose' | 'jasmine' | 'gold' | 'none';
+
 export interface InvitationPalette {
   mode: 'light' | 'dark';
   /** Outer desktop ambient stage tint */
@@ -151,6 +162,8 @@ export interface InvitationTemplateConfig {
   tagline: string;
   category: TemplateCategory;
   archetype: CeremonyArchetype;
+  layout: LayoutArchitecture;
+  particles: ParticlePreset;
   gate: GateMechanic;
   tier: 'essential' | 'signature';
   features: {

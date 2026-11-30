@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'motion/react';
-import { ExternalLink, LockOpen, MapPin, Navigation, Volume2, VolumeX, X } from 'lucide-react';
+import { ExternalLink, MapPin, Navigation, X } from 'lucide-react';
 import type {
   GuestContext,
   InvitationContent,
@@ -10,6 +10,8 @@ import type {
   InvitationTemplateConfig,
 } from '../types/invitation';
 import { buildTemplateCssVars } from '../utils/themeVars';
+import { AmbientParticles } from './AmbientParticles';
+import { FloatingDock } from './FloatingDock';
 import { CoverGate } from './gates/CoverGate';
 import { CountdownSection } from './sections/CountdownSection';
 import { DressCodeSection } from './sections/DressCodeSection';
@@ -19,6 +21,7 @@ import { HeroCouple } from './sections/HeroCouple';
 import { RsvpSection } from './sections/RsvpSection';
 import { SeatFinderSection } from './sections/SeatFinderSection';
 import { StoryTimeline } from './sections/StoryTimeline';
+import { VenueSection } from './sections/VenueSection';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -43,7 +46,6 @@ export function InvitationEngine({
   slug = 'main',
   gateOpen,
   onUnlockGate,
-  onReplayGate,
   musicPlaying,
   musicEnabled,
   onToggleMusic,
@@ -52,15 +54,19 @@ export function InvitationEngine({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [rsvpSheetOpen, setRsvpSheetOpen] = useState(false);
   const [activeMapEvent, setActiveMapEvent] = useState<InvitationEventItem | null>(null);
+  const [vernacular, setVernacular] = useState<'sinhala' | 'tamil' | null>(
+    template.features.bilingual ?? null
+  );
 
   const cssVars = buildTemplateCssVars(template);
   const isDark = template.palette.mode === 'dark';
 
-  // Reset drawers when switching templates
+  // Sync vernacular default & reset drawers when switching templates
   useEffect(() => {
+    setVernacular(template.features.bilingual ?? null);
     setRsvpSheetOpen(false);
     setActiveMapEvent(null);
-  }, [template.id]);
+  }, [template.id, template.features.bilingual]);
 
   // GSAP + ScrollTrigger storytelling & multi-plane parallax inside gsap.context()
   useLayoutEffect(() => {
@@ -68,13 +74,12 @@ export function InvitationEngine({
     if (!root || contained || !gateOpen) return;
 
     const ctx = gsap.context(() => {
-      // Multi-layer scrub: 1.2 parallax
       gsap.utils.toArray<HTMLElement>('[data-parallax="bg"]').forEach((el) => {
         gsap.fromTo(
           el,
-          { yPercent: -6 },
+          { yPercent: -5 },
           {
-            yPercent: 12,
+            yPercent: 10,
             ease: 'none',
             scrollTrigger: {
               trigger: el.parentElement ?? el,
@@ -108,7 +113,7 @@ export function InvitationEngine({
           el,
           { y: 0 },
           {
-            y: -34,
+            y: -30,
             ease: 'none',
             scrollTrigger: {
               trigger: el.parentElement ?? el,
@@ -120,15 +125,14 @@ export function InvitationEngine({
         );
       });
 
-      // Staggered section reveals
       gsap.utils.toArray<HTMLElement>('[data-reveal="section"]').forEach((section) => {
         gsap.fromTo(
           section,
-          { autoAlpha: 0, y: 26 },
+          { autoAlpha: 0, y: 24 },
           {
             autoAlpha: 1,
             y: 0,
-            duration: 0.82,
+            duration: 0.8,
             ease: 'power3.out',
             scrollTrigger: {
               trigger: section,
@@ -166,6 +170,11 @@ export function InvitationEngine({
 
   const isCompanion = template.archetype === 'companion';
   const isSaveTheDate = template.archetype === 'save-the-date';
+  const isFullBleedHero =
+    template.layout === 'mandala-lotus' ||
+    template.layout === 'sky-journey' ||
+    template.layout === 'rose-postcard' ||
+    template.layout === 'kovil-mandapam';
 
   return (
     <div
@@ -214,7 +223,7 @@ export function InvitationEngine({
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 z-0 bg-repeat ${
-            isDark ? 'opacity-30 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
+            isDark ? 'opacity-28 mix-blend-soft-light' : 'opacity-42 mix-blend-multiply'
           }`}
           style={{
             backgroundImage: `url(${template.ornaments.paperTexture})`,
@@ -222,69 +231,31 @@ export function InvitationEngine({
           }}
         />
 
-        {/* Hairline Luxury Inner Stationery Frame */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-2.5 z-20 rounded-xl border"
-          style={{ borderColor: 'var(--inv-border)' }}
-        />
-
-        {/* Top Floating Controls Inside Card (Audio Pill + Replay Gate) */}
-        {gateOpen && (
-          <div className="sticky top-3 z-30 flex items-center justify-between px-5 pt-1 pointer-events-none">
-            {template.gate !== 'direct-scroll' && onReplayGate ? (
-              <button
-                type="button"
-                onClick={onReplayGate}
-                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] shadow-xs backdrop-blur-md transition hover:opacity-90"
-                style={{
-                  borderColor: 'var(--inv-border)',
-                  backgroundColor: isDark ? 'rgba(15, 18, 26, 0.76)' : 'rgba(255, 253, 249, 0.85)',
-                  color: 'var(--inv-ink)',
-                }}
-              >
-                <LockOpen className="h-3 w-3" style={{ color: 'var(--inv-accent)' }} />
-                Cover
-              </button>
-            ) : (
-              <span />
-            )}
-
-            {musicEnabled && template.features.music && (
-              <button
-                type="button"
-                onClick={onToggleMusic}
-                aria-label={musicPlaying ? 'Pause background music' : 'Play background music'}
-                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] shadow-xs backdrop-blur-md transition hover:opacity-90"
-                style={{
-                  borderColor: 'var(--inv-border)',
-                  backgroundColor: isDark ? 'rgba(15, 18, 26, 0.76)' : 'rgba(255, 253, 249, 0.85)',
-                  color: 'var(--inv-ink)',
-                }}
-              >
-                {musicPlaying ? (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5" style={{ color: 'var(--inv-accent)' }} />
-                    <span>Sound On</span>
-                  </>
-                ) : (
-                  <>
-                    <VolumeX className="h-3.5 w-3.5 opacity-70" />
-                    <span>Muted</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
+        {/* Hairline Stationery Frame (only on classic bordered cards so full-bleed scenes breathe edge-to-edge) */}
+        {!isFullBleedHero && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2.5 z-20 rounded-xl border"
+            style={{ borderColor: 'var(--inv-border)' }}
+          />
         )}
 
-        {/* 3D Opening Gate Overlay */}
+        {/* Ambient Drifting Petals / Lotus Blossoms / Gold Shimmer */}
+        <AmbientParticles
+          preset={template.particles}
+          active={gateOpen}
+          contained={contained}
+        />
+
+        {/* 3D / Cultural Opening Gate Overlay */}
         <CoverGate
           template={template}
           content={content}
           guest={guest}
           isOpen={gateOpen}
           musicEnabled={musicEnabled && template.features.music}
+          vernacular={vernacular}
+          onChangeVernacular={setVernacular}
           contained={contained}
           onUnlock={onUnlockGate}
         />
@@ -295,6 +266,8 @@ export function InvitationEngine({
             template={template}
             content={content}
             guest={guest}
+            vernacular={vernacular}
+            onChangeVernacular={setVernacular}
             onOpenRsvp={() => setRsvpSheetOpen(true)}
             onOpenMap={openPrimaryVenueMap}
           />
@@ -305,65 +278,78 @@ export function InvitationEngine({
               <EventsTimeline
                 template={template}
                 content={content}
-                onSelectEventMap={(ev) => setActiveMapEvent(ev)}
+                vernacular={vernacular}
+              />
+              <VenueSection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+                onOpenMap={openPrimaryVenueMap}
               />
               <DressCodeSection template={template} content={content} />
               <RsvpSection template={template} content={content} guest={guest} slug={slug} />
             </>
           ) : isSaveTheDate ? (
             <>
-              <CountdownSection template={template} content={content} />
+              <CountdownSection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+              />
               <EventsTimeline
                 template={template}
                 content={content}
-                onSelectEventMap={(ev) => setActiveMapEvent(ev)}
+                vernacular={vernacular}
               />
-              <GallerySection template={template} content={content} />
+              <VenueSection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+                onOpenMap={openPrimaryVenueMap}
+              />
+              <GallerySection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+              />
               <RsvpSection template={template} content={content} guest={guest} slug={slug} />
             </>
           ) : (
             <>
-              <CountdownSection template={template} content={content} />
-              <StoryTimeline template={template} content={content} />
+              <CountdownSection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+              />
+              {template.layout !== 'mandala-lotus' && template.layout !== 'kovil-mandapam' && (
+                <StoryTimeline template={template} content={content} />
+              )}
               <EventsTimeline
                 template={template}
                 content={content}
-                onSelectEventMap={(ev) => setActiveMapEvent(ev)}
+                vernacular={vernacular}
+              />
+              <GallerySection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+              />
+              <VenueSection
+                template={template}
+                content={content}
+                vernacular={vernacular}
+                onOpenMap={openPrimaryVenueMap}
               />
               <DressCodeSection template={template} content={content} />
               {template.features.seatFinder && (
                 <SeatFinderSection template={template} content={content} guest={guest} />
               )}
-              <GallerySection template={template} content={content} />
               <RsvpSection template={template} content={content} guest={guest} slug={slug} />
             </>
           )}
 
           {/* Luxury Stationery Colophon Footer */}
-          <footer className="relative overflow-hidden px-6 pt-6 pb-12 text-center">
-            {template.ornaments.floralCorner && (
-              <>
-                <img
-                  src={template.ornaments.floralCorner}
-                  alt=""
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -bottom-3 -left-3 w-24 -scale-y-100 select-none object-contain ${
-                    isDark ? 'opacity-60' : 'opacity-80 mix-blend-multiply'
-                  }`}
-                  style={{ filter: template.ornaments.cornerFilter }}
-                />
-                <img
-                  src={template.ornaments.floralCorner}
-                  alt=""
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -right-3 -bottom-3 w-24 -scale-x-100 -scale-y-100 select-none object-contain ${
-                    isDark ? 'opacity-60' : 'opacity-80 mix-blend-multiply'
-                  }`}
-                  style={{ filter: template.ornaments.cornerFilter }}
-                />
-              </>
-            )}
-
+          <footer className="relative overflow-hidden px-6 pt-6 pb-16 text-center">
             <div className="mx-auto mb-3 flex justify-center">
               <img
                 src={template.ornaments.dividerCrest}
@@ -397,13 +383,24 @@ export function InvitationEngine({
             )}
 
             <p
-              className="mt-6 text-[9px] uppercase tracking-[0.28em] opacity-60"
+              className="mt-6 text-[9px] uppercase tracking-[0.28em] opacity-55"
               style={{ color: 'var(--inv-muted)' }}
             >
-              Crafted by Fusion Labz · Bespoke Digital Suites
+              Crafted by Fusion Labz
             </p>
           </footer>
         </div>
+
+        {/* Floating Section Dock & Circular Music Button (Matches Screenshot 3!) */}
+        {gateOpen && (
+          <FloatingDock
+            template={template}
+            musicEnabled={musicEnabled}
+            musicPlaying={musicPlaying}
+            onToggleMusic={onToggleMusic}
+            contained={contained}
+          />
+        )}
       </main>
 
       {/* Interactive RSVP Slide-Up Drawer */}
@@ -440,7 +437,7 @@ export function InvitationEngine({
                   type="button"
                   onClick={() => setRsvpSheetOpen(false)}
                   aria-label="Close RSVP drawer"
-                  className="rounded-full border p-1.5"
+                  className="rounded-full border p-1.5 cursor-pointer"
                   style={{ borderColor: 'var(--inv-border)', color: 'var(--inv-ink)' }}
                 >
                   <X className="h-4 w-4" />
@@ -504,7 +501,7 @@ export function InvitationEngine({
                   type="button"
                   onClick={() => setActiveMapEvent(null)}
                   aria-label="Close venue map"
-                  className="rounded-full border p-1.5"
+                  className="rounded-full border p-1.5 cursor-pointer"
                   style={{ borderColor: 'var(--inv-border)', color: 'var(--inv-ink)' }}
                 >
                   <X className="h-4 w-4" />

@@ -7,9 +7,14 @@ import type { InvitationContent, InvitationTemplateConfig } from '../../types/in
 interface CountdownSectionProps {
   template: InvitationTemplateConfig;
   content: InvitationContent;
+  vernacular?: 'sinhala' | 'tamil' | null;
 }
 
-export function CountdownSection({ template, content }: CountdownSectionProps) {
+export function CountdownSection({
+  template,
+  content,
+  vernacular,
+}: CountdownSectionProps) {
   const countdown = useCountdown(content.dateISO);
   const [revealedBoxes, setRevealedBoxes] = useState<Record<number, boolean>>({
     0: false,
@@ -38,19 +43,36 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
     },
   ];
 
+  const labels =
+    vernacular === 'sinhala'
+      ? ['දින', 'පැය', 'මිනිත්තු', 'තත්පර']
+      : vernacular === 'tamil'
+        ? ['நாட்கள்', 'மணி', 'நிமிடம்', 'நொடி']
+        : ['Days', 'Hours', 'Minutes', 'Seconds'];
+
   const units = [
-    { label: 'Days', value: countdown.days },
-    { label: 'Hours', value: countdown.hours },
-    { label: 'Minutes', value: countdown.minutes },
-    { label: 'Seconds', value: countdown.seconds },
+    { label: labels[0], value: countdown.days },
+    { label: labels[1], value: countdown.hours },
+    { label: labels[2], value: countdown.minutes },
+    { label: labels[3], value: countdown.seconds },
   ];
 
   return (
-    <section data-reveal="section" className="relative px-5 py-8 text-center">
+    <section data-reveal="section" className="relative overflow-hidden px-5 py-9 text-center">
+      {/* Subtle Mandala Watermark behind Countdown on Mandala Lotus Architecture */}
+      {template.layout === 'mandala-lotus' && (
+        <img
+          src="/assets/themes/mandala-wheel.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 w-80 -translate-x-1/2 -translate-y-1/2 opacity-10 select-none"
+        />
+      )}
+
       {/* Interactive Lucky Day Save-the-Date Card (`lucky-day`) */}
       {template.features.interactiveDate && (
         <div
-          className="mx-auto mb-7 max-w-[350px] rounded-2xl border p-5 shadow-sm"
+          className="relative z-10 mx-auto mb-7 max-w-[350px] rounded-2xl border p-5 shadow-sm"
           style={{
             borderColor: 'var(--inv-border)',
             backgroundColor: 'var(--inv-surface)',
@@ -71,7 +93,7 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
                   type="button"
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setRevealedBoxes((prev) => ({ ...prev, [idx]: !prev[idx] }))}
-                  className="relative flex h-22 flex-col items-center justify-center overflow-hidden rounded-xl border transition"
+                  className="relative flex h-22 flex-col items-center justify-center overflow-hidden rounded-xl border transition cursor-pointer"
                   style={{
                     borderColor: template.palette.accent,
                     backgroundColor: isOpen
@@ -113,7 +135,7 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
 
       {/* 3D Layered Pop-Up Architectural Keepsake (`colombo-pop-up`) */}
       {template.features.popUpCard && (
-        <div className="mx-auto mb-7 max-w-[350px] [perspective:900px]">
+        <div className="relative z-10 mx-auto mb-7 max-w-[350px] [perspective:900px]">
           <motion.div
             animate={{
               rotateX: popUpExpanded ? 8 : 0,
@@ -137,7 +159,7 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
               <button
                 type="button"
                 onClick={() => setPopUpExpanded((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em]"
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] cursor-pointer"
                 style={{ borderColor: 'var(--inv-border)', color: 'var(--inv-ink)' }}
               >
                 <Layers className="h-3 w-3" />
@@ -169,19 +191,44 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
         </div>
       )}
 
-      {/* Live Countdown Grid */}
+      {/* Section Title */}
       <p
-        className="text-[10px] font-semibold uppercase tracking-[0.3em]"
-        style={{ color: 'var(--inv-muted)' }}
+        className="relative z-10 text-[10px] font-semibold uppercase tracking-[0.32em]"
+        style={{ color: 'var(--inv-accent)' }}
       >
-        Counting Every Moment
+        Countdown
       </p>
+      <h3
+        className="relative z-10 mt-1 text-xl font-normal"
+        style={{
+          color: 'var(--inv-ink)',
+          fontFamily: vernacular
+            ? "'Noto Serif Sinhala', 'Noto Serif Tamil', Georgia, serif"
+            : 'var(--font-display)',
+        }}
+      >
+        {vernacular === 'sinhala'
+          ? 'සුබ මොහොත එළඹෙන තුරු'
+          : vernacular === 'tamil'
+            ? 'சுப முகூர்த்த வேளை'
+            : 'Until We Say I Do'}
+      </h3>
 
-      <div className="mx-auto mt-3.5 grid max-w-[345px] grid-cols-4 gap-2.5">
+      <div className="relative z-10 my-3 flex justify-center">
+        <img
+          src={template.ornaments.dividerCrest}
+          alt=""
+          aria-hidden="true"
+          className="h-5 w-36 object-contain opacity-90"
+        />
+      </div>
+
+      {/* 4 Tall Rounded Cards with Gold Rule (Matches Screenshot 3!) */}
+      <div className="relative z-10 mx-auto mt-4 grid max-w-[345px] grid-cols-4 gap-2.5">
         {units.map((unit) => (
           <div
             key={unit.label}
-            className="rounded-2xl border px-2 py-3.5 shadow-2xs"
+            className="flex flex-col items-center justify-center rounded-2xl border px-2 py-4 shadow-2xs"
             style={{
               borderColor: 'var(--inv-border)',
               backgroundColor: 'var(--inv-surface)',
@@ -193,8 +240,12 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
             >
               {String(unit.value).padStart(2, '0')}
             </div>
+            <span
+              className="my-2 h-px w-6"
+              style={{ backgroundColor: template.palette.accent, opacity: 0.55 }}
+            />
             <div
-              className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em]"
+              className="text-[10px] font-medium tracking-wider"
               style={{ color: 'var(--inv-muted)' }}
             >
               {unit.label}
@@ -204,10 +255,10 @@ export function CountdownSection({ template, content }: CountdownSectionProps) {
       </div>
 
       {/* Editorial / Sacred Verse Quote */}
-      {content.quote && (
+      {content.quote && template.layout !== 'mandala-lotus' && (
         <blockquote
           data-parallax="mid"
-          className="mx-auto mt-7 max-w-[335px] rounded-2xl border px-5 py-4"
+          className="relative z-10 mx-auto mt-7 max-w-[335px] rounded-2xl border px-5 py-4"
           style={{
             borderColor: 'var(--inv-border)',
             backgroundColor: 'var(--inv-surface-alt)',

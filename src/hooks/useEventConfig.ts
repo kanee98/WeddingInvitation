@@ -570,24 +570,16 @@ export function useEventConfig() {
   }, [hydrateFromCloud, slug]);
 
   const exitStudioPreview = useCallback(() => {
-    if (
-      window.location.hash.toLowerCase().startsWith('#/studio') ||
-      window.location.hash.toLowerCase() === '#studio'
-    ) {
-      window.history.pushState(null, '', window.location.pathname + window.location.search);
-    }
+    const cleanSlug = normalizeEventSlug(slug);
+    window.history.pushState(null, '', `/i/${encodeURIComponent(cleanSlug)}`);
     setIsStudioMode(false);
-  }, []);
+  }, [slug]);
 
   const exitClientPortal = useCallback(() => {
-    if (
-      window.location.hash.toLowerCase().startsWith('#/client') ||
-      window.location.hash.toLowerCase().startsWith('#/portal')
-    ) {
-      window.history.pushState(null, '', window.location.pathname + window.location.search);
-    }
+    const cleanSlug = normalizeEventSlug(slug);
+    window.history.pushState(null, '', `/i/${encodeURIComponent(cleanSlug)}`);
     setIsClientPortalMode(false);
-  }, []);
+  }, [slug]);
 
   return {
     config,

@@ -4,7 +4,9 @@ import type {
   GateMechanic,
   InvitationContent,
   InvitationTemplateConfig,
+  LayoutArchitecture,
   OrnamentAssetSet,
+  ParticlePreset,
   TemplateCategory,
   TypographyPairing,
 } from '../types/invitation';
@@ -257,23 +259,24 @@ const RAW_TEMPLATES: RawDef[] = [
   },
   {
     id: 'golden-poruwa',
-    name: 'Golden Poruwa',
-    tagline: 'Luminous sacred mandala sunburst & Nilame gold foil',
+    name: 'Mandala Lotus · Golden Poruwa',
+    tagline: 'Rotating golden half-mandala, Sinhala/EN toggle & sculpted lotus couple',
     category: 'traditional',
     archetype: 'poruwa',
     gate: 'arch-veil',
     tier: 'signature',
-    canvas: '#FDF7E7',
+    canvas: '#F9F3E5',
     surface: '#FFFDF8',
-    surfaceAlt: '#F4E6C3',
-    ink: '#47361C',
-    muted: '#7B6644',
-    accent: '#B58428',
-    foilLight: '#F3D88B',
-    envelope: '#F2E3BE',
-    envelopeFlap: '#E2CE9C',
-    seal: '#B58428',
-    typo: TYPO.cinzelDeco,
+    surfaceAlt: '#F2E5C7',
+    ink: '#4A3618',
+    muted: '#78623F',
+    accent: '#9A6F21',
+    foilLight: '#E8CA78',
+    envelope: '#F6EFE0',
+    envelopeFlap: '#EADBC0',
+    seal: '#9A6F21',
+    typo: TYPO.sinhalaHeritage,
+    extraFeatures: { bilingual: 'sinhala' },
     ornaments: {
       waxSeal: ASSETS.sealGold,
       heroBackdrop: ASSETS.mandalaBackdrop,
@@ -944,27 +947,27 @@ const RAW_TEMPLATES: RawDef[] = [
   },
   {
     id: 'garden-rose',
-    name: 'Garden Rose',
-    tagline: 'English conservatory roses, dusty mauve & lace trim',
+    name: 'Rose Getaway · Garden Rose',
+    tagline: 'Satin ribbon envelope, sunset waterfront convertible & 3D flip postcard',
     category: 'floral',
     archetype: 'western',
-    gate: 'arch-veil',
+    gate: 'envelope-flap',
     tier: 'signature',
-    canvas: '#FCF5F4',
-    surface: '#FFFFFF',
-    surfaceAlt: '#F4E4E2',
-    ink: '#472B30',
-    muted: '#7D5B61',
-    accent: '#A85D69',
-    foilLight: '#EFC6CD',
-    envelope: '#F2DCD9',
-    envelopeFlap: '#E4C6C2',
-    seal: '#A85D69',
+    canvas: '#FCF1ED',
+    surface: '#FFFDFB',
+    surfaceAlt: '#F6E2DC',
+    ink: '#562931',
+    muted: '#855860',
+    accent: '#B26370',
+    foilLight: '#F2C5CE',
+    envelope: '#EACBC4',
+    envelopeFlap: '#DFB9B0',
+    seal: '#B26370',
     typo: TYPO.editorialSerif,
     ornaments: {
-      waxSeal: ASSETS.sealCrimson,
-      heroBackdrop: ASSETS.laceFrame,
-      heroShape: 'oval',
+      waxSeal: ASSETS.sealRubyHeart,
+      heroBackdrop: ASSETS.peonyBackdrop,
+      heroShape: 'editorial',
     },
   },
   {
@@ -1392,24 +1395,30 @@ const RAW_TEMPLATES: RawDef[] = [
   /* ==================== 7. MODERN, CINEMATIC & SIGNATURE SPECIALS (7) ==================== */
   {
     id: 'love-gate',
-    name: 'Love Gate',
-    tagline: 'Cinematic chapter timeline behind parting editorial gates',
+    name: 'Sky to Shangri-La · Flight Gate',
+    tagline: 'Flight to Forever cabin window, sunset cloud descent & Colombo skyline',
     category: 'modern-special',
     archetype: 'western',
     gate: 'royal-doors',
     tier: 'signature',
-    canvas: '#F7EFEA',
-    surface: '#FFFDFB',
-    surfaceAlt: '#ECDDD5',
-    ink: '#382426',
-    muted: '#735659',
-    accent: '#9E5A63',
-    foilLight: '#EBC2C8',
-    envelope: '#E6CFC8',
-    envelopeFlap: '#D6B9B0',
-    seal: '#9E5A63',
+    mode: 'dark',
+    canvas: '#08142C',
+    surface: '#0E1F42',
+    surfaceAlt: '#152B56',
+    ink: '#F4F7FC',
+    muted: '#9FB4D6',
+    accent: '#D8A95B',
+    foilLight: '#F5D99B',
+    envelope: '#08142C',
+    envelopeFlap: '#0D1E3F',
+    seal: '#D8A95B',
     typo: TYPO.editorialSerif,
-    ornaments: { waxSeal: ASSETS.sealCrimson, heroShape: 'editorial' },
+    ornaments: {
+      paperTexture: ASSETS.baratheaNavy,
+      waxSeal: ASSETS.sealGold,
+      floralCorner: undefined,
+      heroShape: 'pill',
+    },
   },
   {
     id: 'wings-of-honour',
@@ -1563,9 +1572,48 @@ const RAW_TEMPLATES: RawDef[] = [
   },
 ];
 
+function deriveLayoutAndParticles(raw: RawDef): {
+  layout: LayoutArchitecture;
+  particles: ParticlePreset;
+} {
+  if (raw.id === 'golden-poruwa' || raw.id === 'ariya-sinhala' || raw.id === 'ceylon-traditional') {
+    return { layout: 'mandala-lotus', particles: 'lotus' };
+  }
+  if (raw.id === 'love-gate' || raw.id === 'palm-drive') {
+    return { layout: 'sky-journey', particles: 'gold' };
+  }
+  if (
+    raw.id === 'garden-rose' ||
+    raw.id === 'ivory-heart' ||
+    raw.id === 'ivory-heart-homecoming' ||
+    raw.id === 'modern-bloom' ||
+    raw.id === 'blush-envelope' ||
+    raw.id === 'tropical-ceylon'
+  ) {
+    return { layout: 'rose-postcard', particles: 'rose' };
+  }
+  if (raw.category === 'hindu-tamil') {
+    return { layout: 'kovil-mandapam', particles: 'jasmine' };
+  }
+  if (raw.category === 'islamic') {
+    return { layout: 'nikah-arabesque', particles: 'gold' };
+  }
+  if (raw.id === 'wings-of-honour') {
+    return { layout: 'tactical-dossier', particles: 'gold' };
+  }
+  const particles: ParticlePreset =
+    raw.category === 'traditional' || raw.category === 'church'
+      ? 'jasmine'
+      : raw.mode === 'dark'
+        ? 'gold'
+        : 'rose';
+  return { layout: 'storybook-seal', particles };
+}
+
 export const INVITATION_TEMPLATES: InvitationTemplateConfig[] = RAW_TEMPLATES.map((raw, idx) => {
   const mode = raw.mode ?? 'light';
   const coverPage = raw.gate !== 'direct-scroll';
+  const { layout, particles } = deriveLayoutAndParticles(raw);
   return {
     id: raw.id,
     order: idx + 1,
@@ -1573,6 +1621,8 @@ export const INVITATION_TEMPLATES: InvitationTemplateConfig[] = RAW_TEMPLATES.ma
     tagline: raw.tagline,
     category: raw.category,
     archetype: raw.archetype,
+    layout,
+    particles,
     gate: raw.gate,
     tier: raw.tier ?? 'essential',
     features: {
@@ -2186,8 +2236,14 @@ export function resolveInvitationContent(
     return defaults;
   }
 
+  const isCustomCouple =
+    Boolean(liveConfig.hero.primaryName) &&
+    liveConfig.hero.primaryName.trim().toLowerCase() !== defaults.brideName.toLowerCase();
+
   return {
     ...defaults,
+    brideParents: isCustomCouple ? undefined : defaults.brideParents,
+    groomParents: isCustomCouple ? undefined : defaults.groomParents,
     eyebrow: liveConfig.hero.eyebrow || defaults.eyebrow,
     brideName: liveConfig.hero.primaryName || defaults.brideName,
     groomName: liveConfig.hero.secondaryName || defaults.groomName,

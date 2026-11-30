@@ -392,11 +392,8 @@ export function CustomizerDrawer({
   };
 
   const buildCleanGuestUrl = (forGuestName?: string, includeEncodedConfig = false): string => {
-    const base = `${window.location.origin}${window.location.pathname}`;
+    const base = buildInvitationLiveUrl(eventSlug || 'main');
     const params = new URLSearchParams();
-    if (eventSlug && eventSlug !== 'main') {
-      params.set('event', eventSlug);
-    }
     if (forGuestName?.trim()) {
       params.set('guest', forGuestName.trim());
     }

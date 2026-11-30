@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { LockOpen, MailOpen, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { Heart, LockOpen, MailOpen, Plane, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type {
   GuestContext,
   InvitationContent,
@@ -14,6 +14,8 @@ interface CoverGateProps {
   guest: GuestContext;
   isOpen: boolean;
   musicEnabled: boolean;
+  vernacular?: 'sinhala' | 'tamil' | null;
+  onChangeVernacular?: (next: 'sinhala' | 'tamil' | null) => void;
   contained?: boolean;
   onUnlock: (playAudio: boolean) => void;
 }
@@ -24,11 +26,32 @@ export function CoverGate({
   guest,
   isOpen,
   musicEnabled,
+  vernacular,
+  onChangeVernacular,
   contained = false,
   onUnlock,
 }: CoverGateProps) {
   const [unlocking, setUnlocking] = useState(false);
   const [wantMusic, setWantMusic] = useState(true);
+  const [flightProgress, setFlightProgress] = useState(0);
+
+  // Sky-to-Shangri-La animated flight progress bar (0% -> 100%)
+  useEffect(() => {
+    if (isOpen || template.layout !== 'sky-journey') return;
+    setFlightProgress(0);
+    const start = performance.now();
+    const duration = 2200;
+    let raf = 0;
+    const tick = (now: number) => {
+      const pct = Math.min(100, Math.round(((now - start) / duration) * 100));
+      setFlightProgress(pct);
+      if (pct < 100) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, template.id, template.layout]);
 
   if (template.gate === 'direct-scroll' && isOpen) {
     return null;
@@ -45,79 +68,61 @@ export function CoverGate({
     setUnlocking(true);
     window.setTimeout(() => {
       onUnlock(wantMusic && musicEnabled);
-      window.setTimeout(() => setUnlocking(false), 350);
-    }, 1180);
+      window.setTimeout(() => setUnlocking(false), 320);
+    }, 980);
   };
 
-  /* Spring-physics embossed guest personalization plaque */
-  const guestPlaque = (
-    <motion.div
-      initial={{ scale: 0.88, y: 16, opacity: 0 }}
-      animate={{ scale: 1, y: 0, opacity: unlocking ? 0 : 1 }}
+  const guestSalutation = guest.hasExplicitGuest && (
+    <motion.p
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: unlocking ? 0 : 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 28, delay: 0.12 }}
-      className="mx-auto w-full max-w-[290px] rounded-2xl border px-4 py-2.5 text-center shadow-sm backdrop-blur-xs"
-      style={{
-        borderColor: darkEnv ? 'rgba(246, 224, 170, 0.32)' : 'rgba(90, 68, 42, 0.2)',
-        backgroundColor: darkEnv ? 'rgba(10, 14, 24, 0.48)' : 'rgba(255, 253, 249, 0.84)',
-      }}
+      className="text-xl leading-snug"
+      style={{ color: gateAccent, fontFamily: template.typography.script }}
     >
-      <p
-        className="text-[9px] uppercase tracking-[0.28em] opacity-75"
-        style={{ color: gateInk, fontFamily: template.typography.sans }}
-      >
-        Exclusively Prepared For
-      </p>
-      <p
-        className="mt-0.5 text-xl leading-snug break-words"
-        style={{ color: gateAccent, fontFamily: template.typography.script }}
-      >
-        {guest.name}
-      </p>
-      {guest.hasExplicitGuest && (
-        <span
-          className="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.18em]"
-          style={{
-            backgroundColor: darkEnv ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)',
-            color: gateInk,
-          }}
-        >
-          <Users className="h-2.5 w-2.5" /> {guest.seats}{' '}
-          {guest.seats === 1 ? 'Seat Reserved' : 'Seats Reserved'}
-        </span>
-      )}
-    </motion.div>
+      Dear {guest.name}
+    </motion.p>
   );
 
-  const waxSealMedal = (sizeCls = 'h-32 w-32') => (
+  const waxSealMedal = (sizeCls = 'h-34 w-34') => (
     <motion.div
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.94 }}
       animate={
         unlocking
-          ? { rotate: 195, scale: 0.35, opacity: 0 }
+          ? { rotate: 185, scale: 0.35, opacity: 0 }
           : { rotate: 0, scale: [1, 1.025, 1], opacity: 1 }
       }
       transition={
         unlocking
-          ? { duration: 0.58, ease: [0.32, 0, 0.2, 1] }
-          : { duration: 3.4, repeat: Infinity, ease: 'easeInOut' }
+          ? { duration: 0.52, ease: [0.4, 0, 0.2, 1] }
+          : { duration: 3.6, repeat: Infinity, ease: 'easeInOut' }
       }
-      className={`relative ${sizeCls} flex items-center justify-center select-none`}
+      className={`relative ${sizeCls} mx-auto flex items-center justify-center select-none`}
     >
+      {/* Warm Golden Halo Aura */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-3 rounded-full opacity-45 blur-xl"
+        style={{ backgroundColor: template.palette.foilLight }}
+      />
       <img
         src={template.ornaments.waxSeal}
-        alt=""
-        draggable={false}
-        className="h-full w-full object-contain drop-shadow-[0_16px_24px_rgba(0,0,0,0.38)]"
-        style={template.ornaments.sealFilter ? { filter: template.ornaments.sealFilter } : undefined}
+        alt="Embossed Wax Seal"
+        className="relative h-full w-full object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.38)]"
+        style={
+          template.ornaments.sealFilter
+            ? { filter: template.ornaments.sealFilter }
+            : undefined
+        }
       />
       {!template.ornaments.waxSeal.includes('heart') && (
         <span
-          className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] font-semibold tracking-[0.12em]"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-semibold tracking-[0.12em]"
           style={{
             fontFamily: template.typography.display,
-            color: template.ornaments.waxSeal.includes('pearl') ? '#4A3A28' : '#FBF0D4',
-            textShadow: '0 1px 2px rgba(0,0,0,0.55)',
+            color: isDarkHex(template.palette.seal) ? '#F9E7BE' : '#584428',
+            textShadow: '0 1px 2px rgba(0,0,0,0.35)',
           }}
         >
           {monogram}
@@ -130,59 +135,651 @@ export function CoverGate({
     <AnimatePresence>
       {!isOpen && (
         <motion.div
-          key={`gate-${template.id}-${template.gate}`}
+          key={`gate-${template.id}`}
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } }}
+          exit={{ opacity: 0, transition: { duration: 0.48, ease: 'easeOut' } }}
           className={`${
             contained ? 'absolute' : 'fixed'
-          } inset-0 z-50 flex items-center justify-center overflow-hidden select-none`}
-          style={{ backgroundColor: template.palette.backdrop }}
+          } inset-0 z-50 flex items-center justify-center overflow-hidden`}
+          style={{
+            backgroundColor: contained ? template.palette.canvas : template.palette.backdrop,
+          }}
         >
-          {/* Ambient Blurred Stage Behind Mobile Card on Desktop */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-45 blur-3xl"
-            style={{
-              background: `radial-gradient(circle at 50% 35%, ${template.palette.accent}, ${template.palette.envelope} 65%, ${template.palette.backdrop})`,
-            }}
-          />
-
-          {/* Centered Mobile-First Luxury Gate Frame (100vw <480px, max-w-[430px] >=480px) */}
           <div
             onClick={triggerOpen}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerOpen()}
-            aria-label={`Open ${template.name} invitation`}
-            className="relative h-full w-full min-[480px]:max-w-[430px] mx-auto overflow-hidden cursor-pointer shadow-[0_25px_70px_-15px_rgba(0,0,0,0.55)]"
-            style={{
-              perspective: '1300px',
-              backgroundColor: template.palette.envelope,
-              backgroundImage: `url(${template.ornaments.paperTexture})`,
-              backgroundSize: darkEnv ? 'cover' : '320px 320px',
+            aria-label={`Open invitation for ${content.brideName} and ${content.groomName}`}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                triggerOpen();
+              }
             }}
+            style={{
+              perspective: '1400px',
+              backgroundColor: template.palette.envelope,
+            }}
+            className={`relative w-full ${
+              contained ? 'h-full' : 'h-[100dvh] min-[480px]:max-w-[430px]'
+            } cursor-pointer overflow-hidden shadow-[0_25px_70px_-15px_rgba(0,0,0,0.55)] select-none`}
           >
-            {/* Audio Preference Pill */}
+            {/* Audio Toggle Pill */}
             {musicEnabled && (
               <button
                 type="button"
+                aria-label={wantMusic ? 'Mute opening music' : 'Enable opening music'}
                 onClick={(e) => {
                   e.stopPropagation();
                   setWantMusic((v) => !v);
                 }}
-                aria-label={wantMusic ? 'Mute ambient music' : 'Enable ambient music'}
-                className="absolute right-3.5 top-3.5 z-50 grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-md hover:bg-black/45 cursor-pointer"
+                className="absolute top-4 right-4 z-50 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md transition hover:scale-105 cursor-pointer"
+                style={{
+                  borderColor: darkEnv ? 'rgba(255,255,255,0.22)' : 'rgba(60,45,30,0.18)',
+                  backgroundColor: darkEnv ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.78)',
+                  color: gateInk,
+                }}
               >
-                {wantMusic ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 opacity-65" />}
+                {wantMusic ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 opacity-60" />}
               </button>
             )}
 
-            {/* ==================== MECHANIC 1: WAX-SEAL (4-Flap Embossed Unfold) ==================== */}
-            {(template.gate === 'wax-seal' || template.gate === 'direct-scroll') && (
-              <div className="relative h-full w-full flex flex-col justify-between">
-                {/* Underlying Couple Card Preview Revealed as Flaps Unfold */}
+            {/* ==================== SIGNATURE GATE A: MANDALA LOTUS (Matches 07-mandalaa-lotus!) ==================== */}
+            {template.layout === 'mandala-lotus' ? (
+              <div
+                className="relative flex h-full w-full flex-col items-center justify-center px-6 text-center overflow-hidden"
+                style={{ backgroundColor: '#F8F1E3' }}
+              >
+                {/* Giant Rotating Golden Half-Mandala on Right Edge */}
+                <motion.img
+                  src="/assets/themes/mandala-wheel.png"
+                  alt=""
+                  aria-hidden="true"
+                  animate={{
+                    rotate: unlocking ? 48 : 360,
+                    scale: unlocking ? 1.18 : 1,
+                    opacity: unlocking ? 0 : 0.34,
+                  }}
+                  transition={
+                    unlocking
+                      ? { duration: 0.85, ease: 'easeOut' }
+                      : { duration: 95, repeat: Infinity, ease: 'linear' }
+                  }
+                  className="pointer-events-none absolute top-1/2 -right-[44%] h-[680px] w-[680px] -translate-y-1/2 object-contain"
+                />
+
+                <motion.div
+                  animate={{ opacity: unlocking ? 0 : 1, y: unlocking ? -18 : 0 }}
+                  transition={{ duration: 0.6 }}
+                  className="relative z-20 flex flex-col items-center"
+                >
+                  <p
+                    className="text-3xl font-medium tracking-wide"
+                    style={{
+                      color: template.palette.accent,
+                      fontFamily:
+                        vernacular === 'sinhala'
+                          ? "'Noto Serif Sinhala', Georgia, serif"
+                          : 'var(--font-script)',
+                    }}
+                  >
+                    {vernacular === 'sinhala' ? 'සාදර ඇරයුමයි !' : 'Warmest Invitation!'}
+                  </p>
+
+                  <h1
+                    className="mt-4 text-2xl font-normal tracking-wide"
+                    style={{
+                      color: '#6C5023',
+                      fontFamily:
+                        vernacular === 'sinhala'
+                          ? "'Noto Serif Sinhala', Georgia, serif"
+                          : 'var(--font-display)',
+                    }}
+                  >
+                    {content.brideName}{' '}
+                    <span className="mx-1 text-lg opacity-80">
+                      {vernacular === 'sinhala' ? 'සහ' : content.connector}
+                    </span>{' '}
+                    {content.groomName}
+                  </h1>
+
+                  {guest.hasExplicitGuest && (
+                    <p
+                      className="mt-3 text-base"
+                      style={{ color: template.palette.accent, fontFamily: 'var(--font-serif)' }}
+                    >
+                      {guest.name}
+                    </p>
+                  )}
+
+                  {/* Golden Pill Open Button (`විවෘත කරන්න` / `Open Invitation`) */}
+                  <span
+                    className="mt-7 inline-flex items-center justify-center rounded-full px-9 py-3 text-sm font-medium text-white shadow-md transition hover:brightness-105"
+                    style={{ backgroundColor: template.palette.accent }}
+                  >
+                    {vernacular === 'sinhala' ? 'විවෘත කරන්න' : 'Open Invitation'}
+                  </span>
+
+                  {/* Bilingual `[ සිං | EN ]` Pill Toggle */}
+                  {template.features.bilingual === 'sinhala' && onChangeVernacular && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-4 inline-flex items-center rounded-full border bg-white/90 p-1 shadow-xs"
+                      style={{ borderColor: 'rgba(154, 111, 33, 0.25)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onChangeVernacular('sinhala')}
+                        className="rounded-full px-3.5 py-1 text-xs font-semibold transition cursor-pointer"
+                        style={
+                          vernacular === 'sinhala'
+                            ? { backgroundColor: template.palette.accent, color: '#FFFFFF' }
+                            : { color: template.palette.accent }
+                        }
+                      >
+                        සිං
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeVernacular(null)}
+                        className="rounded-full px-3.5 py-1 text-xs font-semibold transition cursor-pointer"
+                        style={
+                          vernacular !== 'sinhala'
+                            ? { backgroundColor: template.palette.accent, color: '#FFFFFF' }
+                            : { color: template.palette.accent }
+                        }
+                      >
+                        EN
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              </div>
+            ) : template.layout === 'sky-journey' ? (
+              /* ==================== SIGNATURE GATE B: SKY TO SHANGRI-LA FLIGHT GATE ==================== */
+              <div
+                className="relative flex h-full w-full flex-col items-center justify-center px-8 text-center"
+                style={{
+                  background: 'radial-gradient(circle at 50% 42%, #102348 0%, #071126 72%, #040A18 100%)',
+                  color: '#F4F7FC',
+                }}
+              >
+                <motion.div
+                  animate={{ opacity: unlocking ? 0 : 1, scale: unlocking ? 1.08 : 1 }}
+                  transition={{ duration: 0.7 }}
+                  className="w-full max-w-[310px]"
+                >
+                  <p className="text-[10px] font-medium uppercase tracking-[0.34em] text-[#9EB4D8]">
+                    Flight To Forever · Colombo
+                  </p>
+
+                  <div className="mt-5 space-y-1">
+                    <h1
+                      className="text-4xl font-normal tracking-wide text-white"
+                      style={{ fontFamily: 'var(--font-serif)' }}
+                    >
+                      {content.brideName}
+                    </h1>
+                    <p
+                      className="text-2xl text-[#D8A95B]"
+                      style={{ fontFamily: 'var(--font-script)' }}
+                    >
+                      {content.connector}
+                    </p>
+                    <h2
+                      className="text-4xl font-normal tracking-wide text-white"
+                      style={{ fontFamily: 'var(--font-serif)' }}
+                    >
+                      {content.groomName}
+                    </h2>
+                  </div>
+
+                  <p className="mt-4 text-xs tracking-[0.32em] text-[#9EB4D8]">{dotDate}</p>
+
+                  {guest.hasExplicitGuest && (
+                    <p className="mt-3 text-sm text-[#F5D99B]" style={{ fontFamily: 'var(--font-serif)' }}>
+                      Passenger: {guest.name}
+                    </p>
+                  )}
+
+                  {/* Animated Flight Route CMB ✈ -------- ♥ */}
+                  <div className="mt-9">
+                    <div className="relative flex items-center gap-2.5">
+                      <span className="text-[10px] font-semibold tracking-[0.22em] text-[#D8A95B]">
+                        CMB
+                      </span>
+                      <div className="relative h-px flex-1 bg-white/20">
+                        <div
+                          className="absolute inset-y-0 left-0 bg-[#D8A95B]"
+                          style={{ width: `${flightProgress}%` }}
+                        />
+                        <Plane
+                          className="absolute -top-2 h-4 w-4 rotate-45 text-[#F5D99B] transition-all duration-75"
+                          style={{ left: `calc(${flightProgress}% - 8px)` }}
+                        />
+                      </div>
+                      <Heart className="h-3.5 w-3.5 fill-[#D8A95B] text-[#D8A95B]" />
+                    </div>
+
+                    <p className="mt-4 text-[10px] uppercase tracking-[0.28em] text-[#B8CAE8]">
+                      {flightProgress < 100
+                        ? `Preparing Your Journey · ${flightProgress}%`
+                        : 'Ready For Boarding · Tap Anywhere'}
+                    </p>
+                  </div>
+                </motion.div>
+              </div>
+            ) : template.layout === 'rose-postcard' ? (
+              /* ==================== SIGNATURE GATE C: ROSE GETAWAY SATIN RIBBON ENVELOPE ==================== */
+              <div
+                className="relative flex h-full w-full flex-col items-center justify-between py-10 px-6 text-center"
+                style={{ backgroundColor: '#EDD1C9' }}
+              >
+                {/* Paper Texture + Embossed Rose Borders */}
                 <div
-                  className="absolute inset-4 rounded-2xl flex flex-col items-center justify-center p-6 text-center"
+                  className="pointer-events-none absolute inset-0 bg-repeat opacity-50 mix-blend-multiply"
+                  style={{
+                    backgroundImage: 'url(/assets/themes/paper-texture.webp)',
+                    backgroundSize: '300px 300px',
+                  }}
+                />
+                <img
+                  src="/images/envelopes/emboss-peony-sides.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45 mix-blend-multiply"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3 border"
+                  style={{ borderColor: 'rgba(138, 76, 84, 0.25)' }}
+                />
+
+                {/* Top Triangular Envelope Flap with Satin Ribbon Clasp */}
+                <motion.div
+                  style={{
+                    transformOrigin: '50% 0%',
+                    clipPath: 'polygon(0% 0%, 100% 0%, 100% 14%, 50% 38%, 0% 14%)',
+                    backgroundColor: '#E5C3BA',
+                    filter: 'drop-shadow(0 10px 16px rgba(90, 42, 50, 0.18))',
+                  }}
+                  animate={{ rotateX: unlocking ? 180 : 0, opacity: unlocking ? 0 : 1 }}
+                  transition={{ duration: 0.85, ease: [0.4, 0, 0.2, 1] }}
+                  className="pointer-events-none absolute inset-0 z-20"
+                />
+
+                <div className="relative z-30 pt-4">{guestSalutation}</div>
+
+                {/* Satin Silk Ribbon Bow at Flap Tip */}
+                <motion.div
+                  animate={
+                    unlocking
+                      ? { scale: 1.18, opacity: 0, y: -24 }
+                      : { scale: [1, 1.03, 1], opacity: 1, y: 0 }
+                  }
+                  transition={
+                    unlocking
+                      ? { duration: 0.5 }
+                      : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
+                  }
+                  className="relative z-30 -mt-12 flex flex-col items-center"
+                >
+                  <img
+                    src="/images/themes/silk-ribbon-bow.png"
+                    alt="Satin Ribbon"
+                    className="h-28 w-44 object-contain drop-shadow-md"
+                  />
+                </motion.div>
+
+                {/* Bottom Flowing Script Couple Names & CTA */}
+                <motion.div
+                  animate={{ opacity: unlocking ? 0 : 1, y: unlocking ? 16 : 0 }}
+                  className="relative z-30 pb-6 text-center"
+                >
+                  <h1
+                    className="text-4xl leading-tight text-[#5E2D36]"
+                    style={{ fontFamily: 'var(--font-script)' }}
+                  >
+                    {content.brideName} &amp; {content.groomName}
+                  </h1>
+                  <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.32em] text-[#6E3B44]">
+                    Tap The Ribbon To Open
+                  </p>
+                </motion.div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUnlock(false);
+                  }}
+                  className="absolute bottom-4 left-4 z-40 rounded-full bg-white/65 px-4 py-1.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-[#5E2D36] backdrop-blur-xs cursor-pointer"
+                >
+                  Skip Intro
+                </button>
+              </div>
+            ) : template.gate === 'tactical-briefing' ? (
+              /* ==================== SIGNATURE GATE D: WINGS OF HONOUR DECLASSIFIED DOSSIER ==================== */
+              <div
+                className="relative flex h-full w-full flex-col items-center justify-center p-6"
+                style={{
+                  backgroundColor: '#12110E',
+                  backgroundImage:
+                    'repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)',
+                }}
+              >
+                <motion.div
+                  animate={{
+                    y: unlocking ? -70 : 0,
+                    scale: unlocking ? 1.04 : 1,
+                    opacity: unlocking ? 0 : 1,
+                  }}
+                  transition={{ duration: 0.75 }}
+                  className="relative w-full max-w-[355px] overflow-hidden rounded-xl border-2 border-[#B3955E] bg-[#D4BC8B] text-[#231B10] shadow-2xl"
+                >
+                  <div className="bg-[#8D1B1B] py-2 text-center text-[10px] font-bold uppercase tracking-[0.3em] text-[#F8EBD2]">
+                    Top Secret // Eyes Only
+                  </div>
+
+                  {/* Angled DECLASSIFIED Rubber Stamp */}
+                  <div className="pointer-events-none absolute top-20 right-4 -rotate-20 border-[3px] border-[#8D1B1B] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.24em] text-[#8D1B1B] opacity-90">
+                    Declassified
+                  </div>
+
+                  <div className="p-6 text-left" style={{ fontFamily: template.typography.mono }}>
+                    <p className="text-[9px] uppercase tracking-[0.24em] text-[#5E4D31]">
+                      Classification
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold tracking-[0.16em]">
+                      SLAF // MATRIMONIAL OPS
+                    </p>
+
+                    <p className="mt-4 text-[9px] uppercase tracking-[0.24em] text-[#5E4D31]">
+                      Operation Codename
+                    </p>
+                    <h1
+                      className="mt-0.5 text-3xl font-bold tracking-wide text-[#1D160D]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      BLUE WINGS
+                    </h1>
+
+                    <div className="mt-5 grid grid-cols-2 gap-3 text-[11px]">
+                      <div>
+                        <span className="block text-[9px] tracking-[0.2em] text-[#5E4D31]">
+                          FILE NO.
+                        </span>
+                        <strong>SLAF-2027-01</strong>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] tracking-[0.2em] text-[#5E4D31]">
+                          CLEARANCE
+                        </span>
+                        <strong>LEVEL ∞</strong>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] tracking-[0.2em] text-[#5E4D31]">
+                          OPERATIVES
+                        </span>
+                        <strong>{guest.hasExplicitGuest ? guest.name : '2 PRIMARY'}</strong>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] tracking-[0.2em] text-[#5E4D31]">
+                          STATUS
+                        </span>
+                        <strong className="text-[#8D1B1B]">
+                          {unlocking ? 'CLEARED' : 'INBOUND'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="my-5 border-t border-dashed border-[#5E4D31]/40" />
+
+                    <p className="text-[9px] uppercase tracking-[0.24em] text-[#5E4D31]">
+                      Mission Briefing Enclosed
+                    </p>
+                    <p
+                      className="mt-1.5 text-sm italic leading-relaxed text-[#2B2114]"
+                      style={{ fontFamily: 'var(--font-serif)' }}
+                    >
+                      Contents pertain to the ceremonial union of{' '}
+                      <strong>
+                        {content.brideName} {content.connector} {content.groomName}
+                      </strong>
+                      . Classification clearance granted upon receipt.
+                    </p>
+
+                    <div className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-[#231A0F] py-3.5 text-[11px] font-bold uppercase tracking-[0.28em] text-[#E8CA88]">
+                      <LockOpen className="h-3.5 w-3.5" /> ◆ Open Briefing ◆
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            ) : template.gate === 'royal-doors' ? (
+              /* ==================== MECHANIC: ROYAL DOORS ==================== */
+              <div className="relative h-full w-full overflow-hidden">
+                <div
+                  className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center"
+                  style={{
+                    background: `radial-gradient(circle at 50% 45%, ${template.palette.surface} 0%, ${template.palette.foilLight} 55%, ${template.palette.canvas} 100%)`,
+                    color: template.palette.ink,
+                  }}
+                >
+                  <p className="text-xs uppercase tracking-[0.3em]" style={{ color: template.palette.accent }}>
+                    {content.eyebrow}
+                  </p>
+                  <p className="mt-3 text-3xl" style={{ fontFamily: template.typography.display }}>
+                    {content.brideName} {content.connector} {content.groomName}
+                  </p>
+                </div>
+
+                <motion.div
+                  style={{
+                    transformOrigin: '0% 50%',
+                    backgroundColor: template.palette.envelope,
+                  }}
+                  animate={{ rotateY: unlocking ? -105 : 0 }}
+                  transition={{ duration: 1.0, ease: [0.32, 0.72, 0, 1] }}
+                  className="absolute inset-y-0 left-0 z-20 w-1/2 overflow-hidden border-r p-3.5 shadow-2xl"
+                >
+                  <div
+                    className={`pointer-events-none absolute inset-0 bg-repeat ${
+                      darkEnv ? 'opacity-22 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
+                    }`}
+                    style={{
+                      backgroundImage: `url(${template.ornaments.paperTexture})`,
+                      backgroundSize: '280px 280px',
+                    }}
+                  />
+                  <div
+                    className="relative h-full w-full rounded-tl-[72px] border-2"
+                    style={{ borderColor: `${gateAccent}66` }}
+                  />
+                </motion.div>
+
+                <motion.div
+                  style={{
+                    transformOrigin: '100% 50%',
+                    backgroundColor: template.palette.envelope,
+                  }}
+                  animate={{ rotateY: unlocking ? 105 : 0 }}
+                  transition={{ duration: 1.0, ease: [0.32, 0.72, 0, 1] }}
+                  className="absolute inset-y-0 right-0 z-20 w-1/2 overflow-hidden border-l p-3.5 shadow-2xl"
+                >
+                  <div
+                    className={`pointer-events-none absolute inset-0 bg-repeat ${
+                      darkEnv ? 'opacity-22 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
+                    }`}
+                    style={{
+                      backgroundImage: `url(${template.ornaments.paperTexture})`,
+                      backgroundSize: '280px 280px',
+                    }}
+                  />
+                  <div
+                    className="relative h-full w-full rounded-tr-[72px] border-2"
+                    style={{ borderColor: `${gateAccent}66` }}
+                  />
+                </motion.div>
+
+                <motion.div
+                  animate={{ opacity: unlocking ? 0 : 1, scale: unlocking ? 0.9 : 1 }}
+                  transition={{ duration: 0.4 }}
+                  className="relative z-30 flex h-full w-full flex-col items-center justify-between py-12 px-6 text-center"
+                >
+                  <div>
+                    {content.blessingTop && (
+                      <p
+                        className="mb-2 text-sm font-semibold"
+                        style={{ color: gateAccent, fontFamily: template.typography.serif }}
+                      >
+                        {content.blessingTop}
+                      </p>
+                    )}
+                    <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gateInk }}>
+                      {content.eyebrow}
+                    </p>
+                    <h2
+                      className="mt-2.5 text-3xl leading-tight"
+                      style={{ fontFamily: template.typography.display, color: gateInk }}
+                    >
+                      {content.brideName}
+                      <span
+                        className="my-0.5 block text-2xl"
+                        style={{ fontFamily: template.typography.script, color: gateAccent }}
+                      >
+                        {content.connector}
+                      </span>
+                      {content.groomName}
+                    </h2>
+                    <p className="mt-1.5 text-xs opacity-85" style={{ color: gateInk }}>
+                      {content.displayDate}
+                    </p>
+                  </div>
+
+                  {waxSealMedal('h-28 w-28')}
+
+                  <div className="space-y-2">
+                    {guestSalutation}
+                    <p
+                      className="text-[10px] font-semibold uppercase tracking-[0.3em]"
+                      style={{ color: gateInk }}
+                    >
+                      Tap to Part Royal Doors
+                    </p>
+                  </div>
+                </motion.div>
+              </div>
+            ) : template.gate === 'envelope-flap' ? (
+              /* ==================== MECHANIC: 3D ENVELOPE FLAP ==================== */
+              <div
+                className="relative flex h-full w-full flex-col items-center justify-between py-10 px-5"
+                style={{ backgroundColor: template.palette.envelope }}
+              >
+                <motion.div
+                  initial={{ y: '28%', opacity: 0 }}
+                  animate={{
+                    y: unlocking ? '-14%' : '26%',
+                    scale: unlocking ? 1.02 : 0.94,
+                    opacity: unlocking ? 1 : 0,
+                  }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute inset-x-6 top-[14%] z-15 flex h-[54%] flex-col items-center justify-center rounded-2xl border p-6 text-center shadow-2xl"
+                  style={{
+                    backgroundColor: template.palette.surface,
+                    borderColor: 'rgba(160, 130, 80, 0.3)',
+                    color: template.palette.ink,
+                  }}
+                >
+                  <img
+                    src={template.ornaments.dividerCrest}
+                    alt=""
+                    className="mb-2 h-5 w-auto object-contain opacity-85"
+                  />
+                  <p className="text-[9px] uppercase tracking-[0.28em]" style={{ color: template.palette.accent }}>
+                    {content.eyebrow}
+                  </p>
+                  <p className="mt-2 text-2xl leading-tight" style={{ fontFamily: template.typography.display }}>
+                    {content.brideName} {content.connector} {content.groomName}
+                  </p>
+                </motion.div>
+
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[58%] overflow-hidden shadow-[0_-12px_28px_rgba(0,0,0,0.2)]"
+                  style={{
+                    clipPath: 'polygon(0% 10%, 50% 30%, 100% 10%, 100% 100%, 0% 100%)',
+                    backgroundColor: template.palette.envelope,
+                  }}
+                >
+                  <div
+                    className={`absolute inset-0 bg-repeat ${
+                      darkEnv ? 'opacity-22 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
+                    }`}
+                    style={{
+                      backgroundImage: `url(${template.ornaments.paperTexture})`,
+                      backgroundSize: '300px 300px',
+                    }}
+                  />
+                </div>
+
+                <motion.div
+                  style={{
+                    transformOrigin: '50% 0%',
+                    clipPath: 'polygon(0% 0%, 100% 0%, 100% 34%, 50% 56%, 0% 34%)',
+                    backgroundColor: template.palette.envelopeFlap,
+                    filter: 'drop-shadow(0 12px 18px rgba(0,0,0,0.24))',
+                  }}
+                  animate={{ rotateX: unlocking ? 180 : 0, opacity: unlocking ? 0.15 : 1 }}
+                  transition={{ duration: 0.82, ease: [0.4, 0, 0.2, 1] }}
+                  className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center pt-10 px-6 text-center"
+                >
+                  <p
+                    className="text-[9px] uppercase tracking-[0.26em]"
+                    style={{ color: gateAccent }}
+                  >
+                    {content.eyebrow}
+                  </p>
+                  <div
+                    className="mt-2 leading-[1.1] uppercase tracking-[0.06em]"
+                    style={{
+                      fontFamily: template.typography.display,
+                      color: gateInk,
+                      fontSize: 'clamp(1.25rem, 5.6vw, 1.65rem)',
+                    }}
+                  >
+                    <span className="block">{content.brideName}</span>
+                    <span
+                      className="my-0.5 block text-lg normal-case"
+                      style={{ fontFamily: template.typography.script, color: gateAccent }}
+                    >
+                      {content.connector}
+                    </span>
+                    <span className="block">{content.groomName}</span>
+                  </div>
+                  <p className="mt-1.5 text-[10px] tracking-[0.26em]" style={{ color: gateInk }}>
+                    {dotDate}
+                  </p>
+                </motion.div>
+
+                <div className="relative z-40 my-auto pt-12">
+                  {waxSealMedal('h-38 w-38')}
+                </div>
+
+                <div className="relative z-40 space-y-2 text-center">
+                  {guestSalutation}
+                  <p
+                    className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.32em]"
+                    style={{ color: gateInk }}
+                  >
+                    <MailOpen className="h-3.5 w-3.5" /> Tap The Seal To Open
+                  </p>
+                </div>
+              </div>
+            ) : (
+              /* ==================== MECHANIC: EMBOSSED 4-FLAP WAX SEAL & ARCH RELIEF ==================== */
+              <div className="relative flex h-full w-full flex-col justify-between">
+                {/* Underlying Preview */}
+                <div
+                  className="absolute inset-4 flex flex-col items-center justify-center rounded-2xl p-6 text-center"
                   style={{
                     backgroundColor: template.palette.surface,
                     color: template.palette.ink,
@@ -196,45 +793,52 @@ export function CoverGate({
                   </p>
                 </div>
 
-                {/* Left & Right Embossed Flaps */}
+                {/* Left & Right 3D Embossed Botanical / Arabesque Relief Flaps (Matches ivory-seal & emerald-nikah!) */}
                 <motion.div
                   animate={{ x: unlocking ? '-104%' : '0%' }}
                   transition={{ duration: 0.85, ease: [0.4, 0, 0.2, 1] }}
-                  className="pointer-events-none absolute inset-0 z-10"
+                  className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
                   style={{
                     clipPath: 'polygon(0% 0%, 53% 50%, 0% 100%)',
                     backgroundColor: template.palette.envelope,
-                    boxShadow: 'inset -6px 0 18px rgba(0,0,0,0.2)',
                   }}
                 >
-                  {template.ornaments.embossOverlay && (
-                    <img
-                      src={template.ornaments.embossOverlay}
-                      alt=""
-                      className="h-full w-full object-cover opacity-85"
-                    />
-                  )}
+                  <img
+                    src={
+                      template.layout === 'nikah-arabesque'
+                        ? '/images/envelopes/emboss-arabesque-sides.png'
+                        : '/images/envelopes/emboss-peony-sides.png'
+                    }
+                    alt=""
+                    className={`h-full w-full object-cover ${
+                      darkEnv ? 'opacity-55 mix-blend-screen' : 'opacity-65 mix-blend-multiply'
+                    }`}
+                  />
                 </motion.div>
 
                 <motion.div
                   animate={{ x: unlocking ? '104%' : '0%' }}
                   transition={{ duration: 0.85, ease: [0.4, 0, 0.2, 1] }}
-                  className="pointer-events-none absolute inset-0 z-10"
+                  className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
                   style={{
                     clipPath: 'polygon(100% 0%, 47% 50%, 100% 100%)',
                     backgroundColor: template.palette.envelope,
                   }}
                 >
-                  {template.ornaments.embossOverlay && (
-                    <img
-                      src={template.ornaments.embossOverlay}
-                      alt=""
-                      className="h-full w-full object-cover opacity-85"
-                    />
-                  )}
+                  <img
+                    src={
+                      template.layout === 'nikah-arabesque'
+                        ? '/images/envelopes/emboss-arabesque-sides.png'
+                        : '/images/envelopes/emboss-peony-sides.png'
+                    }
+                    alt=""
+                    className={`h-full w-full object-cover ${
+                      darkEnv ? 'opacity-55 mix-blend-screen' : 'opacity-65 mix-blend-multiply'
+                    }`}
+                  />
                 </motion.div>
 
-                {/* Top Card Flap Unfolding Upward (rotateX) */}
+                {/* Top Flap */}
                 <motion.div
                   style={{
                     transformOrigin: '50% 0%',
@@ -272,7 +876,7 @@ export function CoverGate({
                   >
                     <span className="block">{content.brideName}</span>
                     <span
-                      className="block text-xl my-0.5 normal-case"
+                      className="my-0.5 block text-xl normal-case"
                       style={{ fontFamily: template.typography.script, color: gateAccent }}
                     >
                       {content.connector}
@@ -284,7 +888,7 @@ export function CoverGate({
                   </p>
                 </motion.div>
 
-                {/* Bottom Card Flap Unfolding Downward (rotateX) */}
+                {/* Bottom Flap */}
                 <motion.div
                   style={{
                     transformOrigin: '50% 100%',
@@ -293,456 +897,21 @@ export function CoverGate({
                   }}
                   animate={{ rotateX: unlocking ? -115 : 0, opacity: unlocking ? 0 : 1 }}
                   transition={{ duration: 0.88, ease: [0.4, 0, 0.2, 1] }}
-                  className="absolute inset-0 z-20 flex flex-col items-center justify-end pb-8 px-5 text-center"
+                  className="absolute inset-0 z-20 flex flex-col items-center justify-end pb-10 px-5 text-center space-y-2"
                 >
-                  {guestPlaque}
+                  {guestSalutation}
                   <p
-                    className="mt-3 text-[10px] font-semibold uppercase tracking-[0.32em] opacity-85"
+                    className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.32em] opacity-85"
                     style={{ color: gateInk }}
                   >
-                    Tap Wax Seal to Unseal
+                    <Sparkles className="h-3 w-3" /> Tap The Seal To Open
                   </p>
                 </motion.div>
 
-                {/* Center Wax Seal */}
-                <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-                  {waxSealMedal('h-34 w-34')}
-                </div>
-              </div>
-            )}
-
-            {/* ==================== MECHANIC 2: ENVELOPE-FLAP (180deg Flap + Rising Card) ==================== */}
-            {template.gate === 'envelope-flap' && (
-              <div
-                className="relative h-full w-full flex flex-col items-center justify-between py-10 px-5"
-                style={{ backgroundColor: template.palette.envelope }}
-              >
-                {/* Inner Letterpress Card Sliding Vertically Out of Pocket on Unlock */}
-                <motion.div
-                  initial={{ y: '28%', opacity: 0 }}
-                  animate={{
-                    y: unlocking ? '-14%' : '26%',
-                    scale: unlocking ? 1.02 : 0.94,
-                    opacity: unlocking ? 1 : 0,
-                  }}
-                  transition={{ duration: 0.92, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute inset-x-6 top-[14%] h-[54%] rounded-2xl border p-6 text-center shadow-2xl flex flex-col items-center justify-center z-15"
-                  style={{
-                    backgroundColor: template.palette.surface,
-                    borderColor: 'rgba(160, 130, 80, 0.3)',
-                    color: template.palette.ink,
-                  }}
-                >
-                  <img
-                    src={template.ornaments.dividerCrest}
-                    alt=""
-                    className="h-5 w-auto object-contain mb-2 opacity-85"
-                  />
-                  <p className="text-[9px] uppercase tracking-[0.28em]" style={{ color: template.palette.accent }}>
-                    {content.eyebrow}
-                  </p>
-                  <p className="mt-2 text-2xl leading-tight" style={{ fontFamily: template.typography.display }}>
-                    {content.brideName} {content.connector} {content.groomName}
-                  </p>
-                  <p className="mt-1.5 text-xs" style={{ color: template.palette.muted }}>
-                    {content.displayDate}
-                  </p>
-                </motion.div>
-
-                {/* Lower Pocket Body */}
-                <div
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] z-20 overflow-hidden shadow-[0_-12px_28px_rgba(0,0,0,0.2)]"
-                  style={{
-                    clipPath: 'polygon(0% 10%, 50% 30%, 100% 10%, 100% 100%, 0% 100%)',
-                    backgroundColor: template.palette.envelope,
-                  }}
-                >
-                  <div
-                    className={`absolute inset-0 bg-repeat ${
-                      darkEnv ? 'opacity-22 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
-                    }`}
-                    style={{
-                      backgroundImage: `url(${template.ornaments.paperTexture})`,
-                      backgroundSize: '300px 300px',
-                    }}
-                  />
-                </div>
-
-                {/* Top Triangular Flap Opening Upward (rotateX(180deg)) */}
-                <motion.div
-                  style={{
-                    transformOrigin: '50% 0%',
-                    clipPath: 'polygon(0% 0%, 100% 0%, 100% 34%, 50% 56%, 0% 34%)',
-                    backgroundColor: template.palette.envelopeFlap,
-                    filter: 'drop-shadow(0 12px 18px rgba(0,0,0,0.24))',
-                  }}
-                  animate={{ rotateX: unlocking ? 180 : 0, opacity: unlocking ? 0.15 : 1 }}
-                  transition={{ duration: 0.82, ease: [0.4, 0, 0.2, 1] }}
-                  className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center pt-9 px-6 text-center"
-                >
-                  {content.blessingTop && (
-                    <p
-                      className="text-xs font-medium mb-1"
-                      style={{ color: gateAccent, fontFamily: template.typography.serif }}
-                    >
-                      {content.blessingTop}
-                    </p>
-                  )}
-                  <p
-                    className="text-[9px] uppercase tracking-[0.26em]"
-                    style={{ color: gateAccent }}
-                  >
-                    {content.eyebrow}
-                  </p>
-                  <div
-                    className="mt-2 leading-[1.1] uppercase tracking-[0.06em]"
-                    style={{
-                      fontFamily: template.typography.display,
-                      color: gateInk,
-                      fontSize: 'clamp(1.25rem, 5.6vw, 1.65rem)',
-                    }}
-                  >
-                    <span className="block">{content.brideName}</span>
-                    <span
-                      className="block text-lg my-0.5 normal-case"
-                      style={{ fontFamily: template.typography.script, color: gateAccent }}
-                    >
-                      {content.connector}
-                    </span>
-                    <span className="block">{content.groomName}</span>
-                  </div>
-                  <p className="mt-1.5 text-[10px] tracking-[0.26em]" style={{ color: gateInk }}>
-                    {dotDate}
-                  </p>
-                </motion.div>
-
-                {/* Center Wax / Pearl-Heart Seal */}
-                <div className="relative z-40 my-auto pt-12">
+                {/* Center Glowing Wax Seal */}
+                <div className="pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2">
                   {waxSealMedal('h-36 w-36')}
                 </div>
-
-                {/* Guest Plaque & CTA at Foot */}
-                <div className="relative z-40 w-full space-y-2.5 text-center">
-                  {guestPlaque}
-                  <p
-                    className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.32em]"
-                    style={{ color: gateInk }}
-                  >
-                    <MailOpen className="h-3.5 w-3.5" /> Tap Seal to Open Envelope
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* ==================== MECHANIC 3: ROYAL-DOORS (Left/Right Swing Open) ==================== */}
-            {template.gate === 'royal-doors' && (
-              <div className="relative h-full w-full overflow-hidden">
-                {/* Warm Sanctuary / Poruwa Light Behind Doors */}
-                <div
-                  className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center"
-                  style={{
-                    background: `radial-gradient(circle at 50% 45%, ${template.palette.surface} 0%, ${template.palette.foilLight} 55%, ${template.palette.canvas} 100%)`,
-                    color: template.palette.ink,
-                  }}
-                >
-                  <p className="text-xs uppercase tracking-[0.3em]" style={{ color: template.palette.accent }}>
-                    {content.eyebrow}
-                  </p>
-                  <p className="mt-3 text-3xl" style={{ fontFamily: template.typography.display }}>
-                    {content.brideName} {content.connector} {content.groomName}
-                  </p>
-                </div>
-
-                {/* Left Ornate Door */}
-                <motion.div
-                  style={{
-                    transformOrigin: '0% 50%',
-                    backgroundColor: template.palette.envelope,
-                  }}
-                  animate={{ rotateY: unlocking ? -105 : 0 }}
-                  transition={{ duration: 1.05, ease: [0.32, 0.72, 0, 1] }}
-                  className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden border-r p-3.5 shadow-2xl"
-                >
-                  <div
-                    className={`pointer-events-none absolute inset-0 bg-repeat ${
-                      darkEnv ? 'opacity-22 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
-                    }`}
-                    style={{
-                      backgroundImage: `url(${template.ornaments.paperTexture})`,
-                      backgroundSize: '280px 280px',
-                    }}
-                  />
-                  <div
-                    className="relative h-full w-full rounded-tl-[72px] border-2"
-                    style={{ borderColor: `${gateAccent}66` }}
-                  />
-                </motion.div>
-
-                {/* Right Ornate Door */}
-                <motion.div
-                  style={{
-                    transformOrigin: '100% 50%',
-                    backgroundColor: template.palette.envelope,
-                  }}
-                  animate={{ rotateY: unlocking ? 105 : 0 }}
-                  transition={{ duration: 1.05, ease: [0.32, 0.72, 0, 1] }}
-                  className="absolute inset-y-0 right-0 w-1/2 z-20 overflow-hidden border-l p-3.5 shadow-2xl"
-                >
-                  <div
-                    className={`pointer-events-none absolute inset-0 bg-repeat ${
-                      darkEnv ? 'opacity-22 mix-blend-soft-light' : 'opacity-45 mix-blend-multiply'
-                    }`}
-                    style={{
-                      backgroundImage: `url(${template.ornaments.paperTexture})`,
-                      backgroundSize: '280px 280px',
-                    }}
-                  />
-                  <div
-                    className="relative h-full w-full rounded-tr-[72px] border-2"
-                    style={{ borderColor: `${gateAccent}66` }}
-                  />
-                </motion.div>
-
-                {/* Center Plaque & Clasp Over Doors */}
-                <motion.div
-                  animate={{ opacity: unlocking ? 0 : 1, scale: unlocking ? 0.9 : 1 }}
-                  transition={{ duration: 0.42 }}
-                  className="relative z-30 h-full w-full flex flex-col items-center justify-between py-12 px-6 text-center"
-                >
-                  <div>
-                    {content.blessingTop && (
-                      <p
-                        className="text-sm font-semibold mb-2"
-                        style={{ color: gateAccent, fontFamily: template.typography.serif }}
-                      >
-                        {content.blessingTop}
-                      </p>
-                    )}
-                    <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gateInk }}>
-                      {content.eyebrow}
-                    </p>
-                    <h2
-                      className="mt-2.5 text-3xl leading-tight"
-                      style={{ fontFamily: template.typography.display, color: gateInk }}
-                    >
-                      {content.brideName}
-                      <span
-                        className="block text-2xl my-0.5"
-                        style={{ fontFamily: template.typography.script, color: gateAccent }}
-                      >
-                        {content.connector}
-                      </span>
-                      {content.groomName}
-                    </h2>
-                    <p className="mt-1.5 text-xs opacity-85" style={{ color: gateInk }}>
-                      {content.displayDate}
-                    </p>
-                  </div>
-
-                  {waxSealMedal('h-28 w-28')}
-
-                  <div className="w-full space-y-2.5">
-                    {guestPlaque}
-                    <p
-                      className="text-[10px] font-semibold uppercase tracking-[0.3em]"
-                      style={{ color: gateInk }}
-                    >
-                      Tap to Part Royal Doors
-                    </p>
-                  </div>
-                </motion.div>
-              </div>
-            )}
-
-            {/* ==================== MECHANIC 4: ARCH-VEIL (Parting Silk Veil & Arch) ==================== */}
-            {template.gate === 'arch-veil' && (
-              <div className="relative h-full w-full flex flex-col items-center justify-between py-11 px-6 text-center overflow-hidden">
-                {/* Softly Blurred Hero Glimpse Behind Silk Veil */}
-                <img
-                  src={content.heroImage}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-105 blur-md opacity-30"
-                />
-
-                {/* Left & Right Translucent Silk Veils */}
-                <motion.div
-                  animate={{ x: unlocking ? '-105%' : '0%', opacity: unlocking ? 0 : 0.92 }}
-                  transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute inset-y-0 left-0 w-1/2 z-10 backdrop-blur-md"
-                  style={{
-                    background: `linear-gradient(90deg, ${template.palette.canvas}, ${template.palette.envelope}dd)`,
-                  }}
-                />
-                <motion.div
-                  animate={{ x: unlocking ? '105%' : '0%', opacity: unlocking ? 0 : 0.92 }}
-                  transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute inset-y-0 right-0 w-1/2 z-10 backdrop-blur-md"
-                  style={{
-                    background: `linear-gradient(270deg, ${template.palette.canvas}, ${template.palette.envelope}dd)`,
-                  }}
-                />
-
-                {/* Raster Header Garland or Floral Corners */}
-                {template.ornaments.headerBanner ? (
-                  <img
-                    src={template.ornaments.headerBanner}
-                    alt=""
-                    className="pointer-events-none absolute inset-x-0 top-0 w-full h-14 object-cover z-20"
-                  />
-                ) : (
-                  template.ornaments.floralCorner && (
-                    <img
-                      src={template.ornaments.floralCorner}
-                      alt=""
-                      className="pointer-events-none absolute -left-6 -top-6 h-44 w-44 object-contain z-20 opacity-90"
-                      style={
-                        template.ornaments.cornerFilter
-                          ? { filter: template.ornaments.cornerFilter }
-                          : undefined
-                      }
-                    />
-                  )
-                )}
-
-                {/* Metallic Arch Frame Overlay */}
-                {template.ornaments.archFrame && (
-                  <motion.img
-                    animate={{ scale: unlocking ? 1.14 : 1, opacity: unlocking ? 0 : 0.85 }}
-                    transition={{ duration: 0.85 }}
-                    src={template.ornaments.archFrame}
-                    alt=""
-                    className="pointer-events-none absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] object-fill z-20"
-                  />
-                )}
-
-                <motion.div
-                  animate={{ opacity: unlocking ? 0 : 1, y: unlocking ? -16 : 0 }}
-                  className="relative z-30 pt-8 space-y-2"
-                >
-                  {content.blessingTop && (
-                    <p
-                      className="text-sm font-medium"
-                      style={{ color: gateAccent, fontFamily: template.typography.serif }}
-                    >
-                      {content.blessingTop}
-                    </p>
-                  )}
-                  <p className="text-[10px] uppercase tracking-[0.3em]" style={{ color: gateInk }}>
-                    {content.eyebrow}
-                  </p>
-                  <h2
-                    className="pt-2 text-3xl leading-tight"
-                    style={{ fontFamily: template.typography.display, color: gateInk }}
-                  >
-                    {content.brideName}
-                    <span
-                      className="block text-2xl my-1"
-                      style={{ fontFamily: template.typography.script, color: gateAccent }}
-                    >
-                      {content.connector}
-                    </span>
-                    {content.groomName}
-                  </h2>
-                  <p className="text-xs opacity-80" style={{ color: gateInk }}>
-                    {content.displayDate}
-                  </p>
-                </motion.div>
-
-                <motion.div
-                  animate={{ opacity: unlocking ? 0 : 1, scale: unlocking ? 0.85 : 1 }}
-                  className="relative z-30"
-                >
-                  <span
-                    className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-[10px] font-semibold uppercase tracking-[0.26em] text-white shadow-lg"
-                    style={{ backgroundColor: template.palette.accent }}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" /> Enter Celebration
-                  </span>
-                </motion.div>
-
-                <div className="relative z-30 w-full">{guestPlaque}</div>
-              </div>
-            )}
-
-            {/* ==================== MECHANIC 5: TACTICAL-BRIEFING (Wings of Honour) ==================== */}
-            {template.gate === 'tactical-briefing' && (
-              <div
-                className="relative h-full w-full flex flex-col items-center justify-center p-6"
-                style={{
-                  backgroundColor: '#08152B',
-                  backgroundImage: `url(${template.ornaments.paperTexture})`,
-                  backgroundSize: 'cover',
-                }}
-              >
-                <motion.div
-                  animate={{
-                    y: unlocking ? -70 : 0,
-                    scale: unlocking ? 1.04 : 1,
-                    opacity: unlocking ? 0 : 1,
-                  }}
-                  transition={{ duration: 0.75 }}
-                  className="relative w-full rounded-xl border-2 border-[#8C7048] bg-[#DFC9A3] p-5 text-[#2A1F14] shadow-2xl"
-                  style={{ fontFamily: template.typography.mono }}
-                >
-                  <div className="flex items-center justify-between border-b border-[#2A1F14]/25 pb-2.5">
-                    <span className="-rotate-1 border-2 border-[#9E1B1B] px-2 py-0.5 text-[10px] font-bold tracking-[0.2em] text-[#9E1B1B]">
-                      TOP SECRET // EYES ONLY
-                    </span>
-                    <span className="text-[10px] tracking-[0.18em]">SLAF-2027</span>
-                  </div>
-
-                  {template.ornaments.headerBanner && (
-                    <img
-                      src={template.ornaments.headerBanner}
-                      alt=""
-                      className="mx-auto mt-4 h-14 w-auto object-contain"
-                    />
-                  )}
-
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 text-[11px]">
-                    <div>
-                      <span className="block text-[9px] tracking-[0.18em] text-[#6E563B]">
-                        OPERATION
-                      </span>
-                      <strong>BLUE WINGS</strong>
-                    </div>
-                    <div>
-                      <span className="block text-[9px] tracking-[0.18em] text-[#6E563B]">
-                        STATUS
-                      </span>
-                      <strong className="text-[#185A34]">
-                        {unlocking ? 'CLEARANCE GRANTED' : 'STANDBY'}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 rounded-lg border border-[#2A1F14]/20 bg-[#EAD9BE] p-3 text-[11px] leading-relaxed">
-                    Ceremonial union of{' '}
-                    <strong>
-                      {content.brideName} {content.connector} {content.groomName}
-                    </strong>
-                    <br />
-                    <span className="text-[10px] text-[#5C4630]">{content.displayDate}</span>
-                  </div>
-
-                  <div className="mt-4">
-                    <motion.div
-                      initial={{ scale: 0.9, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-                      className="rounded-lg border border-[#2A1F14]/25 bg-white/65 px-3 py-2 text-center"
-                    >
-                      <span className="block text-[9px] tracking-[0.2em] text-[#6E563B]">
-                        CLEARED OPERATIVE
-                      </span>
-                      <strong className="text-xs">{guest.name}</strong>
-                    </motion.div>
-                  </div>
-
-                  <div className="mt-4 w-full flex items-center justify-center gap-2 rounded-md bg-[#1F170E] py-3 text-[11px] font-bold uppercase tracking-[0.26em] text-[#E6C77A]">
-                    <LockOpen className="h-3.5 w-3.5" /> ◆ Unlock Briefing ◆
-                  </div>
-                </motion.div>
               </div>
             )}
           </div>

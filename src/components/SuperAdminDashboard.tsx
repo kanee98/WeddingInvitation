@@ -445,6 +445,15 @@ export function SuperAdminDashboard({
               </span>
             )}
             <a
+              href="/templates"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400"
+            >
+              <Sparkles className="h-3 w-3 text-amber-600" />
+              <span>60 Templates</span>
+            </a>
+            <a
               href={buildClientPortalUrl(slug)}
               target="_blank"
               rel="noreferrer"

@@ -19,19 +19,39 @@ const ClientPortal = lazy(() =>
   import('./components/ClientPortal').then((m) => ({ default: m.ClientPortal }))
 );
 
-function readInitialTemplateFromUrl(fallbackThemeId: string): {
-  id: string;
-  explicitUrlParam: boolean;
-} {
-  if (typeof window === 'undefined') {
-    return { id: normalizeTemplateId(fallbackThemeId), explicitUrlParam: false };
-  }
+type PublicRouteKind =
+  | { mode: 'catalog' }
+  | { mode: 'sample'; templateId: string }
+  | { mode: 'customer' };
+
+function parsePublicRoute(): PublicRouteKind {
+  if (typeof window === 'undefined') return { mode: 'customer' };
+
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const hash = window.location.hash.toLowerCase();
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get('template') ?? params.get('theme');
-  if (raw) {
-    return { id: normalizeTemplateId(raw), explicitUrlParam: true };
+
+  // 1. Dedicated 60-Template Showcase Page: /templates, #/templates, or ?gallery=1
+  if (
+    pathname === '/templates' ||
+    hash === '#/templates' ||
+    params.get('gallery') === '1'
+  ) {
+    return { mode: 'catalog' };
   }
-  return { id: normalizeTemplateId(fallbackThemeId), explicitUrlParam: false };
+
+  // 2. Live Template Sample Preview: /samples/<slug> or ?template=<slug>
+  if (pathname.startsWith('/samples/')) {
+    const rawSlug = decodeURIComponent(pathname.slice('/samples/'.length).split('/')[0] || '');
+    return { mode: 'sample', templateId: normalizeTemplateId(rawSlug) };
+  }
+  const queryTemplate = params.get('template');
+  if (queryTemplate) {
+    return { mode: 'sample', templateId: normalizeTemplateId(queryTemplate) };
+  }
+
+  // 3. Real Customer Invitation (/i/<slug>, /<slug>, /?event=<slug>, or /)
+  return { mode: 'customer' };
 }
 
 export default function App() {
@@ -57,28 +77,24 @@ export default function App() {
     resetToDefault,
   } = useEventConfig();
 
-  const initialSelection = useMemo(
-    () => readInitialTemplateFromUrl(config.themeId),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  const [publicRoute, setPublicRoute] = useState<PublicRouteKind>(parsePublicRoute);
 
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>(initialSelection.id);
-  const [userBrowsingCatalog, setUserBrowsingCatalog] = useState<boolean>(
-    initialSelection.explicitUrlParam
-  );
-
-  // Sync template when cloud config hydrates for a published client slug (unless ?template= was explicitly passed)
   useEffect(() => {
-    if (!userBrowsingCatalog) {
-      setSelectedTemplateId(normalizeTemplateId(config.themeId));
-    }
-  }, [config.themeId, userBrowsingCatalog]);
+    const syncRoute = () => setPublicRoute(parsePublicRoute());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
 
-  const activeTemplate = useMemo(
-    () => getTemplateById(selectedTemplateId),
-    [selectedTemplateId]
-  );
+  const activeTemplate = useMemo(() => {
+    if (publicRoute.mode === 'sample') {
+      return getTemplateById(publicRoute.templateId);
+    }
+    return getTemplateById(normalizeTemplateId(config.themeId));
+  }, [config.themeId, publicRoute]);
 
   const [urlGuest, setUrlGuest] = useState<GuestContext>(() =>
     parseGuestFromUrl(guestName || 'Honoured Guest')
@@ -89,19 +105,26 @@ export default function App() {
 
   const effectiveGuest: GuestContext = useMemo(() => {
     if (urlGuest.hasExplicitGuest) return urlGuest;
-    if (demoGuestActive) {
+    if (publicRoute.mode === 'sample' && demoGuestActive) {
       return {
         name: 'Mr. & Mrs. Silva',
         seats: 2,
         hasExplicitGuest: true,
       };
     }
+    if (guestName?.trim()) {
+      return {
+        name: guestName.trim(),
+        seats: 2,
+        hasExplicitGuest: true,
+      };
+    }
     return {
-      name: guestName || 'Honoured Family & Guest',
+      name: 'Honoured Guest',
       seats: 2,
       hasExplicitGuest: false,
     };
-  }, [demoGuestActive, guestName, urlGuest]);
+  }, [demoGuestActive, guestName, publicRoute.mode, urlGuest]);
 
   const [gateOpen, setGateOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -109,12 +132,26 @@ export default function App() {
     if (checkIsStudioRoute() || params.get('skipIntro') === 'true') {
       return true;
     }
+    if (publicRoute.mode === 'customer' && !config.envelope.enabled) {
+      return true;
+    }
     return activeTemplate.gate === 'direct-scroll';
   });
 
+  // Ensure direct-scroll templates or envelope-disabled customer events open automatically
+  useEffect(() => {
+    const skipIntro =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('skipIntro') === 'true';
+    if (skipIntro || activeTemplate.gate === 'direct-scroll') {
+      setGateOpen(true);
+    } else if (publicRoute.mode === 'customer' && !config.envelope.enabled) {
+      setGateOpen(true);
+    }
+  }, [activeTemplate.gate, config.envelope.enabled, publicRoute.mode]);
+
   const [musicPlaying, setMusicPlaying] = useState(false);
 
-  // Restart audio cleanly if track URL changes while playing
   useEffect(() => {
     if (
       musicPlaying &&
@@ -126,10 +163,10 @@ export default function App() {
   }, [config.music.audioUrl, config.music.enabled, musicPlaying]);
 
   useEffect(() => {
-    if (!isStudioMode && !isClientPortalMode) {
+    if (!isStudioMode && !isClientPortalMode && publicRoute.mode === 'customer') {
       void trackInvitationEvent(slug, 'page_view', effectiveGuest.name);
     }
-  }, [isStudioMode, isClientPortalMode, slug, effectiveGuest.name]);
+  }, [isStudioMode, isClientPortalMode, publicRoute.mode, slug, effectiveGuest.name]);
 
   useEffect(() => {
     return () => {
@@ -142,56 +179,81 @@ export default function App() {
       ambientAudio.stop();
       setMusicPlaying(false);
     } else {
-      const ok = await ambientAudio.start(config.music.audioUrl);
+      const ok = await ambientAudio.start(
+        publicRoute.mode === 'customer' ? config.music.audioUrl : ''
+      );
       setMusicPlaying(ok);
     }
-  }, [config.music.audioUrl]);
+  }, [config.music.audioUrl, publicRoute.mode]);
 
   const handleUnlockGate = useCallback(
     async (playAudio: boolean) => {
       setGateOpen(true);
-      if (!isStudioMode) {
+      if (!isStudioMode && publicRoute.mode === 'customer') {
         void trackInvitationEvent(slug, 'envelope_open', effectiveGuest.name);
       }
-      if (playAudio && activeTemplate.features.music && !ambientAudio.getPlaying()) {
-        const ok = await ambientAudio.start(config.music.audioUrl);
+      const allowMusic =
+        publicRoute.mode === 'customer'
+          ? config.music.enabled && activeTemplate.features.music
+          : activeTemplate.features.music;
+
+      if (playAudio && allowMusic && !ambientAudio.getPlaying()) {
+        const ok = await ambientAudio.start(
+          publicRoute.mode === 'customer' ? config.music.audioUrl : ''
+        );
         setMusicPlaying(ok);
       }
     },
-    [activeTemplate.features.music, config.music.audioUrl, effectiveGuest.name, isStudioMode, slug]
+    [
+      activeTemplate.features.music,
+      config.music.audioUrl,
+      config.music.enabled,
+      effectiveGuest.name,
+      isStudioMode,
+      publicRoute.mode,
+      slug,
+    ]
   );
 
-  const handleSelectTemplate = useCallback((nextId: string, replayGate = true) => {
+  const handleSelectSampleTemplate = useCallback((nextId: string, replayGate = true) => {
     const resolved = getTemplateById(nextId);
-    setSelectedTemplateId(resolved.id);
-    setUserBrowsingCatalog(true);
-
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.set('template', resolved.id);
-      window.history.replaceState({}, '', url.toString());
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const nextUrl = new URL(window.location.origin + `/samples/${resolved.id}`);
+    const currentParams = new URLSearchParams(window.location.search);
+    if (currentParams.get('skipIntro') === 'true') {
+      nextUrl.searchParams.set('skipIntro', 'true');
     }
+    if (currentParams.get('guest')) {
+      nextUrl.searchParams.set('guest', currentParams.get('guest')!);
+    }
+    if (currentParams.get('seats')) {
+      nextUrl.searchParams.set('seats', currentParams.get('seats')!);
+    }
+    window.history.pushState({}, '', nextUrl.toString());
+    setPublicRoute({ mode: 'sample', templateId: resolved.id });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 
-    const skipIntro =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('skipIntro') === 'true';
-
-    if (skipIntro || resolved.gate === 'direct-scroll') {
+    if (currentParams.get('skipIntro') === 'true' || resolved.gate === 'direct-scroll') {
       setGateOpen(true);
     } else if (replayGate) {
       setGateOpen(false);
     }
   }, []);
 
+  const handleOpenCatalogPage = useCallback(() => {
+    ambientAudio.stop();
+    setMusicPlaying(false);
+    window.history.pushState({}, '', '/templates');
+    setPublicRoute({ mode: 'catalog' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
   const handleToggleDemoGuest = useCallback(() => {
-    if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (demoGuestActive || urlGuest.hasExplicitGuest) {
       url.searchParams.delete('guest');
       url.searchParams.delete('seats');
       window.history.replaceState({}, '', url.toString());
-      setUrlGuest({ name: 'Honoured Family & Guest', seats: 2, hasExplicitGuest: false });
+      setUrlGuest({ name: 'Honoured Guest', seats: 2, hasExplicitGuest: false });
       setDemoGuestActive(false);
     } else {
       url.searchParams.set('guest', 'Mr. & Mrs. Silva');
@@ -202,7 +264,7 @@ export default function App() {
     }
   }, [demoGuestActive, urlGuest.hasExplicitGuest]);
 
-  // Agency Super Admin Studio (#/admin or #/studio)
+  // 1. Agency Super Admin Studio (#/admin or #/studio)
   if (isStudioMode) {
     return (
       <Suspense fallback={null}>
@@ -227,7 +289,7 @@ export default function App() {
     );
   }
 
-  // Client Self-Service Portal (#/client or #/portal)
+  // 2. Client Self-Service Portal (#/client or #/portal)
   if (isClientPortalMode) {
     return (
       <Suspense fallback={null}>
@@ -236,7 +298,23 @@ export default function App() {
     );
   }
 
-  if (isInitialHydrating && slug !== 'main') {
+  // 3. Dedicated 60-Template Public Showcase Page (/templates)
+  if (publicRoute.mode === 'catalog') {
+    return (
+      <TemplateBrowser
+        mode="page"
+        activeTemplate={activeTemplate}
+        onSelectTemplate={handleSelectSampleTemplate}
+        onOpenCatalogPage={handleOpenCatalogPage}
+        onReplayGate={() => {}}
+        demoGuestActive={demoGuestActive}
+        onToggleDemoGuest={handleToggleDemoGuest}
+      />
+    );
+  }
+
+  // 4. Serene Preloader While Hydrating Real Customer Slug From Supabase
+  if (publicRoute.mode === 'customer' && isInitialHydrating) {
     return (
       <div className="flex min-h-[100svh] items-center justify-center bg-[#FAF7F2] text-[#6B5A45]">
         <div className="flex flex-col items-center gap-4 px-6 text-center">
@@ -249,44 +327,20 @@ export default function App() {
     );
   }
 
-  // Use each template's culturally authentic archetype defaults when browsing the 60-template showcase,
-  // and merge live Supabase client EventConfig when viewing a dedicated client event slug (`?event=...`).
-  const isDedicatedClientEvent = slug !== 'main' && !userBrowsingCatalog;
-  const resolvedContent = resolveInvitationContent(
-    activeTemplate,
-    isDedicatedClientEvent ? config : null,
-    !isDedicatedClientEvent
-  );
-
-  const showCatalogBar =
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('hideBrowser') !== 'true' &&
-        (!isDedicatedClientEvent ||
-          new URLSearchParams(window.location.search).get('gallery') === '1')
-      : true;
+  // Customer routes merge live Supabase `config`; Sample routes showcase authentic archetype content
+  const resolvedContent =
+    publicRoute.mode === 'sample'
+      ? resolveInvitationContent(activeTemplate, null, true)
+      : resolveInvitationContent(activeTemplate, config, false);
 
   return (
     <>
-      <InvitationEngine
-        template={activeTemplate}
-        content={resolvedContent}
-        guest={effectiveGuest}
-        slug={slug}
-        gateOpen={gateOpen}
-        onUnlockGate={(withMusic) => void handleUnlockGate(withMusic)}
-        onReplayGate={() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setGateOpen(false);
-        }}
-        musicPlaying={musicPlaying}
-        musicEnabled={config.music.enabled}
-        onToggleMusic={() => void handleToggleMusic()}
-      />
-
-      {showCatalogBar && (
+      {publicRoute.mode === 'sample' && (
         <TemplateBrowser
+          mode="sample-bar"
           activeTemplate={activeTemplate}
-          onSelectTemplate={handleSelectTemplate}
+          onSelectTemplate={handleSelectSampleTemplate}
+          onOpenCatalogPage={handleOpenCatalogPage}
           onReplayGate={() => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (activeTemplate.gate !== 'direct-scroll') {
@@ -297,6 +351,18 @@ export default function App() {
           onToggleDemoGuest={handleToggleDemoGuest}
         />
       )}
+
+      <InvitationEngine
+        template={activeTemplate}
+        content={resolvedContent}
+        guest={effectiveGuest}
+        slug={publicRoute.mode === 'customer' ? slug : 'sample'}
+        gateOpen={gateOpen}
+        onUnlockGate={(withMusic) => void handleUnlockGate(withMusic)}
+        musicPlaying={musicPlaying}
+        musicEnabled={publicRoute.mode === 'customer' ? config.music.enabled : true}
+        onToggleMusic={() => void handleToggleMusic()}
+      />
     </>
   );
 }
