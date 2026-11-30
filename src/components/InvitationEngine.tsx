@@ -18,6 +18,7 @@ import { DressCodeSection } from './sections/DressCodeSection';
 import { EventsTimeline } from './sections/EventsTimeline';
 import { GallerySection } from './sections/GallerySection';
 import { HeroCouple } from './sections/HeroCouple';
+import { RegistryFaqSection } from './sections/RegistryFaqSection';
 import { RsvpSection } from './sections/RsvpSection';
 import { SeatFinderSection } from './sections/SeatFinderSection';
 import { StoryTimeline } from './sections/StoryTimeline';
@@ -61,19 +62,36 @@ export function InvitationEngine({
   const cssVars = buildTemplateCssVars(template);
   const isDark = template.palette.mode === 'dark';
 
-  // Sync vernacular default & reset drawers when switching templates
   useEffect(() => {
     setVernacular(template.features.bilingual ?? null);
     setRsvpSheetOpen(false);
     setActiveMapEvent(null);
   }, [template.id, template.features.bilingual]);
 
-  // GSAP + ScrollTrigger storytelling & multi-plane parallax inside gsap.context()
+  // GSAP + ScrollTrigger storytelling, hero zoom, & multi-plane parallax
   useLayoutEffect(() => {
     const root = cardRef.current;
     if (!root || contained || !gateOpen) return;
 
     const ctx = gsap.context(() => {
+      // Cinematic Hero Zoom (`sky-cabin-window`, `rose-waterfront`, `vogue-noir`)
+      gsap.utils.toArray<HTMLElement>('[data-zoom-hero="true"]').forEach((el) => {
+        gsap.fromTo(
+          el,
+          { scale: 1 },
+          {
+            scale: 1.16,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: el.parentElement ?? el,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 1.1,
+            },
+          }
+        );
+      });
+
       gsap.utils.toArray<HTMLElement>('[data-parallax="bg"]').forEach((el) => {
         gsap.fromTo(
           el,
@@ -152,7 +170,7 @@ export function InvitationEngine({
       window.clearTimeout(refreshTimer);
       ctx.revert();
     };
-  }, [template.id, gateOpen, contained]);
+  }, [template.id, template.layout, gateOpen, contained]);
 
   const openPrimaryVenueMap = () => {
     const primary = content.events[0] ?? {
@@ -168,13 +186,23 @@ export function InvitationEngine({
     setActiveMapEvent(primary);
   };
 
-  const isCompanion = template.archetype === 'companion';
-  const isSaveTheDate = template.archetype === 'save-the-date';
+  const sec = content.sectionsEnabled;
+  const isVipConcierge = template.layout === 'vip-concierge';
   const isFullBleedHero =
     template.layout === 'mandala-lotus' ||
     template.layout === 'sky-journey' ||
     template.layout === 'rose-postcard' ||
-    template.layout === 'kovil-mandapam';
+    template.layout === 'kovil-mandapam' ||
+    template.layout === 'vogue-noir';
+
+  // Avoid duplicate 3-card interactive box in CountdownSection when HeroCouple already shows the 3-reel slot machine or 3D diorama
+  const countdownTemplate =
+    template.layout === 'lucky-jackpot' || template.layout === 'colombo-diorama'
+      ? {
+          ...template,
+          features: { ...template.features, interactiveDate: false, popUpCard: false },
+        }
+      : template;
 
   return (
     <div
@@ -205,7 +233,7 @@ export function InvitationEngine({
         </div>
       )}
 
-      {/* Mobile-First Luxury Card Shell: 100vw on <480px, 430px centered luxury card on >=480px */}
+      {/* Mobile-First Luxury Card Shell */}
       <main
         ref={cardRef}
         style={{
@@ -219,7 +247,6 @@ export function InvitationEngine({
             : 'relative mx-auto min-h-screen w-full overflow-x-hidden pb-24 min-[480px]:max-w-[430px] min-[480px]:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.45)]'
         }
       >
-        {/* Layered Paper / Silk / Velvet Texture */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 z-0 bg-repeat ${
@@ -231,7 +258,6 @@ export function InvitationEngine({
           }}
         />
 
-        {/* Hairline Stationery Frame (only on classic bordered cards so full-bleed scenes breathe edge-to-edge) */}
         {!isFullBleedHero && (
           <div
             aria-hidden="true"
@@ -240,14 +266,12 @@ export function InvitationEngine({
           />
         )}
 
-        {/* Ambient Drifting Petals / Lotus Blossoms / Gold Shimmer */}
         <AmbientParticles
           preset={template.particles}
           active={gateOpen}
           contained={contained}
         />
 
-        {/* 3D / Cultural Opening Gate Overlay */}
         <CoverGate
           template={template}
           content={content}
@@ -260,7 +284,7 @@ export function InvitationEngine({
           onUnlock={onUnlockGate}
         />
 
-        {/* Invitation Storytelling Sections */}
+        {/* Invitation Storytelling Sections (Honoring All Studio Section Toggles) */}
         <div className="relative z-10">
           <HeroCouple
             template={template}
@@ -272,80 +296,59 @@ export function InvitationEngine({
             onOpenMap={openPrimaryVenueMap}
           />
 
-          {isCompanion ? (
-            <>
-              <SeatFinderSection template={template} content={content} guest={guest} />
-              <EventsTimeline
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              <VenueSection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-                onOpenMap={openPrimaryVenueMap}
-              />
-              <DressCodeSection template={template} content={content} />
-              <RsvpSection template={template} content={content} guest={guest} slug={slug} />
-            </>
-          ) : isSaveTheDate ? (
-            <>
-              <CountdownSection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              <EventsTimeline
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              <VenueSection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-                onOpenMap={openPrimaryVenueMap}
-              />
-              <GallerySection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              <RsvpSection template={template} content={content} guest={guest} slug={slug} />
-            </>
-          ) : (
-            <>
-              <CountdownSection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              {template.layout !== 'mandala-lotus' && template.layout !== 'kovil-mandapam' && (
-                <StoryTimeline template={template} content={content} />
-              )}
-              <EventsTimeline
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              <GallerySection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-              />
-              <VenueSection
-                template={template}
-                content={content}
-                vernacular={vernacular}
-                onOpenMap={openPrimaryVenueMap}
-              />
-              <DressCodeSection template={template} content={content} />
-              {template.features.seatFinder && (
-                <SeatFinderSection template={template} content={content} guest={guest} />
-              )}
-              <RsvpSection template={template} content={content} guest={guest} slug={slug} />
-            </>
+          {isVipConcierge && (
+            <SeatFinderSection template={template} content={content} guest={guest} />
+          )}
+
+          {!isVipConcierge && (
+            <CountdownSection
+              template={countdownTemplate}
+              content={content}
+              vernacular={vernacular}
+            />
+          )}
+
+          {sec.story && template.layout !== 'mandala-lotus' && template.layout !== 'kovil-mandapam' && !isVipConcierge && (
+            <StoryTimeline template={template} content={content} />
+          )}
+
+          {sec.schedule && (
+            <EventsTimeline
+              template={template}
+              content={content}
+              vernacular={vernacular}
+            />
+          )}
+
+          {sec.gallery && !isVipConcierge && (
+            <GallerySection
+              template={template}
+              content={content}
+              vernacular={vernacular}
+            />
+          )}
+
+          {sec.venue && (
+            <VenueSection
+              template={template}
+              content={content}
+              vernacular={vernacular}
+              onOpenMap={openPrimaryVenueMap}
+            />
+          )}
+
+          {sec.dressCode && (
+            <DressCodeSection template={template} content={content} />
+          )}
+
+          {!isVipConcierge && template.features.seatFinder && (
+            <SeatFinderSection template={template} content={content} guest={guest} />
+          )}
+
+          <RegistryFaqSection template={template} content={content} />
+
+          {sec.rsvp && (
+            <RsvpSection template={template} content={content} guest={guest} slug={slug} />
           )}
 
           {/* Luxury Stationery Colophon Footer */}
@@ -391,7 +394,6 @@ export function InvitationEngine({
           </footer>
         </div>
 
-        {/* Floating Section Dock & Circular Music Button (Matches Screenshot 3!) */}
         {gateOpen && (
           <FloatingDock
             template={template}
@@ -487,10 +489,7 @@ export function InvitationEngine({
                   >
                     <MapPin className="h-3 w-3" /> Venue &amp; Navigation
                   </p>
-                  <h4
-                    className="mt-1 text-lg"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
+                  <h4 className="mt-1 text-lg" style={{ fontFamily: 'var(--font-display)' }}>
                     {activeMapEvent.venueName}
                   </h4>
                   <p className="text-xs" style={{ color: 'var(--inv-muted)' }}>

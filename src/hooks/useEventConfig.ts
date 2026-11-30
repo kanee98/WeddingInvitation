@@ -6,10 +6,7 @@ import {
   getThemePalette,
   normalizeThemeId,
 } from '../config/presets';
-import {
-  SIGNATURE_TEMPLATES,
-  buildStarterConfigForTemplate,
-} from '../config/designTemplates';
+import { buildStarterConfigForTemplate } from '../config/designTemplates';
 import type {
   ClientPermissions,
   CustomThemeColors,
@@ -52,6 +49,32 @@ export function getThemeCssProperties(
 
 const DRAFT_KEY_PREFIX = 'invitation_studio_draft_v4:';
 const LIVE_CACHE_PREFIX = 'invitation_live_cache_v2:';
+const LOCAL_PUBLISHED_PREFIX = 'invitation_published_local_v1:';
+
+function readLocalPublished(slug: string): EventConfig | null {
+  try {
+    const raw = window.localStorage.getItem(
+      `${LOCAL_PUBLISHED_PREFIX}${normalizeEventSlug(slug)}`
+    );
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<EventConfig>;
+    const basePreset = parsed.eventType ? EVENT_PRESETS[parsed.eventType] : defaultConfig;
+    return mergeDeepConfig(basePreset, parsed);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalPublished(slug: string, cfg: EventConfig): void {
+  try {
+    window.localStorage.setItem(
+      `${LOCAL_PUBLISHED_PREFIX}${normalizeEventSlug(slug)}`,
+      JSON.stringify(cfg)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function readLiveSnapshot(slug: string): EventConfig | null {
   try {
@@ -127,20 +150,13 @@ export const DEFAULT_CLIENT_PERMISSIONS: ClientPermissions = {
 function mergeDeepConfig(base: EventConfig, override?: Partial<EventConfig> | null): EventConfig {
   if (!override) return base;
   const resolvedThemeId = normalizeThemeId(override.themeId ?? base.themeId);
-  const resolvedPalette = getThemePalette(resolvedThemeId);
   return {
     ...base,
     ...override,
     themeId: resolvedThemeId,
-    layoutVariant:
-      override.layoutVariant && override.themeId && override.themeId in THEME_PALETTES
-        ? override.layoutVariant
-        : resolvedPalette.layoutVariant,
-    introStyle:
-      override.introStyle && override.themeId && override.themeId in THEME_PALETTES
-        ? override.introStyle
-        : resolvedPalette.introStyle,
-    particleStyle: override.particleStyle ?? resolvedPalette.particleStyle,
+    layoutVariant: override.layoutVariant,
+    introStyle: override.introStyle,
+    particleStyle: override.particleStyle,
     clientPermissions: {
       ...DEFAULT_CLIENT_PERMISSIONS,
       ...base.clientPermissions,
@@ -257,8 +273,8 @@ function loadInitialConfig(initialSlug: string): EventConfig {
     if (draft) return draft;
   }
 
-  // 4. On guest reload, use fast session snapshot so frame 1 matches live Supabase theme without flash
-  const cached = readLiveSnapshot(initialSlug);
+  // 4. On guest reload, use fast session snapshot or local published snapshot
+  const cached = readLiveSnapshot(initialSlug) ?? readLocalPublished(initialSlug);
   if (cached) return cached;
 
   return structuredClone(defaultConfig);
@@ -303,11 +319,19 @@ export function useEventConfig() {
       const res = await fetchLiveInvitation(normalized, savedPass);
 
       if (res.localOnly) {
+        const localSaved = readLocalPublished(normalized);
+        if (localSaved && !hasDraft) {
+          setConfig(localSaved);
+        }
         setRemoteState({ status: 'local-only', hasLocalDraft: hasDraft });
         return;
       }
 
       if (!res.configured) {
+        const localSaved = readLocalPublished(normalized);
+        if (localSaved && !hasDraft) {
+          setConfig(localSaved);
+        }
         setRemoteState({
           status: 'unconfigured',
           error: res.error,
@@ -468,7 +492,6 @@ export function useEventConfig() {
     (rawThemeId: ThemeId) => {
       const themeId = normalizeThemeId(rawThemeId);
       const palette = getThemePalette(themeId);
-      const tpl = SIGNATURE_TEMPLATES.find((t) => t.id === themeId);
       const starter = buildStarterConfigForTemplate(themeId);
 
       updateConfig((prev) => {
@@ -489,15 +512,15 @@ export function useEventConfig() {
           ...prev,
           eventType: starter.eventType,
           themeId,
-          layoutVariant: tpl?.layoutVariant ?? palette.layoutVariant,
-          introStyle: tpl?.introStyle ?? palette.introStyle,
-          particleStyle: tpl?.particleStyle ?? palette.particleStyle,
+          layoutVariant: undefined,
+          introStyle: undefined,
+          particleStyle: undefined,
           customColors: undefined,
           envelope: {
             ...prev.envelope,
-            enabled: palette.introStyle !== 'none',
-            headline: starter.envelope.headline,
-            buttonLabel: starter.envelope.buttonLabel,
+            enabled: themeId !== 'find-your-seat',
+            headline: '',
+            buttonLabel: '',
           },
           hero: {
             ...prev.hero,
@@ -550,6 +573,7 @@ export function useEventConfig() {
       clearLocalDraft(slug);
       clearLocalDraft(normalized);
       writeLiveSnapshot(normalized, savedConfig);
+      writeLocalPublished(normalized, savedConfig);
       setConfig(savedConfig);
       if (normalized !== slug) {
         syncSlugToUrl(normalized);

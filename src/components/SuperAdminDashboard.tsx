@@ -21,7 +21,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { THEME_PALETTES, getThemePalette } from '../config/presets';
+import { getThemePalette } from '../config/presets';
 import type { CloudRemoteState } from '../hooks/useEventConfig';
 import type { EventConfig, EventType, ThemeId } from '../types/event';
 import {
@@ -43,7 +43,12 @@ import {
 import { CustomizerDrawer } from './CustomizerDrawer';
 import { InvitationEngine } from './InvitationEngine';
 import { LiveDashboardTab } from './LiveDashboardTab';
-import { getTemplateById, resolveInvitationContent } from '../data/templates';
+import {
+  INVITATION_TEMPLATES,
+  getTemplateById,
+  resolveCustomizedTemplate,
+  resolveInvitationContent,
+} from '../data/templates';
 
 interface SuperAdminDashboardProps {
   config: EventConfig;
@@ -193,10 +198,16 @@ export function SuperAdminDashboard({
     setLoginInput('');
   };
 
-  // Unified One-Click Publish right from Top Header Bar
+  // Unified One-Click Publish right from Top Header Bar (also works in Local Preview mode!)
   const handleQuickSaveLive = async () => {
     setTopSaveError('');
     setTopSaveMessage('');
+    if (localDevMode) {
+      onCloudSaved(config, slug, new Date().toISOString());
+      setTopSaveMessage('Saved Locally (Preview Mode)');
+      window.setTimeout(() => setTopSaveMessage(''), 4000);
+      return;
+    }
     if (!authenticated && !passcode.trim()) {
       setTopSaveError('Please authenticate as Super Admin first.');
       return;
@@ -218,13 +229,16 @@ export function SuperAdminDashboard({
       );
       onCloudSaved(cleanedConfig, res.slug, res.updatedAt);
       setTopSaveMessage(
-        `Saved Live${uploadedCount > 0 ? ` (+${uploadedCount} media uploaded)` : ''}${res.schemaMigrationRecommended ? ' — Run schema.sql in Supabase once' : ''
-        }`
+        `Saved Live (${res.slug})${uploadedCount > 0 ? ` +${uploadedCount} media` : ''}`
       );
       void loadClients();
       window.setTimeout(() => setTopSaveMessage(''), 4500);
     } catch (err) {
-      setTopSaveError(err instanceof Error ? err.message : 'Failed to save changes.');
+      const msg = err instanceof Error ? err.message : 'Failed to save changes.';
+      if (msg.toLowerCase().includes('authentication') || msg.toLowerCase().includes('passcode')) {
+        setAuthenticated(false);
+      }
+      setTopSaveError(msg);
     } finally {
       setSavingTop(false);
     }
@@ -451,7 +465,7 @@ export function SuperAdminDashboard({
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400"
             >
               <Sparkles className="h-3 w-3 text-amber-600" />
-              <span>60 Templates</span>
+              <span>12 Architectures</span>
             </a>
             <a
               href={buildClientPortalUrl(slug)}
@@ -465,12 +479,8 @@ export function SuperAdminDashboard({
             <button
               type="button"
               onClick={() => void handleQuickSaveLive()}
-              disabled={savingTop || localDevMode}
-              title={
-                localDevMode
-                  ? 'Deploy on Vercel (or run vercel dev) to save live to Supabase'
-                  : 'Save changes live to Supabase for all devices'
-              }
+              disabled={savingTop}
+              title="Save changes live for all devices"
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <CloudUpload className="h-3.5 w-3.5" />
@@ -571,12 +581,15 @@ export function SuperAdminDashboard({
                       : 'w-full rounded-xl'
                   }`}
                 >
-                  {/* Scrollable 60-Template Invitation Engine Preview */}
+                  {/* Scrollable 12-Architecture Invitation Engine Preview */}
                   <div className="h-full w-full overflow-y-auto overflow-x-hidden">
                     <InvitationEngine
-                      key={`${config.themeId}-${replayIntroKey}`}
-                      template={getTemplateById(config.themeId)}
-                      content={resolveInvitationContent(getTemplateById(config.themeId), config)}
+                      key={`${config.themeId}-${config.layoutVariant ?? 'auto'}-${replayIntroKey}`}
+                      template={resolveCustomizedTemplate(getTemplateById(config.themeId), config)}
+                      content={resolveInvitationContent(
+                        resolveCustomizedTemplate(getTemplateById(config.themeId), config),
+                        config
+                      )}
                       guest={{
                         name: guestName || 'Honoured Family & Guest',
                         seats: 2,
@@ -621,10 +634,10 @@ export function SuperAdminDashboard({
                       Design Templates Available
                     </div>
                     <div className="mt-2 text-3xl font-semibold text-slate-900">
-                      {Object.keys(THEME_PALETTES).length}
+                      {INVITATION_TEMPLATES.length}
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      53 Essential &amp; Complete + 7 Signature suites
+                      12 Zero-Duplicate Architectures + 8 Studio Palettes
                     </p>
                   </div>
                   <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">

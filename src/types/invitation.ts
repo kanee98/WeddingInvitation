@@ -1,11 +1,9 @@
 export type TemplateCategory =
   | 'traditional'
-  | 'seal-envelope'
-  | 'floral'
-  | 'hindu-tamil'
-  | 'islamic'
-  | 'church'
-  | 'modern-special';
+  | 'cinematic'
+  | 'cultural-faith'
+  | 'editorial-modern'
+  | 'interactive-companion';
 
 export type CeremonyArchetype =
   | 'poruwa'
@@ -19,47 +17,47 @@ export type CeremonyArchetype =
   | 'companion';
 
 export type GateMechanic =
-  | 'wax-seal'
-  | 'envelope-flap'
-  | 'royal-doors'
-  | 'arch-veil'
+  | 'mandala-wheel'
+  | 'book-cover'
+  | 'flight-radar'
+  | 'satin-ribbon'
+  | 'temple-doors'
+  | 'arabesque-seal'
+  | 'chapel-sunbeam'
   | 'tactical-briefing'
+  | 'velvet-curtain'
+  | 'architectural-slipcase'
+  | 'champagne-shimmer'
   | 'direct-scroll';
 
 export type LayoutArchitecture =
   | 'mandala-lotus'
+  | 'nilame-storybook'
   | 'sky-journey'
   | 'rose-postcard'
   | 'kovil-mandapam'
   | 'nikah-arabesque'
+  | 'chapel-triptych'
   | 'tactical-dossier'
-  | 'storybook-seal';
+  | 'vogue-noir'
+  | 'colombo-diorama'
+  | 'lucky-jackpot'
+  | 'vip-concierge';
 
 export type ParticlePreset = 'lotus' | 'rose' | 'jasmine' | 'gold' | 'none';
 
 export interface InvitationPalette {
   mode: 'light' | 'dark';
-  /** Outer desktop ambient stage tint */
   backdrop: string;
-  /** Primary card canvas color */
   canvas: string;
-  /** Elevated card surface */
   surface: string;
-  /** Secondary tinted card surface */
   surfaceAlt: string;
-  /** Primary body/heading ink */
   ink: string;
-  /** Muted subtitle/caption ink */
   muted: string;
-  /** Primary metallic foil / accent hex */
   accent: string;
-  /** Secondary highlight / foil sheen hex */
   foilLight: string;
-  /** Envelope / gate surface hex */
   envelope: string;
-  /** Envelope flap / door trim hex */
   envelopeFlap: string;
-  /** Wax seal color hex */
   seal: string;
 }
 
@@ -75,7 +73,6 @@ export interface OrnamentAssetSet {
   paperTexture: string;
   heroBackdrop?: string;
   waxSeal: string;
-  /** Optional CSS filter (`hue-rotate(...) saturate(...) brightness(...)`) applied to base raster seal/ornaments */
   sealFilter?: string;
   cornerFilter?: string;
   floralCorner?: string;
@@ -129,6 +126,9 @@ export interface InvitationContent {
   displayTime: string;
   venueSummary: string;
   venueAddress: string;
+  venueImage?: string;
+  parkingNote?: string;
+  accommodationNote?: string;
   mapQuery: string;
   heroImage: string;
   quote: string;
@@ -141,10 +141,34 @@ export interface InvitationContent {
   dressSwatches: Array<{ name: string; hex: string }>;
   galleryPhotos: Array<{ id: string; src: string; caption: string }>;
   seatingList: InvitationSeatAssignment[];
+  registryNote?: string;
+  registryLinks?: Array<{ id: string; label: string; url: string }>;
+  faqItems?: Array<{ id: string; question: string; answer: string }>;
   rsvpDeadline: string;
   whatsappNumber: string;
   secondaryWhatsappNumber?: string;
   mealOptions: string[];
+  collectDietary?: boolean;
+  collectSongRequest?: boolean;
+  envelopeOverrides?: {
+    enabled: boolean;
+    monogram?: string;
+    headline?: string;
+    subtitle?: string;
+    buttonLabel?: string;
+    waxSealColor?: string;
+  };
+  sectionsEnabled: {
+    story: boolean;
+    schedule: boolean;
+    venue: boolean;
+    gallery: boolean;
+    dressCode: boolean;
+    registry: boolean;
+    faq: boolean;
+    rsvp: boolean;
+  };
+  monogram?: string;
   hashtag: string;
   closingBlessing: string;
 }
@@ -160,6 +184,7 @@ export interface InvitationTemplateConfig {
   order: number;
   name: string;
   tagline: string;
+  architectureBadge: string;
   category: TemplateCategory;
   archetype: CeremonyArchetype;
   layout: LayoutArchitecture;

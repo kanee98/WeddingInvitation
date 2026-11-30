@@ -26,8 +26,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { THEME_PALETTES, getThemePalette, normalizeThemeId } from '../config/presets';
-import { resolveThemeArtwork } from '../config/themeArtworks';
+import { getThemePalette, normalizeThemeId } from '../config/presets';
+import {
+  INVITATION_TEMPLATES,
+  STUDIO_COLOR_PRESETS,
+  normalizeTemplateId,
+} from '../data/templates';
 import { DESIGN_TEMPLATE_STARTERS } from '../config/designTemplates';
 import type {
   EventConfig,
@@ -36,7 +40,6 @@ import type {
   LayoutVariant,
   ParticleStyle,
   ScheduleIcon,
-  TemplateStyleCategory,
   ThemeId,
 } from '../types/event';
 import {
@@ -163,10 +166,6 @@ export function CustomizerDrawer({
       setInternalClientPin(next);
     }
   };
-  const [themeCategoryFilter, setThemeCategoryFilter] = useState<
-    'all' | 'birthday' | TemplateStyleCategory
-  >('all');
-  const [themeTierFilter, setThemeTierFilter] = useState<'all' | 'essential' | 'signature'>('all');
   const [themeSearchQuery, setThemeSearchQuery] = useState('');
   const [savingLive, setSavingLive] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
@@ -222,6 +221,16 @@ export function CustomizerDrawer({
     setSaveError('');
     setSavedLiveUrl('');
     const normalizedSlug = normalizeEventSlug(targetSlugInput || eventSlug);
+
+    if (remoteState.status === 'local-only') {
+      onCloudSaved(config, normalizedSlug, new Date().toISOString());
+      setTargetSlugInput(normalizedSlug);
+      const liveUrl = buildInvitationLiveUrl(normalizedSlug);
+      setSavedLiveUrl(liveUrl);
+      setSaveStatus('Saved locally! Open Guest Page to verify your customizations.');
+      return;
+    }
+
     if (!sessionAuthenticated && !studioPasscode.trim()) {
       setSaveError('Sign in or enter your Super Admin Passcode first.');
       return;
@@ -529,30 +538,8 @@ export function CustomizerDrawer({
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <label className={labelCls} style={{ marginBottom: 0 }}>
-                        Invitation Templates ({Object.keys(THEME_PALETTES).length} Exact Designs)
+                        12 Distinct Invitation Architectures (Zero Color Clones)
                       </label>
-                      <div className="flex items-center gap-1">
-                        {(
-                          [
-                            { id: 'all', label: 'All 60' },
-                            { id: 'essential', label: 'Essential 53' },
-                            { id: 'signature', label: 'Signature 7' },
-                          ] as const
-                        ).map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setThemeTierFilter(t.id)}
-                            className={`rounded-md px-2 py-0.5 text-[9px] font-semibold border cursor-pointer ${
-                              themeTierFilter === t.id
-                                ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-bg)]'
-                                : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]'
-                            }`}
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
                     </div>
 
                     {/* Search Bar */}
@@ -560,133 +547,77 @@ export function CustomizerDrawer({
                       type="search"
                       value={themeSearchQuery}
                       onChange={(e) => setThemeSearchQuery(e.target.value)}
-                      placeholder="Search 60 templates (e.g. Nilame, Seal, Nikah, Mandapam, Wings, Pop-Up)..."
-                      className={`${inputCls} mb-2`}
+                      placeholder="Search 12 architectures (Mandala, Nilame, Shangri-La, Rose Postcard, Mandapam, Nikah, Vogue, SLAF)..."
+                      className={`${inputCls} mb-2.5`}
                     />
 
-                    {/* Exact invitation.lk Style Category Filter */}
-                    <div className="flex flex-wrap gap-1.5 mb-2.5">
-                      {(
-                        [
-                          { id: 'all', label: 'All Styles (60)' },
-                          { id: 'traditional', label: 'Traditional (7)' },
-                          { id: 'seal-envelope', label: 'Seal & Envelope (24)' },
-                          { id: 'floral', label: 'Floral (3)' },
-                          { id: 'modern', label: 'Modern (12)' },
-                          { id: 'hindu-tamil', label: 'Hindu & Tamil (6)' },
-                          { id: 'islamic', label: 'Islamic (6)' },
-                          { id: 'church', label: 'Church (2)' },
-                          { id: 'birthday', label: 'Birthday (1)' },
-                        ] as const
-                      ).map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setThemeCategoryFilter(cat.id)}
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold border transition-colors cursor-pointer ${
-                            themeCategoryFilter === cat.id
-                              ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                              : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                          }`}
-                        >
-                          {cat.label}
-                        </button>
-                      ))}
-                    </div>
-
                     <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
-                      {Object.values(THEME_PALETTES)
-                        .sort((a, b) => a.order - b.order)
-                        .filter((p) => {
-                          if (themeTierFilter !== 'all' && p.tier !== themeTierFilter) return false;
-                          if (themeCategoryFilter === 'birthday') {
-                            if (p.eventCategory !== 'birthday') return false;
-                          } else if (
-                            themeCategoryFilter !== 'all' &&
-                            p.styleCategory !== themeCategoryFilter
-                          ) {
-                            return false;
-                          }
-                          if (themeSearchQuery.trim()) {
-                            const q = themeSearchQuery.trim().toLowerCase();
-                            return (
-                              p.name.toLowerCase().includes(q) ||
-                              p.description.toLowerCase().includes(q) ||
-                              p.id.toLowerCase().includes(q) ||
-                              p.styleCategory.toLowerCase().includes(q)
-                            );
-                          }
-                          return true;
-                        })
-                        .map((palette) => {
-                          const selected = normalizeThemeId(config.themeId) === palette.id;
-                          const thumbArtwork = resolveThemeArtwork({
-                            themeId: palette.id,
-                            layoutVariant: palette.layoutVariant,
-                          });
-                          return (
-                            <button
-                              key={palette.id}
-                              type="button"
-                              onClick={() => onSetTheme(palette.id)}
-                              className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${
-                                selected
-                                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/40 shadow-xs'
-                                  : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-accent)]/50'
-                              }`}
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <span
-                                  className="relative h-12 w-9 shrink-0 rounded-md border border-black/15 bg-cover bg-center shadow-xs flex items-center justify-center"
-                                  style={{
-                                    backgroundColor: palette.vars['--color-envelope'],
-                                    backgroundImage: thumbArtwork.heroTextureUrl
-                                      ? `url(${thumbArtwork.heroTextureUrl})`
-                                      : `url(${thumbArtwork.cardTextureUrl})`,
-                                  }}
-                                >
-                                  <img
-                                    src={thumbArtwork.waxSealUrl}
-                                    alt=""
-                                    className="h-5 w-5 object-contain drop-shadow-xs"
-                                  />
-                                </span>
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-[10px] font-mono text-[var(--color-muted)]">
-                                      #{String(palette.order).padStart(2, '0')}
-                                    </span>
-                                    <span className="text-xs font-semibold text-[var(--color-ink)]">
-                                      {palette.name}
-                                    </span>
-                                    {palette.tier === 'signature' && (
-                                      <span className="rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[9px] font-semibold text-amber-900">
-                                        Signature
-                                      </span>
-                                    )}
-                                    {palette.hasCoverPage && (
-                                      <span className="rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--color-muted)]">
-                                        Cover
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="mt-0.5 text-[11px] text-[var(--color-muted)]">
-                                    {palette.description}
-                                  </div>
+                      {INVITATION_TEMPLATES.filter((tpl) => {
+                        if (!themeSearchQuery.trim()) return true;
+                        const q = themeSearchQuery.trim().toLowerCase();
+                        return (
+                          tpl.name.toLowerCase().includes(q) ||
+                          tpl.tagline.toLowerCase().includes(q) ||
+                          tpl.architectureBadge.toLowerCase().includes(q) ||
+                          tpl.id.toLowerCase().includes(q)
+                        );
+                      }).map((tpl) => {
+                        const selected = normalizeTemplateId(config.themeId) === tpl.id;
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => onSetTheme(tpl.id as ThemeId)}
+                            className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                              selected
+                                ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]/40 shadow-xs'
+                                : 'border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-accent)]/50'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                className="relative h-12 w-9 shrink-0 rounded-md border border-black/15 shadow-xs flex items-center justify-center overflow-hidden"
+                                style={{
+                                  background: `linear-gradient(145deg, ${tpl.palette.envelope}, ${tpl.palette.canvas})`,
+                                }}
+                              >
+                                <img
+                                  src={tpl.ornaments.waxSeal}
+                                  alt=""
+                                  className="h-6 w-6 object-contain drop-shadow-xs"
+                                />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[10px] font-mono text-[var(--color-muted)]">
+                                    #{String(tpl.order).padStart(2, '0')}
+                                  </span>
+                                  <span className="text-xs font-semibold text-[var(--color-ink)]">
+                                    {tpl.name}
+                                  </span>
+                                  <span className="rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[9px] font-semibold text-amber-900">
+                                    {tpl.architectureBadge}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 text-[11px] text-[var(--color-muted)]">
+                                  {tpl.tagline}
                                 </div>
                               </div>
-                              <div className="flex items-center -space-x-1.5 shrink-0">
-                                {palette.swatches.map((hex, idx) => (
+                            </div>
+                            <div className="flex items-center -space-x-1.5 shrink-0">
+                              {[tpl.palette.canvas, tpl.palette.accent, tpl.palette.seal].map(
+                                (hex, idx) => (
                                   <span
-                                    key={`${palette.id}-${idx}-${hex}`}
+                                    key={`${tpl.id}-${idx}`}
                                     className="h-5 w-5 rounded-full border border-black/15"
                                     style={{ backgroundColor: hex }}
                                   />
-                                ))}
-                              </div>
-                            </button>
-                          );
-                        })}
+                                )
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
 
                     {DESIGN_TEMPLATE_STARTERS[normalizeThemeId(config.themeId)] && (
@@ -702,11 +633,17 @@ export function CustomizerDrawer({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateConfig((prev) =>
-                              DESIGN_TEMPLATE_STARTERS[
+                            onUpdateConfig((prev) => {
+                              const starter = DESIGN_TEMPLATE_STARTERS[
                                 normalizeThemeId(config.themeId)
-                              ].applyStarter(prev)
-                            )
+                              ].applyStarter(prev);
+                              return {
+                                ...starter,
+                                layoutVariant: undefined,
+                                introStyle: undefined,
+                                particleStyle: undefined,
+                              };
+                            })
                           }
                           className="shrink-0 rounded-lg bg-[var(--color-ink)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--color-bg)] hover:bg-[var(--color-accent)] hover:text-white cursor-pointer"
                         >
@@ -807,11 +744,11 @@ export function CustomizerDrawer({
                     </div>
                   </div>
 
-                  {/* Custom Color Overrides */}
-                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-2.5">
+                  {/* One-Click Color Palette Presets + Custom Hex Overrides */}
+                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-ink)]">
-                        Customize Theme Colors
+                        Color Palette Swatches &amp; Custom Hex
                       </span>
                       {config.customColors && Object.keys(config.customColors).length > 0 && (
                         <button
@@ -821,9 +758,37 @@ export function CustomizerDrawer({
                           }
                           className="text-[10px] font-medium text-[var(--color-accent)] hover:underline cursor-pointer"
                         >
-                          Reset Colors
+                          Reset Default Palette
                         </button>
                       )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {STUDIO_COLOR_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateConfig((prev) => ({
+                              ...prev,
+                              customColors: { ...preset.colors },
+                            }))
+                          }
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-left text-[10px] font-medium hover:border-[var(--color-accent)] cursor-pointer"
+                        >
+                          <span className="truncate text-[var(--color-ink)]">{preset.name}</span>
+                          <span className="flex shrink-0 -space-x-1">
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: preset.colors.bg }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: preset.colors.accent }}
+                            />
+                          </span>
+                        </button>
+                      ))}
                     </div>
                     <div className="grid grid-cols-5 gap-2">
                       {(

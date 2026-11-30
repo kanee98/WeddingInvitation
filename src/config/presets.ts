@@ -3,6 +3,11 @@ import type { EventConfig, ThemeId, ThemePalette } from '../types/event';
 export const DEFAULT_THEME_ID: ThemeId = 'ivory-nilame';
 
 const LEGACY_THEME_MAP: Record<string, ThemeId> = {
+  'golden-poruwa': 'mandalaa-lotus',
+  'love-gate': 'sky-to-shangrila',
+  'garden-rose': 'rose-getaway',
+  'temple-kolam': 'mandapam',
+  'colombo-pop-up': 'colombo-popup',
   'kandyan-royal': 'ivory-nilame',
   'lotus-mandala': 'mandalaa-lotus',
   'kandyan-mural': 'nilame-traditional',

@@ -4,6 +4,7 @@ import { TemplateBrowser } from './components/TemplateBrowser';
 import {
   getTemplateById,
   normalizeTemplateId,
+  resolveCustomizedTemplate,
   resolveInvitationContent,
 } from './data/templates';
 import { checkIsStudioRoute, useEventConfig } from './hooks/useEventConfig';
@@ -93,8 +94,11 @@ export default function App() {
     if (publicRoute.mode === 'sample') {
       return getTemplateById(publicRoute.templateId);
     }
-    return getTemplateById(normalizeTemplateId(config.themeId));
-  }, [config.themeId, publicRoute]);
+    return resolveCustomizedTemplate(
+      getTemplateById(normalizeTemplateId(config.themeId)),
+      config
+    );
+  }, [config, publicRoute]);
 
   const [urlGuest, setUrlGuest] = useState<GuestContext>(() =>
     parseGuestFromUrl(guestName || 'Honoured Guest')
